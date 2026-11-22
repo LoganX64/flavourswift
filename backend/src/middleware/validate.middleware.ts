@@ -59,7 +59,18 @@ export const validate = (schema: ZodSchema) =>
     }
 
     // Keep req.body as is (or use Zod output, since it's already validated strictly)
-    req.body = (result.data as any).body;
+    const parsed = result.data as any;
+    if (parsed.body !== undefined) {
+      req.body = parsed.body;
+    }
+    // Expose parsed query/params without assigning to Express 5's read-only
+    // req.query getter.
+    if (parsed.query !== undefined) {
+      (req as any).validatedQuery = parsed.query;
+    }
+    if (parsed.params !== undefined) {
+      (req as any).validatedParams = parsed.params;
+    }
 
     next();
   };

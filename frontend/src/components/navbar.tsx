@@ -1,5 +1,5 @@
-import { Link, useLocation, useNavigate } from "react-router-dom"
-import { UtensilsCrossed, Menu, ArrowLeft, ShoppingCart, UserCircle, LogIn, UserPlus, LogOut, LayoutDashboard } from "lucide-react"
+import { Link, useNavigate } from "react-router-dom"
+import { UtensilsCrossed, Menu, ShoppingCart, UserCircle, LogIn, UserPlus, LogOut, LayoutDashboard } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -20,10 +20,8 @@ import { useAuth } from "@/hooks/useAuth"
 import { ModeToggle } from "@/components/mode-toggle"
 
 export function Navbar() {
-  const location = useLocation()
   const navigate = useNavigate()
-  const isMenusPage = location.pathname === '/menus'
-  const [cartCount, setCartCount] = useState(0)
+  const [cartCount, setCartCount] = useState(() => getCartItemCount())
   const { isAuthenticated, role, logout } = useAuth()
 
   const handleLogout = async () => {
@@ -32,9 +30,6 @@ export function Navbar() {
   }
 
   useEffect(() => {
-    // Initial count
-    setCartCount(getCartItemCount())
-
     // Listen for custom event from our storage utility
     const handleCartUpdate = () => {
       setCartCount(getCartItemCount())
@@ -96,7 +91,7 @@ export function Navbar() {
                 {isAuthenticated ? (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link to={role === 'customer' ? '/profile' : role === 'admin' ? '/admin-dashboard' : '/restaurant/dashboard'} className="flex items-center cursor-pointer w-full">
+                      <Link to={role === 'customer' ? '/profile' : role === 'admin' ? '/admin/dashboard' : '/restaurant/dashboard'} className="flex items-center cursor-pointer w-full">
                         <LayoutDashboard className="mr-2 size-4" />
                         <span>Dashboard</span>
                       </Link>
@@ -172,7 +167,7 @@ export function Navbar() {
                 <nav className="flex flex-col gap-2 mt-6">
                   {isAuthenticated ? (
                     <>
-                      <Link to={role === 'customer' ? '/profile' : role === 'admin' ? '/admin-dashboard' : '/restaurant/dashboard'} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-muted transition-colors text-lg font-medium group">
+                      <Link to={role === 'customer' ? '/profile' : role === 'admin' ? '/admin/dashboard' : '/restaurant/dashboard'} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-muted transition-colors text-lg font-medium group">
                         <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                           <LayoutDashboard className="size-5" />
                         </div>

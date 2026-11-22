@@ -1,21 +1,65 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   getAdminRestaurants,
+  getAdminOrders,
+  getAdminStats,
   approveRestaurant,
   rejectRestaurant,
   deactivateRestaurant,
 } from '../services/admin.service.js';
+import type {
+  AdminOrderFilters,
+  AdminRestaurantFilters,
+  AdminStatsRange,
+} from '../services/admin.service.js';
 
 export const fetchAdminRestaurants = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    
-    let isApproved: boolean | undefined = undefined;
-    if (req.query.isApproved === 'true') isApproved = true;
-    if (req.query.isApproved === 'false') isApproved = false;
+    const query = (req as any).validatedQuery as {
+      page: number;
+      limit: number;
+      isApproved?: boolean;
+      isActive?: boolean;
+      search?: string;
+    };
 
-    const data = await getAdminRestaurants(page, limit, isApproved);
+    const filters: AdminRestaurantFilters = {
+      isApproved: query.isApproved,
+      isActive: query.isActive,
+      search: query.search,
+    };
+
+    const data = await getAdminRestaurants(query.page, query.limit, filters);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const fetchAdminOrders = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = (req as any).validatedQuery as AdminOrderFilters;
+
+    const data = await getAdminOrders({
+      page: query.page,
+      limit: query.limit,
+      status: query.status,
+      restaurantId: query.restaurantId,
+      search: query.search,
+      from: query.from,
+      to: query.to,
+    });
+
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const fetchAdminStats = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = (req as any).validatedQuery as { range: AdminStatsRange };
+    const data = await getAdminStats(query.range);
     res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);

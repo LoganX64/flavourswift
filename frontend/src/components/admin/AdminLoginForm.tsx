@@ -9,7 +9,7 @@ import { toast } from "sonner"
 import { ShieldCheck, Mail, Lock, Key, ArrowRight, ArrowLeft, Terminal, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/hooks/useAuth"
 
-interface AdminLoginFormProps extends React.ComponentProps<"div"> {}
+type AdminLoginFormProps = React.ComponentProps<"div">;
 
 export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
   const navigate = useNavigate()
@@ -31,10 +31,13 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
         icon: <ShieldCheck className="size-5 text-primary" />,
       })
       
-      navigate("/admin-dashboard", { replace: true })
-    } catch (error: any) {
+      navigate("/admin/dashboard", { replace: true })
+    } catch (error) {
       toast.error("Authentication Failed", {
-        description: error.message || "Invalid credentials. Access Denied.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Invalid credentials. Access Denied.",
       })
     } finally {
       setIsLoading(false)
@@ -123,16 +126,16 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
                 </div>
               </div>
 
-              <Button type="submit" disabled={isLoading} className="w-full h-11 text-sm font-semibold mt-3 rounded-[0.45rem] bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-zinc-900">
+              <Button type="submit" disabled={isLoading} className="w-full h-11 text-sm font-semibold mt-3 rounded-[0.45rem] bg-primary hover:bg-primary/90 text-primary-foreground">
                 {isLoading ? (
                   <span className="flex items-center gap-2">
-                    <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                     Authenticating Privileges...
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-1.5">
                     Launch Admin Terminal
-                    <ArrowRight className="size-4 text-primary" />
+                    <ArrowRight className="size-4 text-primary-foreground" />
                   </span>
                 )}
               </Button>
@@ -158,15 +161,15 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
               alt="Data center server racks"
               className="absolute inset-0 h-full w-full object-cover brightness-[0.5]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-900/60 to-transparent flex flex-col justify-end p-12 text-white">
-              <div className="flex items-center gap-2 bg-primary/20 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full w-fit mb-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/70 to-transparent flex flex-col justify-end p-12 text-background">
+              <div className="flex items-center gap-2 bg-primary/20 backdrop-blur-md border border-background/20 px-3 py-1.5 rounded-full w-fit mb-4">
                 <Terminal className="size-4 text-primary animate-pulse" />
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">System Operations</span>
               </div>
               <h2 className="text-3xl font-bold font-heading leading-tight mb-2">
                 Operational Oversight Console
               </h2>
-              <p className="text-sm text-zinc-400 max-w-sm">
+              <p className="text-sm text-background/80 max-w-sm">
                 Access restaurant review wizards, platform analytics dashboards, order integrity workflows, and global merchant configurations.
               </p>
             </div>

@@ -62,6 +62,25 @@ export const updateUser = async (id: string, updates: Partial<IUser>) => {
 };
 
 /**
+ * Update a user as an administrator. Prevents an admin from changing their
+ * own role or active status, which would otherwise lock them out.
+ */
+export const updateUserByAdmin = async (
+  actorId: string,
+  targetId: string,
+  updates: Partial<IUser>
+) => {
+  if (
+    actorId === targetId &&
+    (updates.role !== undefined || updates.isActive !== undefined)
+  ) {
+    throw new AppError('You cannot change your own role or active status', 400);
+  }
+
+  return updateUser(targetId, updates);
+};
+
+/**
  * Soft-delete a user by setting isActive = false.
  * Does NOT remove the document from the database.
  */

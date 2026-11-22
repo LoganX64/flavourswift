@@ -9,7 +9,7 @@ change.
 
 ## Current Goal
 
-- Restaurant Owner Dashboard completion and contract alignment (`25-Restaurant-dashboard.md`)
+- `26-admin-dashboard.md` is complete. Pick the next feature from `context/features/`.
 
 ## Completed
 
@@ -236,13 +236,16 @@ change.
 
 ## In Progress
 
+- None.
+
 ## Next Up
 
-- TBD
+- Select the next feature from `context/features/`.
+- Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
 ## Open Questions
 
-- [Any unresolved product or technical decisions]
+- None. Endpoint scope approved; `POST /admin/restaurants` is explicitly out of scope.
 
 ## Architecture Decisions
 
@@ -381,4 +384,13 @@ change.
   - **Verification:** Backend `npx tsc --noEmit` clean; frontend `npx tsc -b --noEmit` clean; `npm run build` succeeds.
   - **Manual API smoke test:** Verified owner order listing with populated customer, `accept → preparing → out_for_delivery → delivered`, reject reason/note persistence, invalid transition rejection (400), `GET /menus/me` including sold-out items, multipart `isAvailable=true/false`, and public menu 404 for sold-out items. Temporary test orders were removed afterward.
   - **Lint cleanup:** Removed all `react-hooks/set-state-in-effect` errors from the new dashboard files by deferring initial loads into async effects, deriving dialog/category state instead of syncing it in effects, and remounting dialog forms through keys. Targeted ESLint on the new dashboard files is clean. The full frontend lint still reports pre-existing errors in unrelated files.
+
+- `26-admin-dashboard.md` — Full API-backed admin dashboard:
+  - **Backend:** Added `GET /admin/orders` (paginated, status/restaurant/date/search filters, populated customer and restaurant, excludes `created`), `GET /admin/stats` (all-time totals, range totals, zero-filled daily UTC series, status breakdown, top restaurants by delivered revenue) and enhanced `GET /admin/restaurants` (owner population, `search`, `isActive`). `PUT /users/:id` now rejects self role/`isActive` changes with `400`. No new models or schemas; `POST /admin/restaurants` was not implemented.
+  - **Data layer:** Added `api/admin.api.ts` plus `useAdminStats`, `useAdminOrders`, `useAdminRestaurants` and `useAdminUsers` hooks. Hooks own fetching/mutations; pages own filter and URL state. Admin list filters are stored in URL search params, and admin 401s redirect to `/admin/login`.
+  - **Routing:** `/admin/dashboard` is now a nested layout with `<Outlet />`; child routes are `restaurants`, `orders`, `users`, `analytics` and `settings`. Legacy `/admin-dashboard` redirects to `/admin/dashboard`. The admin area uses route-aware `NavLink`s in `AdminSidebar` and a mobile bottom nav, and admin login/navbar links were updated.
+  - **Screens:** Replaced all static placeholders with real data, loading skeletons, empty states, retryable errors and pagination. Restaurant approvals/rejections/deactivations use confirm dialogs; orders have detail dialogs; users have search/role/status filters and a role/status/profile edit dialog with self-protection; analytics renders range-scoped metrics, charts, status breakdown and top restaurants; settings manages the admin profile and password. `AddRestaurantWizard.tsx` and the Add Restaurant action were removed.
+  - **Conventions:** Removed mock data, direct `fetch` calls and hardcoded colors from the admin feature. Extracted `utils/admin-status.ts` and `SiteLayout` for fast-refresh/lint compliance.
+  - **Docs:** Updated `context/frontend-architecture.md`, `context/backend-architecture.md`, `backend-routes.md` and the feature 26 approval/completion record (status, verification results and checked acceptance items).
+  - **Verification:** Backend `npx tsc --noEmit` clean. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. API smoke tests covered 401/403, pagination/filtering/search/date ranges, stats values and zero-fill, owner population, approve/reject/deactivate flags and self-demotion/deactivation rejection (`400`). Temporary smoke users, restaurants and orders were removed afterwards.
 

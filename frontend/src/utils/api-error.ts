@@ -13,7 +13,10 @@ export function getApiErrorMessage(
     if (error.status === 401) {
       const isLoginPage = window.location.pathname.includes('/login');
       if (!isLoginPage) {
-        window.location.assign('/restaurant/login');
+        const loginPath = window.location.pathname.startsWith('/admin')
+          ? '/admin/login'
+          : '/restaurant/login';
+        window.location.assign(loginPath);
         return 'Your session expired. Please sign in again.';
       }
       return error.message || 'Please sign in to continue.';

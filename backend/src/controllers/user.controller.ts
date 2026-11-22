@@ -4,6 +4,7 @@ import {
   getAllUsers,
   getUserById,
   updateUser,
+  updateUserByAdmin,
   deleteUser,
   updateUserProfileImage,
 } from '../services/user.service.js';
@@ -113,8 +114,9 @@ export const fetchUserById = async (req: Request, res: Response, next: NextFunct
  */
 export const updateUserById = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!(req as any).user) throw new AppError('Authentication required', 401);
-    const user = await updateUser(req.params.id as string, req.body);
+    const actorId = (req as any).user?.userId;
+    if (!actorId) throw new AppError('Authentication required', 401);
+    const user = await updateUserByAdmin(actorId, req.params.id as string, req.body);
     res.status(200).json({ success: true, data: user });
   } catch (error) {
     next(error);

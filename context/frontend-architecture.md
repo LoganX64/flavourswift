@@ -38,7 +38,7 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 | Folder                  | Owner Role         | Key Components                                              |
 | ----------------------- | ------------------ | ----------------------------------------------------------- |
 | `components/user/`      | Customer           | `UserNav`, `PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications` |
-| `components/admin/`     | Admin              | `AdminSidebar`, `DashboardOverview`, `UserManagement`, `OrderManagement`, `RestaurantManagement`, `AnalyticsView`, `SettingsView`, `AddRestaurantWizard` |
+| `components/admin/`     | Admin              | `AdminSidebar`, `DashboardOverview`, `RestaurantManagement`, `OrderManagement`, `UserManagement`, `AnalyticsView`, `SettingsView`, `AdminFeedback`, `AdminPagination`, `AdminStatusBadge`, `ConfirmActionDialog`, `OrderDetailDialog`, `RestaurantDetailDialog`, `UserEditDialog` |
 | `components/restaurant/`| Restaurant Owner   | `RestaurantSidebar`, `DashboardOverview`, `LiveOrders`, `MenuEditor`, `OrderHistory`, `Settings` |
 | `components/ui/`        | Shared (shadcn/ui) | Primitive components only — no business logic              |
 
@@ -95,7 +95,17 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 
 ## Admin
 
-- `/admin-dashboard` → Dashboard overview, user/restaurant/order management
+- `/admin/dashboard` → Dashboard overview (metrics, approval queue, recent orders)
+- `/admin/dashboard/restaurants` → Restaurant approval and access management
+- `/admin/dashboard/orders` → Platform-wide read-only order list and detail dialog
+- `/admin/dashboard/users` → User search, role and active-status management
+- `/admin/dashboard/analytics` → Range-scoped revenue, order and restaurant analytics
+- `/admin/dashboard/settings` → Admin profile and password
+- `/admin-dashboard` → redirects to `/admin/dashboard`
+
+The admin area is a nested layout (`AdminDashboard` + `<Outlet />`) outside the
+public site layout. `AdminSidebar` uses route-aware `NavLink` items and the
+mobile bottom nav mirrors the primary sections.
 
 ---
 
@@ -121,7 +131,8 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 
 - All API calls go through `/api`
 - API modules live in `src/api/*.api.ts` (the project's service layer)
-- Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`)
+- Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
+- Admin pagination and filters are kept in URL search params where practical
 - No direct fetch inside components
 
 ---

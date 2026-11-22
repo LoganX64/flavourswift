@@ -11,6 +11,12 @@ import AdminDashboard from "@/pages/AdminDashboard"
 import { UserDashboard } from "@/pages/UserDashboard"
 import RestaurantDashboard from "@/pages/RestaurantDashboard"
 import { DashboardOverview } from "@/components/restaurant/DashboardOverview"
+import { DashboardOverview as AdminDashboardOverview } from "@/components/admin/DashboardOverview"
+import { RestaurantManagement } from "@/components/admin/RestaurantManagement"
+import { OrderManagement } from "@/components/admin/OrderManagement"
+import { UserManagement } from "@/components/admin/UserManagement"
+import { AnalyticsView } from "@/components/admin/AnalyticsView"
+import { SettingsView } from "@/components/admin/SettingsView"
 import { LiveOrders } from "@/components/restaurant/LiveOrders"
 import { MenuEditor } from "@/components/restaurant/MenuEditor"
 import { OrderHistory } from "@/components/restaurant/OrderHistory"
@@ -30,26 +36,9 @@ import {
   PrivacyPolicy, TermsOfService, CookiePolicy, Accessibility 
 } from "@/pages/InfoPages"
 
-import { Navbar } from "@/components/navbar"
-import { Footer } from "@/components/footer"
-import { BottomNav } from "@/components/bottom-nav"
 import { Outlet, ScrollRestoration } from "react-router-dom"
-import { Toaster } from "@/components/ui/sonner"
 import { ProtectedRoute } from "@/components/ProtectedRoute"
-
-function Layout() {
-  return (
-    <div className="flex flex-col min-h-screen">
-      <Navbar />
-      <main className="flex-1 pb-16 md:pb-0">
-        <Outlet />
-      </main>
-      <Footer />
-      <BottomNav />
-      <Toaster position="top-center" />
-    </div>
-  )
-}
+import { SiteLayout } from "@/components/site-layout"
 
 export const router = createBrowserRouter([
   {
@@ -62,7 +51,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <Layout />,
+        element: <SiteLayout />,
     children: [
       {
         index: true,
@@ -204,12 +193,25 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: "/admin-dashboard",
+    path: "/admin/dashboard",
     element: (
       <ProtectedRoute allowedRoles={['admin']}>
         <AdminDashboard />
       </ProtectedRoute>
     ),
+    children: [
+      { index: true, element: <AdminDashboardOverview /> },
+      { path: "restaurants", element: <RestaurantManagement /> },
+      { path: "orders", element: <OrderManagement /> },
+      { path: "users", element: <UserManagement /> },
+      { path: "analytics", element: <AnalyticsView /> },
+      { path: "settings", element: <SettingsView /> },
+      { path: "*", element: <Navigate to="/admin/dashboard" replace /> },
+    ],
+  },
+  {
+    path: "/admin-dashboard",
+    element: <Navigate to="/admin/dashboard" replace />,
   },
   {
     path: "/restaurant/dashboard",

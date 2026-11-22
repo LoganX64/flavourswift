@@ -21,7 +21,7 @@ This document provides a comprehensive list of all API endpoints available in th
 | POST | `/users` | Create a new user (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users` | Fetch all users (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users/:id` | Fetch user by ID (Admin) | Yes(to check whether user is admin or not) |
-| PUT | `/users/:id` | Update user by ID (Admin) | Yes(to check whether user is admin or not) |
+| PUT | `/users/:id` | Update user by ID (Admin). Rejects self role/`isActive` changes with `400` | Yes (Admin) |
 | DELETE | `/users/:id` | Delete user by ID (Admin) | Yes(to check whether user is admin or not) |
 
 ## 📍 Address Management (`/addresses`)
@@ -118,10 +118,31 @@ This document provides a comprehensive list of all API endpoints available in th
 ## 🛡️ Admin Dashboard (`/admin`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| GET | `/admin/restaurants` | Fetch all restaurants for review | Yes (Admin) |
-| POST | `/admin/restaurants/:id/approve` | Approve a restaurant | Yes (Admin) |
-| POST | `/admin/restaurants/:id/reject` | Reject a restaurant | Yes (Admin) |
-| PUT | `/admin/restaurants/:id/deactivate` | Deactivate a restaurant | Yes (Admin) |
+| GET | `/admin/restaurants` | Paginated restaurants with `page`, `limit`, `isApproved`, `isActive`, `search`; owner populated | Yes (Admin) |
+| POST | `/admin/restaurants/:id/approve` | Approve a restaurant (`isApproved: true`, `isActive: true`) | Yes (Admin) |
+| POST | `/admin/restaurants/:id/reject` | Reject a restaurant (`isApproved: false`, `isActive: false`) | Yes (Admin) |
+| PUT | `/admin/restaurants/:id/deactivate` | Deactivate a restaurant (`isActive: false`) | Yes (Admin) |
+| GET | `/admin/orders` | Platform-wide paid orders with `page`, `limit`, `status`, `restaurantId`, `search`, `from`, `to` | Yes (Admin) |
+| GET | `/admin/stats` | Platform totals and range-scoped analytics (`range=7d\|30d\|90d`) | Yes (Admin) |
+
+`POST /admin/restaurants` is not implemented; the admin UI does not expose an
+Add Restaurant action.
+
+### `GET /admin/orders` query parameters
+- `page` default `1`
+- `limit` default `20`, max `100`
+- `status` optional; excludes `created`
+- `restaurantId` optional ObjectId
+- `search` optional; order id, customer name/email or restaurant name
+- `from` / `to` optional ISO dates; date-only values use UTC start/end of day
+
+### `GET /admin/stats` definitions
+- `totals` is all-time: non-`created` orders, delivered revenue, users, active
+  restaurants and pending approvals (rejected excluded).
+- `rangeTotals`, `series`, `statusBreakdown` and `topRestaurants` are scoped to
+  the requested range.
+- `series` is zero-filled daily and sorted ascending.
+- Revenue only counts `delivered` orders; top restaurants use delivered revenue.
 
 ## 🏥 Health Check
 | Method | Endpoint | Description | Auth Required |

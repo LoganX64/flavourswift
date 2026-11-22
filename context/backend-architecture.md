@@ -73,6 +73,7 @@ This document defines the backend architecture of the multi-restaurant food orde
 - description
 - addressLine
 - city
+- state
 - pincode
 - isApproved
 - isActive
@@ -293,14 +294,41 @@ historical order references intact.
 
 ## Admin (Restaurants & Approvals)
 
-- GET  `/admin/restaurants`
-- POST `/admin/restaurants/:id/approve`
-- POST `/admin/restaurants/:id/reject`
-- PUT  `/admin/restaurants/:id/deactivate`
+- GET  `/admin/restaurants?page=&limit=&isApproved=&isActive=&search=`
+  - `ownerId` populated with `name email phone`.
+  - `search` matches restaurant name or owner name/email; regex input is escaped.
+  - `isApproved` / `isActive` are optional booleans.
+  - Defaults: `page=1`, `limit=10`, max `100`; newest first.
+- POST `/admin/restaurants/:id/approve` (sets `isApproved: true`, `isActive: true`)
+- POST `/admin/restaurants/:id/reject` (sets `isApproved: false`, `isActive: false`)
+- PUT  `/admin/restaurants/:id/deactivate` (sets `isActive: false`)
 - GET  `/restaurant` (Admin view all)
 - GET  `/restaurant/:id` (Admin view one)
 - PUT  `/restaurant/:id` (Admin update)
 - DELETE `/restaurant/:id` (Admin delete)
+
+`POST /admin/restaurants` is intentionally not implemented. The admin UI does
+not expose an Add Restaurant action.
+
+---
+
+## Admin (Orders & Analytics)
+
+- GET `/admin/orders?page=&limit=&status=&restaurantId=&search=&from=&to=`
+  - Excludes unpaid `created` orders, newest first.
+  - Populates customer (`name email phone`) and restaurant (`name`).
+  - Defaults: `page=1`, `limit=20`, max `100`.
+  - `search` matches an order ObjectId, customer name/email, or restaurant name.
+  - `from` / `to` accept ISO dates; date-only values are expanded to UTC start
+    and end of day.
+- GET `/admin/stats?range=7d|30d|90d`
+  - `totals` is an all-time snapshot: non-`created` orders, delivered revenue,
+    user count, active restaurants and pending approvals (rejected excluded).
+  - `rangeTotals`, `series`, `statusBreakdown` and `topRestaurants` are scoped to
+    the requested range.
+  - `series` is zero-filled daily, UTC, ascending.
+  - Revenue only counts `delivered` orders.
+  - `topRestaurants` returns the top five by delivered revenue with names.
 
 ---
 
@@ -310,6 +338,8 @@ historical order references intact.
 - GET  `/users`
 - GET  `/users/:id`
 - PUT  `/users/:id`
+  - Admin self-protection: if the target is the authenticated admin, changes to
+    `role` or `isActive` are rejected with `400`.
 - DELETE `/users/:id`
 
 ---

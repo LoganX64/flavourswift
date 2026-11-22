@@ -266,6 +266,105 @@ export const paymentMethodUpdateSchema = z.object({
   }),
 });
 
+// ─── Admin Dashboard Schemas ──────────────────────────────────
+
+const objectIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID');
+
+/**
+ * Query strings arrive as "true"/"false". z.coerce.boolean() would treat the
+ * non-empty string "false" as true, so parse the accepted values explicitly.
+ */
+const queryBooleanSchema = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .transform((value) => value === true || value === 'true');
+
+const isoDateSchema = z
+  .string()
+  .trim()
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid ISO date');
+
+const startOfDayDateSchema = isoDateSchema.transform((value) => {
+  const date = new Date(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(0, 0, 0, 0);
+  }
+  return date;
+});
+
+const endOfDayDateSchema = isoDateSchema.transform((value) => {
+  const date = new Date(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+});
+
+const optionalSearchSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const ADMIN_ORDER_STATUSES = [
+  'placed',
+  'accepted',
+  'preparing',
+  'out_for_delivery',
+  'delivered',
+  'rejected',
+  'cancelled',
+] as const;
+
+export const adminOrderQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(100, 'Limit cannot exceed 100')
+        .default(20),
+      status: z.enum(ADMIN_ORDER_STATUSES).optional(),
+      restaurantId: objectIdSchema.optional(),
+      search: optionalSearchSchema,
+      from: startOfDayDateSchema.optional(),
+      to: endOfDayDateSchema.optional(),
+    })
+    .strict()
+    .refine((data) => !data.from || !data.to || data.from <= data.to, {
+      message: 'from must be before or equal to to',
+      path: ['from'],
+    }),
+});
+
+export const adminStatsQuerySchema = z.object({
+  query: z
+    .object({
+      range: z.enum(['7d', '30d', '90d']).default('30d'),
+    })
+    .strict(),
+});
+
+export const adminRestaurantQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(100, 'Limit cannot exceed 100')
+        .default(10),
+      isApproved: queryBooleanSchema.optional(),
+      isActive: queryBooleanSchema.optional(),
+      search: optionalSearchSchema,
+    })
+    .strict(),
+});
+
 // ─── Notification Schemas ─────────────────────────────────────
 
 export const notificationCreateSchema = z.object({

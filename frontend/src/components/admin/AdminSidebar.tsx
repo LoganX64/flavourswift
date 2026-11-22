@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { NavLink, useLocation } from "react-router-dom"
 import {
   Sidebar,
   SidebarContent,
@@ -18,76 +18,123 @@ import {
   ChartBarIcon,
   Settings2Icon,
   LogOutIcon,
-  PlusIcon,
-  HomeIcon
+  HomeIcon,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
 
 const navItems = [
-  { title: "Dashboard", id: "Dashboard", icon: LayoutDashboardIcon },
-  { title: "Orders", id: "Orders", icon: ShoppingBagIcon },
-  { title: "Restaurants", id: "Restaurants", icon: StoreIcon },
-  { title: "Users", id: "Users", icon: UsersIcon },
-  { title: "Analytics", id: "Analytics", icon: ChartBarIcon },
-  { title: "Settings", id: "Settings", icon: Settings2Icon },
+  {
+    title: "Dashboard",
+    to: "/admin/dashboard",
+    end: true,
+    icon: LayoutDashboardIcon,
+  },
+  {
+    title: "Restaurants",
+    to: "/admin/dashboard/restaurants",
+    end: false,
+    icon: StoreIcon,
+  },
+  {
+    title: "Orders",
+    to: "/admin/dashboard/orders",
+    end: false,
+    icon: ShoppingBagIcon,
+  },
+  {
+    title: "Users",
+    to: "/admin/dashboard/users",
+    end: false,
+    icon: UsersIcon,
+  },
+  {
+    title: "Analytics",
+    to: "/admin/dashboard/analytics",
+    end: false,
+    icon: ChartBarIcon,
+  },
+  {
+    title: "Settings",
+    to: "/admin/dashboard/settings",
+    end: false,
+    icon: Settings2Icon,
+  },
 ]
 
 interface AdminSidebarProps extends React.ComponentProps<typeof Sidebar> {
-  activeTab: string
-  setActiveTab: (tab: string) => void
-  onAddRestaurant: () => void
+  onLogout?: () => void
 }
 
-export function AdminSidebar({ activeTab, setActiveTab, onAddRestaurant, ...props }: AdminSidebarProps) {
+export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
   const { setOpenMobile } = useSidebar()
+  const location = useLocation()
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader className="p-4 flex flex-col gap-4">
+      <SidebarHeader className="flex flex-col gap-2 border-b p-4">
         <div className="flex items-center gap-2 px-2">
           <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md font-bold">
             OF
           </div>
-          <span className="text-lg font-bold tracking-tight">Admin Portal</span>
+          <div className="grid text-left text-sm leading-tight">
+            <span className="font-semibold">Admin Portal</span>
+            <span className="text-xs text-muted-foreground">Platform Control</span>
+          </div>
         </div>
-        <Button
-          onClick={() => { onAddRestaurant(); setOpenMobile(false) }}
-          className="w-full flex items-center justify-start gap-2"
-        >
-          <PlusIcon className="size-4" />
-          Add Restaurant
-        </Button>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarMenu>
+        <SidebarMenu className="p-2">
           <SidebarMenuItem className="mb-2 px-2">
             <SidebarMenuButton asChild>
-              <Link to="/" className="gap-3 font-medium text-primary hover:text-primary">
+              <NavLink
+                to="/"
+                className="gap-3 font-medium text-primary hover:text-primary"
+                onClick={() => setOpenMobile(false)}
+              >
                 <HomeIcon className="size-4" />
                 <span>Back to Home</span>
-              </Link>
+              </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                isActive={activeTab === item.id}
-                onClick={() => { setActiveTab(item.id); setOpenMobile(false) }}
-                className="gap-3"
-              >
-                <item.icon className="size-4" />
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {navItems.map((item) => {
+            const isActive = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to)
+
+            return (
+              <SidebarMenuItem key={item.to}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive}
+                  tooltip={item.title}
+                  className="gap-3 h-9 rounded-md px-3 transition-all data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                >
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setOpenMobile(false)}
+                  >
+                    <item.icon className="size-4" />
+                    <span className="font-medium">{item.title}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="border-t p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={() => {}} className="gap-3 text-destructive hover:text-destructive">
+            <SidebarMenuButton
+              type="button"
+              onClick={() => {
+                setOpenMobile(false)
+                onLogout?.()
+              }}
+              className="gap-3 text-destructive hover:text-destructive hover:bg-destructive/5 rounded-md px-3 h-9"
+            >
               <LogOutIcon className="size-4" />
-              <span>Logout</span>
+              <span className="font-medium">Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
