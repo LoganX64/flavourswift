@@ -103,8 +103,13 @@ This document defines the backend architecture of the multi-restaurant food orde
 - image
 - category
 - isAvailable
+- isDeleted
 - createdAt
 - updatedAt
+
+`isAvailable: false` means the item is sold out and remains visible to the owner
+in `/menus/me`. `isDeleted: true` hides the item from all listings while keeping
+historical order references intact.
 
 ---
 
@@ -136,7 +141,10 @@ This document defines the backend architecture of the multi-restaurant food orde
   - quantity
 ]
 - totalAmount
-- status (PENDING | ACCEPTED | PREPARING | HANDED_OFF | DELIVERED | CANCELLED | REJECTED)
+- status (`created` | `placed` | `accepted` | `preparing` | `out_for_delivery` | `delivered` | `rejected` | `cancelled`)
+  - API/database values are lowercase. The dashboard maps them to display labels: `placed` → PENDING, `accepted` → ACCEPTED, `preparing` → PREPARING, `out_for_delivery` → HANDED_OFF.
+- rejectionReason (optional)
+- rejectionNote (optional)
 - addressSnapshot {
   addressLine
   city
@@ -231,6 +239,7 @@ This document defines the backend architecture of the multi-restaurant food orde
 ## Menus
 
 - GET    `/menus`
+- GET    `/menus/me` (owner-scoped, includes sold-out items)
 - GET    `/menus/:id`
 - POST   `/menus`
 - PUT    `/menus/:id`
@@ -242,6 +251,7 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 - POST   `/categories`
 - GET    `/categories`
+- GET    `/categories/me` (owner-scoped)
 - GET    `/categories/restaurant/:restaurantId`
 - PUT    `/categories/:id`
 - DELETE `/categories/:id`
@@ -274,10 +284,10 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 ## Restaurant Orders
 
-- GET `/restaurant/orders`
-- PUT `/restaurant/orders/:id/accept`
-- PUT `/restaurant/orders/:id/reject`
-- PUT `/restaurant/orders/:id/status`
+- GET `/restaurant/orders` (excludes unpaid `created` orders, newest first, customer populated)
+- PUT `/restaurant/orders/:id/accept` (`placed` → `accepted`)
+- PUT `/restaurant/orders/:id/reject` (body: `{ reason, note? }`; `placed` → `rejected`)
+- PUT `/restaurant/orders/:id/status` (body: `{ status }`; `accepted` → `preparing` → `out_for_delivery` → `delivered`)
 
 ---
 

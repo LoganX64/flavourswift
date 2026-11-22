@@ -84,7 +84,12 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 
 ## Restaurant Owner
 
-- `/restaurant-dashboard` → Dashboard overview, live orders, menu editor, settings
+- `/restaurant/dashboard` → Dashboard overview
+- `/restaurant/dashboard/orders` → Live orders board
+- `/restaurant/dashboard/menu` → Menu editor (supports `?create=1` for Quick Create)
+- `/restaurant/dashboard/history` → Order history
+- `/restaurant/dashboard/settings` → Restaurant profile and password
+- `/restaurant-dashboard` → redirects to `/restaurant/dashboard`
 
 ---
 
@@ -115,6 +120,8 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 # 🌐 API Layer
 
 - All API calls go through `/api`
+- API modules live in `src/api/*.api.ts` (the project's service layer)
+- Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`)
 - No direct fetch inside components
 
 ---

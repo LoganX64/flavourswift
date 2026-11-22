@@ -31,7 +31,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
         icon: <Store className="size-5 text-primary" />,
       })
 
-      navigate("/restaurant-dashboard", { replace: true })
+      navigate("/restaurant/dashboard", { replace: true })
     } catch (error: any) {
       toast.error("Login Failed", {
         description: error.message || "Invalid credentials. Please try again.",

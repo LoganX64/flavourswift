@@ -80,49 +80,87 @@ export const deleteRestaurant = async (id: string) => {
 // ─── Order Service Methods for Restaurant Owner ───────────────
 
 /**
- * Fetch all orders for a specific restaurant.
+ * Fetch all paid orders for a specific restaurant, newest first.
+ * Unpaid orders (`created`) are excluded because they are not actionable.
  */
 export const getRestaurantOrders = async (restaurantId: string) => {
-  return Order.find({ restaurantId }).lean();
+  return Order.find({ restaurantId, status: { $ne: 'created' } })
+    .populate('userId', 'name email phone')
+    .sort({ createdAt: -1 })
+    .lean();
 };
 
 /**
- * Accept an order
+ * Accept an order. Only orders awaiting acceptance can be accepted.
  */
 export const acceptOrder = async (orderId: string, restaurantId: string) => {
   const order = await Order.findOneAndUpdate(
     { _id: orderId, restaurantId, status: 'placed' },
     { status: 'accepted' },
     { returnDocument: 'after' }
-  ).lean();
+  )
+    .populate('userId', 'name email phone')
+    .lean();
   if (!order) throw new AppError('Order not found or cannot be accepted', 404);
   return order;
 };
 
 /**
- * Reject an order
+ * Reject an order, persisting the owner-provided reason and optional note.
  */
-export const rejectOrder = async (orderId: string, restaurantId: string) => {
+export const rejectOrder = async (
+  orderId: string,
+  restaurantId: string,
+  reason: string,
+  note?: string
+) => {
   const order = await Order.findOneAndUpdate(
     { _id: orderId, restaurantId, status: 'placed' },
-    { status: 'rejected' },
-    { returnDocument: 'after' }
-  ).lean();
+    { status: 'rejected', rejectionReason: reason, rejectionNote: note },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .populate('userId', 'name email phone')
+    .lean();
   if (!order) throw new AppError('Order not found or cannot be rejected', 404);
   return order;
 };
 
 /**
- * Update an order status explicitly
+ * Allowed forward transitions for owner-driven status updates.
+ */
+const ORDER_STATUS_TRANSITIONS: Partial<Record<IOrder['status'], IOrder['status']>> = {
+  accepted: 'preparing',
+  preparing: 'out_for_delivery',
+  out_for_delivery: 'delivered',
+};
+
+/**
+ * Move an order through the fulfilment lifecycle.
+ * Accept/reject are handled by dedicated services.
  */
 export const updateOrderStatus = async (orderId: string, restaurantId: string, status: IOrder['status']) => {
-  const order = await Order.findOneAndUpdate(
-    { _id: orderId, restaurantId },
-    { status },
-    { returnDocument: 'after', runValidators: true }
-  ).lean();
+  const expectedStatus = (Object.keys(ORDER_STATUS_TRANSITIONS) as IOrder['status'][]).find(
+    (current) => ORDER_STATUS_TRANSITIONS[current] === status
+  );
+
+  if (!expectedStatus) {
+    throw new AppError(`Orders cannot be moved to '${status}'`, 400);
+  }
+
+  const order = await Order.findOne({ _id: orderId, restaurantId });
   if (!order) throw new AppError('Order not found', 404);
-  return order;
+
+  if (order.status !== expectedStatus) {
+    throw new AppError(
+      `Cannot move order from '${order.status}' to '${status}'`,
+      400
+    );
+  }
+
+  order.status = status;
+  await order.save();
+  await order.populate('userId', 'name email phone');
+  return order.toObject();
 };
 
 // ─── Customer Service Methods ─────────────────────────────────

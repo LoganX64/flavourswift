@@ -8,6 +8,7 @@ export interface IMenuItem extends Document {
   image?: string;
   category: string;
   isAvailable: boolean;
+  isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,6 +22,7 @@ const MenuItemSchema: Schema = new Schema(
     image: { type: String },
     category: { type: String, required: true, trim: true },
     isAvailable: { type: Boolean, default: true },
+    isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

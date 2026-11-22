@@ -38,10 +38,10 @@ This document provides a comprehensive list of all API endpoints available in th
 | :--- | :--- | :--- | :---: |
 | GET | `/restaurant/me` | Fetch owner's restaurant | Yes (Owner) |
 | PUT | `/restaurant/me` | Update owner's restaurant | Yes(to check owner is updating his own restaurant or not) |
-| GET | `/restaurant/orders` | Fetch orders for the restaurant | Yes(to check owner is fetching his own orders or not) |
-| PUT | `/restaurant/orders/:id/accept` | Accept an order | Yes(to check owner is accepting his own order or not) |
-| PUT | `/restaurant/orders/:id/reject` | Reject an order | Yes(to check owner is rejecting his own order or not) |
-| PUT | `/restaurant/orders/:id/status` | Update order status | Yes (Owner) |
+| GET | `/restaurant/orders` | Fetch paid orders for the restaurant (newest first, customer populated) | Yes (Owner) |
+| PUT | `/restaurant/orders/:id/accept` | Accept a `placed` order (`placed` → `accepted`) | Yes (Owner) |
+| PUT | `/restaurant/orders/:id/reject` | Reject a `placed` order. Body: `{ "reason": "string", "note": "string (optional)" }` | Yes (Owner) |
+| PUT | `/restaurant/orders/:id/status` | Advance status. Body: `{ "status": "preparing" \| "out_for_delivery" \| "delivered" }` | Yes (Owner) |
 | GET | `/restaurant/earnings` | Fetch restaurant earnings summary | Yes (Owner) |
 | POST | `/restaurant` | Register a new restaurant | Yes (Owner) |
 | GET | `/restaurant` | Fetch all restaurants | No |
@@ -60,11 +60,21 @@ This document provides a comprehensive list of all API endpoints available in th
 ## 🍕 Menu Management (`/menus`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/menus` | Add a new menu item | Yes(to check owner is adding menu item to his own restaurant or not) |
-| GET | `/menus` | Fetch all menu items | No |
+| POST | `/menus` | Add a new menu item (multipart `image`) | Yes (Owner) |
+| GET | `/menus` | Fetch all available menu items | No |
+| GET | `/menus/me` | Fetch all of the owner's menu items, including sold-out items | Yes (Owner) |
 | GET | `/menus/:id` | Fetch menu item by ID | No |
-| PUT | `/menus/:id` | Update menu item by ID | Yes(to check owner is updating his own menu item or not) |
-| DELETE | `/menus/:id` | Delete menu item by ID | Yes(to check owner is deleting his own menu item or not) |
+| PUT | `/menus/:id` | Update menu item by ID (multipart `image`) | Yes (Owner) |
+| DELETE | `/menus/:id` | Soft-delete menu item by ID | Yes (Owner) |
+
+## 📂 Categories (`/categories`)
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :---: |
+| GET | `/categories/me` | Fetch categories for the owner's restaurant | Yes (Owner) |
+| POST | `/categories` | Create a category for the owner's restaurant | Yes (Owner) |
+| PUT | `/categories/:id` | Update an owner category | Yes (Owner) |
+| DELETE | `/categories/:id` | Soft-delete an owner category | Yes (Owner) |
+| GET | `/categories/restaurant/:restaurantId` | Fetch public categories for a restaurant | No |
 
 ## 🛒 Cart Management (`/cart`)
 | Method | Endpoint | Description | Auth Required |

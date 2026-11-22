@@ -1,17 +1,20 @@
-import { useState, useEffect, useRef } from "react"
-import { Button } from "@/components/ui/button"
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  PlusIcon,
+  Loader2,
   PencilIcon,
-  Trash2Icon,
-  GripVerticalIcon,
-  ImagePlusIcon,
+  PlusIcon,
   SearchIcon,
-  Loader2
-} from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
+  Trash2Icon,
+  UtensilsCrossedIcon,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -20,263 +23,233 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { cn } from "@/lib/utils"
-import { getRestaurantMenu, createMenuItem, updateMenuItem, deleteMenuItem, type MenuItem } from "@/api/menu.api"
-import { getMyCategories, createCategory, deleteCategoryApi, type Category } from "@/api/category.api"
-import { getRestaurantMe } from "@/api/restaurant.api"
-import { toast } from "sonner"
-import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
+} from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { MenuFormDialog } from '@/components/restaurant/MenuFormDialog';
+import { useMenuEditor } from '@/hooks/useMenuEditor';
+import type { Category } from '@/api/category.api';
+import type { MenuItem } from '@/api/menu.api';
+import { getApiErrorMessage } from '@/utils/api-error';
+import { formatCurrency } from '@/utils/order-status';
+import { toast } from 'sonner';
 
-interface MenuEditorProps {
-  isAddDialogOpen?: boolean;
-  onAddDialogChange?: (open: boolean) => void;
-}
+export function MenuEditor() {
+  const {
+    categories,
+    items,
+    isLoading,
+    pendingItemId,
+    createItem,
+    updateItem,
+    deleteItem,
+    toggleAvailability,
+    addCategory,
+    removeCategory,
+  } = useMenuEditor();
 
-export function MenuEditor({ isAddDialogOpen, onAddDialogChange }: MenuEditorProps) {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null)
-  const [items, setItems] = useState<MenuItem[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [isSavingItem, setIsSavingItem] = useState(false);
 
-  const [restaurantId, setRestaurantId] = useState<string | null>(null)
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
 
-  const [formData, setFormData] = useState({ name: "", price: "", description: "", categoryName: "" })
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [editingItemId, setEditingItemId] = useState<string | null>(null)
-  const [editingOriginalData, setEditingOriginalData] = useState<typeof formData | null>(null)
+  const createParam = searchParams.get('create');
+  const isQuickCreate = createParam === '1';
+  const isFormDialogOpen = formDialogOpen || isQuickCreate;
 
-  // Category dialog state
-  const [newCatName, setNewCatName] = useState("")
-  const [newCatDesc, setNewCatDesc] = useState("")
-  const [isSavingCat, setIsSavingCat] = useState(false)
-  const [isCatDialogOpen, setIsCatDialogOpen] = useState(false)
+  const activeCategory =
+    categories.find((category) => category._id === activeCategoryId) ||
+    categories[0] ||
+    null;
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const displayItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const scopedItems =
+      categories.length === 0
+        ? items
+        : activeCategory
+          ? items.filter((item) => item.category === activeCategory.name)
+          : [];
 
-  const fetchData = async () => {
-    try {
-      const [restaurant, cats] = await Promise.all([
-        getRestaurantMe(),
-        getMyCategories(),
-      ])
-      setRestaurantId(restaurant._id)
-      setCategories(cats)
+    if (!query) return scopedItems;
 
-      if (cats.length > 0 && !activeCategoryId) {
-        setActiveCategoryId(cats[0]._id)
-      }
+    return scopedItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        (item.description || '').toLowerCase().includes(query)
+    );
+  }, [items, categories, activeCategory, searchQuery]);
 
-      const menuData = await getRestaurantMenu(restaurant._id)
-      setItems(menuData)
-    } catch (error) {
-      toast.error("Failed to load menu")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchData()
-  }, [])
-
-  const activeCategory = categories.find(c => c._id === activeCategoryId) || categories[0] || null
-
-  const filteredItems = items.filter(item =>
-    activeCategory && item.category === activeCategory.name &&
-    (item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase())))
-  )
-
-  // Show all items if no categories exist yet
-  const displayItems = categories.length === 0
-    ? items.filter(item =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()))
-      )
-    : filteredItems
-
-  const handleToggleStatus = async (id: string, currentStatus: boolean) => {
-    try {
-      const formData = new FormData()
-      formData.append('isAvailable', String(!currentStatus))
-      await updateMenuItem(id, formData)
-      setItems(items.map(item => item._id === id ? { ...item, isAvailable: !currentStatus } : item))
-      toast.success("Status updated")
-    } catch (error) {
-      toast.error("Failed to update status")
-    }
-  }
-
-  const resetForm = () => {
-    setFormData({ name: "", price: "", description: "", categoryName: activeCategory?.name || "" })
-    setImageFile(null)
-    setEditingItemId(null)
-    setEditingOriginalData(null)
-  }
-
-  const handleSaveItem = async () => {
-    if (!formData.name || !formData.price) {
-      toast.error("Name and price are required")
-      return
-    }
-    if (!formData.categoryName) {
-      toast.error("Please select a category")
-      return
-    }
+  const handleSaveItem = async (formData: FormData) => {
+    setIsSavingItem(true);
 
     try {
-      setIsSaving(true)
-      const data = new FormData()
-      data.append('name', formData.name)
-      data.append('price', formData.price)
-      data.append('description', formData.description)
-      data.append('category', formData.categoryName)
-      if (imageFile) {
-        data.append('image', imageFile)
-      }
-
-      if (editingItemId) {
-        await updateMenuItem(editingItemId, data)
-        toast.success("Menu item updated")
+      if (editingItem) {
+        await updateItem(editingItem._id, formData);
       } else {
-        await createMenuItem(data)
-        toast.success("Menu item created")
+        await createItem(formData);
       }
-
-      if (restaurantId) {
-        const menuData = await getRestaurantMenu(restaurantId)
-        setItems(menuData)
-      }
-      onAddDialogChange?.(false)
-      resetForm()
+      return true;
     } catch (error) {
-      toast.error("Failed to save menu item")
+      toast.error(getApiErrorMessage(error, 'Failed to save menu item'));
+      return false;
     } finally {
-      setIsSaving(false)
+      setIsSavingItem(false);
     }
-  }
+  };
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteItem = async (id: string) => {
     try {
-      await deleteMenuItem(id)
-      setItems(items.filter(i => i._id !== id))
-      toast.success("Item deleted")
+      await deleteItem(id);
     } catch (error) {
-      toast.error("Failed to delete item")
+      toast.error(getApiErrorMessage(error, 'Failed to delete menu item'));
     }
-  }
-
-  const openEdit = (item: MenuItem) => {
-    const data = {
-      name: item.name,
-      price: item.price.toString(),
-      description: item.description || "",
-      categoryName: item.category
-    }
-    setFormData(data)
-    setEditingOriginalData(data)
-    setImageFile(null)
-    setEditingItemId(item._id)
-    onAddDialogChange?.(true)
-  }
+  };
 
   const handleAddCategory = async () => {
-    if (!newCatName.trim()) {
-      toast.error("Category name is required")
-      return
+    if (!newCategoryName.trim()) {
+      toast.error('Category name is required');
+      return;
     }
-    try {
-      setIsSavingCat(true)
-      const created = await createCategory({ name: newCatName.trim(), description: newCatDesc.trim() || undefined })
-      setCategories(prev => [...prev, created])
-      setActiveCategoryId(created._id)
-      setNewCatName("")
-      setNewCatDesc("")
-      setIsCatDialogOpen(false)
-      toast.success("Category created")
-    } catch (error: any) {
-      toast.error(error.message || "Failed to create category")
-    } finally {
-      setIsSavingCat(false)
-    }
-  }
 
-  const handleDeleteCategory = async (catId: string) => {
+    setIsSavingCategory(true);
+
     try {
-      await deleteCategoryApi(catId)
-      const updated = categories.filter(c => c._id !== catId)
-      setCategories(updated)
-      if (activeCategoryId === catId) {
-        setActiveCategoryId(updated[0]?._id || null)
-      }
-      toast.success("Category deleted")
-    } catch (error: any) {
-      toast.error(error.message || "Failed to delete category")
+      const created = await addCategory({
+        name: newCategoryName.trim(),
+        description: newCategoryDescription.trim() || undefined,
+      });
+      setActiveCategoryId(created._id);
+      setNewCategoryName('');
+      setNewCategoryDescription('');
+      setCategoryDialogOpen(false);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to create category'));
+    } finally {
+      setIsSavingCategory(false);
     }
-  }
+  };
+
+  const handleDeleteCategory = async (category: Category) => {
+    try {
+      await removeCategory(category._id);
+
+      if (activeCategoryId === category._id) {
+        const remaining = categories.filter(
+          (entry) => entry._id !== category._id
+        );
+        setActiveCategoryId(remaining[0]?._id ?? null);
+      }
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to delete category'));
+    }
+  };
+
+  const openCreateDialog = () => {
+    setEditingItem(null);
+    setFormDialogOpen(true);
+  };
+
+  const openEditDialog = (item: MenuItem) => {
+    setEditingItem(item);
+    setFormDialogOpen(true);
+  };
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="animate-spin size-8 text-primary" />
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <div className="w-full shrink-0 space-y-2 lg:w-48">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+        <div className="flex flex-1 flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-10 w-32" />
+          </div>
+          <Skeleton className="h-10 w-full max-w-md" />
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
       </div>
-    )
+    );
   }
 
-  const hasItemChanges = editingItemId && editingOriginalData ? (
-    formData.name !== editingOriginalData.name ||
-    formData.price !== editingOriginalData.price ||
-    formData.description !== editingOriginalData.description ||
-    formData.categoryName !== editingOriginalData.categoryName ||
-    imageFile !== null
-  ) : true
-
-  const isSaveDisabled = isSaving || (editingItemId ? !hasItemChanges : (!formData.name || !formData.price))
-
   return (
-    <div className="flex flex-col lg:flex-row gap-8 min-h-[600px] animate-in fade-in duration-700 -ml-2">
-      {/* Sidebar - Categories */}
-      <div className="w-full lg:w-48 shrink-0 flex flex-col gap-6">
+    <div className="flex min-h-[600px] flex-col gap-8 animate-in fade-in duration-300 lg:flex-row">
+      {/* Categories */}
+      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-48">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-lg font-bold text-foreground tracking-tight">Categories</h2>
-          <Dialog open={isCatDialogOpen} onOpenChange={setIsCatDialogOpen}>
+          <h2 className="text-lg font-bold tracking-tight">Categories</h2>
+          <Dialog
+            open={categoryDialogOpen}
+            onOpenChange={setCategoryDialogOpen}
+          >
             <DialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8 rounded-full text-[#F97316] hover:bg-[#F97316]/10 transition-colors">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full text-primary hover:bg-primary/10"
+                title="Add category"
+              >
                 <PlusIcon className="size-4" />
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] rounded-2xl border-none shadow-2xl">
+            <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold">Add Category</DialogTitle>
-                <DialogDescription className="font-medium">
-                  Create a new category for your menu items.
+                <DialogTitle>Add Category</DialogTitle>
+                <DialogDescription>
+                  Create a new category to organise your menu.
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-5 py-4">
+              <div className="grid gap-4 py-2">
                 <div className="grid gap-2">
-                  <Label htmlFor="cat-name" className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">Category Name</Label>
-                  <Input id="cat-name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="e.g. Starters" className="h-10 rounded-xl bg-muted/50 border-none" />
+                  <Label htmlFor="category-name">Category Name</Label>
+                  <Input
+                    id="category-name"
+                    value={newCategoryName}
+                    onChange={(event) => setNewCategoryName(event.target.value)}
+                    placeholder="e.g. Starters"
+                    className="bg-muted/40"
+                  />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="cat-desc" className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">Description</Label>
-                  <Textarea id="cat-desc" value={newCatDesc} onChange={(e) => setNewCatDesc(e.target.value)} placeholder="Brief description of this category" className="min-h-[80px] rounded-xl bg-muted/50 border-none resize-none" />
+                  <Label htmlFor="category-description">Description</Label>
+                  <Textarea
+                    id="category-description"
+                    value={newCategoryDescription}
+                    onChange={(event) =>
+                      setNewCategoryDescription(event.target.value)
+                    }
+                    placeholder="Brief description of this category"
+                    className="min-h-[80px] resize-none bg-muted/40"
+                  />
                 </div>
               </div>
-              <DialogFooter>
-                <Button onClick={handleAddCategory} disabled={isSavingCat} className="w-full h-10 rounded-xl font-bold shadow-lg shadow-primary/20">
-                  {isSavingCat ? <Loader2 className="animate-spin size-4 mr-2" /> : null}
+              <DialogFooter className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setCategoryDialogOpen(false)}
+                  disabled={isSavingCategory}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAddCategory}
+                  disabled={isSavingCategory}
+                >
+                  {isSavingCategory && (
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                  )}
                   Save Category
                 </Button>
               </DialogFooter>
@@ -285,220 +258,236 @@ export function MenuEditor({ isAddDialogOpen, onAddDialogChange }: MenuEditorPro
         </div>
 
         {categories.length === 0 ? (
-          <div className="text-center py-8 px-2">
-            <p className="text-sm text-muted-foreground">No categories yet. Create one to organize your menu.</p>
+          <div className="rounded-lg border border-dashed p-4 text-center">
+            <p className="text-xs text-muted-foreground">
+              No categories yet. Create one to organise your menu.
+            </p>
           </div>
         ) : (
-          <div className="flex lg:flex-col gap-1">
-            {categories.map((cat) => (
-              <button
-                key={cat._id}
-                onClick={() => setActiveCategoryId(cat._id)}
-                className={cn(
-                  "flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-300 text-left group relative",
-                  activeCategoryId === cat._id
-                    ? "bg-[#F97316]/5 text-[#F97316] font-bold"
-                    : "text-muted-foreground hover:text-foreground font-medium hover:bg-muted"
-                )}
-              >
-                <span className="relative z-10 text-sm">{cat.name}</span>
-                {activeCategoryId === cat._id && (
-                  <>
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[#F97316] rounded-r-full" />
-                    <div className="flex items-center gap-1">
-                      <ConfirmDeleteDialog
-                        title="Delete Category?"
-                        description={`Are you sure you want to delete category "${cat.name}"? This action cannot be undone.`}
-                        onConfirm={() => handleDeleteCategory(cat._id)}
-                      >
-                        <button
-                          className="opacity-0 group-hover:opacity-100 transition-opacity"
-                          title="Delete category"
-                          onClick={(e) => {
-                            const hasItems = items.some(item => item.category === cat.name)
-                            if (hasItems) {
-                              e.preventDefault()
-                              e.stopPropagation()
-                              toast.error("Remove all items from this category first")
-                            }
-                          }}
-                        >
-                          <Trash2Icon className="size-3 text-destructive hover:text-destructive/80" />
-                        </button>
-                      </ConfirmDeleteDialog>
-                      <GripVerticalIcon className="size-3.5 opacity-30" />
-                    </div>
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+          <div className="flex gap-1 overflow-x-auto lg:flex-col">
+            {categories.map((category) => {
+              const isActive = activeCategory?._id === category._id;
+              const hasItems = items.some(
+                (item) => item.category === category.name
+              );
 
-      {/* Main Content - Items */}
-      <div className="flex-1 flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-black tracking-tight text-foreground">{activeCategory?.name || "All Items"}</h2>
-            <p className="text-muted-foreground text-[13px] font-medium">{activeCategory?.description || "Manage your menu items."}</p>
-          </div>
-
-          <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
-            if (!open) resetForm()
-            onAddDialogChange?.(open)
-          }}>
-            <DialogTrigger asChild>
-              <Button className="gap-2 rounded-xl h-10 px-5 bg-background text-primary border-2 border-primary/20 hover:bg-primary hover:text-white hover:border-primary transition-all duration-300 text-xs font-bold shadow-sm active:scale-95 group">
-                <PlusIcon className="size-4 transition-transform group-hover:rotate-90" />
-                Add New Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] rounded-3xl border-none shadow-2xl p-6">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-black">{editingItemId ? "Edit Item" : "Add New Item"}</DialogTitle>
-                <DialogDescription className="font-medium text-muted-foreground">
-                  {editingItemId ? "Update the details of this dish." : `Add a delicious new dish to your menu.`}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-6 py-4">
-                <div className="flex justify-center">
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="size-24 rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-muted hover:border-primary/30 transition-all group overflow-hidden"
+              return (
+                <div
+                  key={category._id}
+                  className={cn(
+                    'group flex items-center justify-between gap-2 rounded-lg px-3 py-2 transition-colors',
+                    isActive
+                      ? 'bg-primary/10 font-semibold text-primary'
+                      : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategoryId(category._id)}
+                    className="min-w-0 flex-1 truncate text-left text-sm"
                   >
-                    {imageFile ? (
-                      <img src={URL.createObjectURL(imageFile)} alt="Preview" className="w-full h-full object-cover" />
-                    ) : (
-                      <>
-                        <ImagePlusIcon className="size-6 text-muted-foreground/50 group-hover:text-primary transition-colors" />
-                        <span className="text-[9px] font-black text-muted-foreground/50 uppercase tracking-widest">Photo</span>
-                      </>
-                    )}
-                  </div>
-                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="item-name" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Item Name</Label>
-                    <Input id="item-name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="e.g. Crispy Wings" className="h-10 rounded-xl bg-muted/50 border-none" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="item-price" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Price ($)</Label>
-                    <Input id="item-price" type="number" step="0.01" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} placeholder="10.00" className="h-10 rounded-xl bg-muted/50 border-none font-mono font-bold" />
-                  </div>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Category</Label>
-                  {categories.length > 0 ? (
-                    <Select value={formData.categoryName} onValueChange={(val) => setFormData({...formData, categoryName: val})}>
-                      <SelectTrigger className="h-10 rounded-xl bg-muted/50 border-none">
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map(cat => (
-                          <SelectItem key={cat._id} value={cat.name}>{cat.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <p className="text-sm text-muted-foreground px-1">No categories yet — create one from the sidebar first.</p>
+                    {category.name}
+                  </button>
+
+                  {isActive && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      {hasItems ? (
+                        <button
+                          type="button"
+                          title="Remove items before deleting"
+                          onClick={() =>
+                            toast.error(
+                              'Remove all items from this category first'
+                            )
+                          }
+                          className="opacity-0 transition-opacity group-hover:opacity-100"
+                        >
+                          <Trash2Icon className="size-3 text-muted-foreground/60" />
+                        </button>
+                      ) : (
+                        <ConfirmDeleteDialog
+                          title="Delete Category?"
+                          description={`Delete category "${category.name}"? This cannot be undone.`}
+                          onConfirm={() => void handleDeleteCategory(category)}
+                        >
+                          <button
+                            type="button"
+                            title="Delete category"
+                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                          >
+                            <Trash2Icon className="size-3 text-destructive" />
+                          </button>
+                        </ConfirmDeleteDialog>
+                      )}
+                    </div>
                   )}
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="item-desc" className="font-bold text-[10px] uppercase tracking-widest text-muted-foreground ml-1">Description</Label>
-                  <Textarea id="item-desc" value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} placeholder="What makes this dish special?" className="min-h-[100px] rounded-xl bg-muted/50 border-none resize-none" />
-                </div>
-              </div>
-              <DialogFooter className="gap-2">
-                <Button variant="ghost" onClick={() => onAddDialogChange?.(false)} className="rounded-xl h-10 font-bold flex-1 text-xs">Cancel</Button>
-                <Button onClick={handleSaveItem} disabled={isSaveDisabled} className="h-10 rounded-xl font-bold flex-[2] shadow-lg shadow-primary/20 text-xs">
-                  {isSaving ? <Loader2 className="animate-spin size-4 mr-2" /> : null}
-                  {editingItemId ? 'Update Item' : 'Save Item'}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              );
+            })}
+          </div>
+        )}
+      </aside>
+
+      {/* Menu items */}
+      <section className="flex flex-1 flex-col gap-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">
+              {activeCategory?.name || 'All Items'}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {activeCategory?.description || 'Manage your menu items.'}
+            </p>
+          </div>
+
+          <Button
+            onClick={openCreateDialog}
+            disabled={categories.length === 0}
+            className="w-fit gap-2"
+            title={
+              categories.length === 0
+                ? 'Create a category first'
+                : 'Add a menu item'
+            }
+          >
+            <PlusIcon className="size-4" />
+            Add New Item
+          </Button>
         </div>
 
-        <div className="relative group max-w-2xl">
-          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/50 transition-colors group-focus-within:text-primary" />
+        <div className="relative w-full max-w-md">
+          <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder={`Search in ${activeCategory?.name || "menu"}...`}
-            className="pl-10 h-11 bg-muted/30 border-border rounded-xl shadow-sm focus-visible:ring-primary/10 focus-visible:border-primary/20 transition-all text-sm font-medium"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={`Search in ${activeCategory?.name || 'menu'}...`}
+            className="h-10 bg-muted/40 pl-9"
           />
         </div>
 
-        <div className="grid gap-4">
-          {displayItems.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {displayItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-muted/10 py-16 text-center">
+              <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
+                {categories.length === 0 ? (
+                  <UtensilsCrossedIcon className="size-5 text-muted-foreground" />
+                ) : (
+                  <SearchIcon className="size-5 text-muted-foreground" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-semibold">
+                  {categories.length === 0
+                    ? 'Create a category first'
+                    : 'No items found'}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {categories.length === 0
+                    ? 'Categories keep your menu organised.'
+                    : 'Try another search term or add a new item.'}
+                </p>
+              </div>
+              {categories.length === 0 ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCategoryDialogOpen(true)}
+                >
+                  Add Category
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={openCreateDialog}>
+                  Add Item
+                </Button>
+              )}
+            </div>
+          ) : (
             displayItems.map((item) => (
               <div
                 key={item._id}
-                className="overflow-hidden border border-border shadow-sm hover:shadow-md transition-all duration-500 group rounded-[1.5rem] bg-card flex flex-col sm:flex-row"
+                className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md sm:flex-row"
               >
-                {/* Item Image Container */}
-                <div className="w-full sm:w-32 md:w-36 aspect-video sm:aspect-square bg-muted/50 flex items-center justify-center shrink-0 border-r border-border/50 relative overflow-hidden">
+                <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden border-b bg-muted/40 sm:aspect-square sm:w-32 sm:border-b-0 sm:border-r">
                   {item.image ? (
-                     <img src={item.image} alt={item.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                   ) : (
-                    <div className="size-16 md:size-20 bg-card rounded-2xl shadow-sm flex items-center justify-center text-4xl transition-transform duration-500 group-hover:scale-110 relative z-10">
+                    <div className="flex size-12 items-center justify-center rounded-lg bg-card text-2xl shadow-sm">
                       🍽️
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
 
-                {/* Item Details */}
-                <div className="flex-1 p-5 flex flex-col justify-center gap-2">
+                <div className="flex flex-1 flex-col justify-center gap-2 p-4">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-baseline gap-2.5">
-                        <h3 className="text-[17px] font-bold text-foreground group-hover:text-primary transition-colors tracking-tight">
+                    <div>
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <h3 className="text-base font-semibold tracking-tight">
                           {item.name}
                         </h3>
-                        <span className="text-[17px] font-bold text-foreground/80">${item.price.toFixed(2)}</span>
+                        <span className="font-semibold text-muted-foreground">
+                          {formatCurrency(item.price)}
+                        </span>
                       </div>
-                      <p className="text-muted-foreground text-[13px] font-medium leading-relaxed max-w-lg line-clamp-2">
-                        {item.description}
-                      </p>
+                      {item.description && (
+                        <p className="mt-1 line-clamp-2 max-w-lg text-sm text-muted-foreground">
+                          {item.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    <Badge variant="secondary" className="text-[10px] font-bold uppercase tracking-wider">
-                      {item.category}
-                    </Badge>
-                  </div>
+                  <Badge
+                    variant="secondary"
+                    className="w-fit text-[10px] font-bold uppercase tracking-wider"
+                  >
+                    {item.category}
+                  </Badge>
                 </div>
 
-                {/* Actions Area */}
-                <div className="w-full sm:w-auto p-5 sm:border-l border-border flex sm:flex-col items-center justify-between sm:justify-center gap-4 bg-muted/20 sm:min-w-[120px]">
+                <div className="flex items-center justify-between gap-4 border-t bg-muted/20 p-4 sm:w-[132px] sm:flex-col sm:justify-center sm:border-l sm:border-t-0">
                   <div className="flex flex-col items-center gap-1.5">
-                    <span className={cn(
-                      "text-[9px] font-black uppercase tracking-widest",
-                      item.isAvailable ? "text-primary" : "text-muted-foreground/40"
-                    )}>
-                      {item.isAvailable ? "Available" : "Sold Out"}
+                    <span
+                      className={cn(
+                        'text-[9px] font-bold uppercase tracking-widest',
+                        item.isAvailable
+                          ? 'text-primary'
+                          : 'text-muted-foreground'
+                      )}
+                    >
+                      {item.isAvailable ? 'Available' : 'Sold Out'}
                     </span>
                     <Switch
                       checked={item.isAvailable}
-                      onCheckedChange={() => handleToggleStatus(item._id, item.isAvailable)}
-                      className="scale-90"
+                      disabled={pendingItemId === item._id}
+                      onCheckedChange={() => void toggleAvailability(item)}
                     />
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <Button variant="ghost" onClick={() => openEdit(item)} size="icon" className="size-8 rounded-xl bg-muted hover:bg-primary hover:text-white shadow-sm border border-border transition-all duration-300">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-8"
+                      onClick={() => openEditDialog(item)}
+                      title="Edit item"
+                    >
                       <PencilIcon className="size-3.5" />
                     </Button>
                     <ConfirmDeleteDialog
                       title="Delete Menu Item?"
-                      description={`Are you sure you want to delete "${item.name}"? This action cannot be undone.`}
-                      onConfirm={() => handleDelete(item._id)}
+                      description={`Delete "${item.name}"? This cannot be undone.`}
+                      onConfirm={() => void handleDeleteItem(item._id)}
                     >
-                      <Button variant="ghost" size="icon" className="size-8 rounded-xl bg-muted hover:bg-red-500 hover:text-white shadow-sm border border-border transition-all duration-300">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="size-8 text-destructive hover:text-destructive"
+                        title="Delete item"
+                      >
                         <Trash2Icon className="size-3.5" />
                       </Button>
                     </ConfirmDeleteDialog>
@@ -506,19 +495,33 @@ export function MenuEditor({ isAddDialogOpen, onAddDialogChange }: MenuEditorPro
                 </div>
               </div>
             ))
-          ) : (
-            <div className="py-16 text-center border-2 border-dashed border-border rounded-[2rem] bg-muted/20">
-              <div className="bg-muted size-14 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
-                <SearchIcon className="size-6 text-muted-foreground/40" />
-              </div>
-              <h3 className="text-xl font-black text-foreground">No items found</h3>
-              <p className="text-muted-foreground text-sm font-medium mt-1">
-                {categories.length === 0 ? "Create a category first, then add items." : "Try another search term or add a new item."}
-              </p>
-            </div>
           )}
         </div>
-      </div>
+      </section>
+
+      <MenuFormDialog
+        open={isFormDialogOpen}
+        onOpenChange={(open) => {
+          if (open) {
+            setFormDialogOpen(true);
+            return;
+          }
+
+          setFormDialogOpen(false);
+          setEditingItem(null);
+
+          if (isQuickCreate) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('create');
+            setSearchParams(nextParams, { replace: true });
+          }
+        }}
+        categories={categories}
+        item={editingItem}
+        initialCategoryName={activeCategory?.name}
+        isSaving={isSavingItem}
+        onSubmit={handleSaveItem}
+      />
     </div>
-  )
+  );
 }

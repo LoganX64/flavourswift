@@ -29,12 +29,29 @@ export const createMenuItem = async (
 };
 
 export const getAllMenuItems = async (restaurantId?: string) => {
-  const query = restaurantId ? { restaurantId, isAvailable: true } : { isAvailable: true };
+  const query = restaurantId
+    ? { restaurantId, isAvailable: true, isDeleted: { $ne: true } }
+    : { isAvailable: true, isDeleted: { $ne: true } };
   return MenuItem.find(query).lean();
 };
 
+/**
+ * Fetch every menu item for the owner's restaurant, including sold-out items.
+ * Deleted items stay hidden.
+ */
+export const getMyMenuItems = async (ownerId: string) => {
+  const restaurant = await Restaurant.findOne({ ownerId }).lean();
+  if (!restaurant) {
+    throw new AppError('Restaurant not found or unauthorized', 403);
+  }
+
+  return MenuItem.find({ restaurantId: restaurant._id, isDeleted: { $ne: true } })
+    .sort({ category: 1, name: 1 })
+    .lean();
+};
+
 export const getMenuItemById = async (id: string) => {
-  const menuItem = await MenuItem.findOne({ _id: id, isAvailable: true }).lean();
+  const menuItem = await MenuItem.findOne({ _id: id, isAvailable: true, isDeleted: { $ne: true } }).lean();
   if (!menuItem) {
     throw new AppError('Menu item not found', 404);
   }
@@ -87,8 +104,11 @@ export const deleteMenuItem = async (ownerId: string, id: string) => {
     await deleteImage(menuItem.image);
   }
 
-  // Soft delete by setting isAvailable = false, and clear image URL.
-  // We can also fully delete depending on requirements, but the prompt says soft delete.
-  const deletedItem = await MenuItem.findByIdAndUpdate(id, { isAvailable: false, image: null }, { returnDocument: 'after' }).lean();
+  // Soft delete: hide from every listing while keeping order history intact.
+  await MenuItem.findByIdAndUpdate(id, {
+    isDeleted: true,
+    isAvailable: false,
+    image: null,
+  });
   return { message: 'Menu item deleted successfully' };
 };

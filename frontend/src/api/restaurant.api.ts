@@ -26,20 +26,46 @@ export interface Restaurant {
   isDeleted: boolean;
 }
 
+export interface OrderCustomer {
+  _id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface OrderItem {
+  menuItemId: string;
+  name: string;
+  priceAtOrder: number;
+  quantity: number;
+}
+
+export interface OrderAddressSnapshot {
+  addressLine: string;
+  city: string;
+  pincode: string;
+}
+
+export type OrderStatus =
+  | 'created'
+  | 'placed'
+  | 'accepted'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'rejected'
+  | 'cancelled';
+
+export type OrderStatusUpdate = 'preparing' | 'out_for_delivery' | 'delivered';
+
 export interface Order {
   _id: string;
-  userId: any; // User object
+  userId: OrderCustomer | string;
   restaurantId: string;
-  items: Array<{
-    menuItemId: any;
-    name: string;
-    price: number;
-    quantity: number;
-    image?: string;
-  }>;
+  items: OrderItem[];
   totalAmount: number;
-  deliveryAddress: any;
-  status: 'PENDING' | 'ACCEPTED' | 'PREPARING' | 'HANDED_OFF' | 'DELIVERED' | 'CANCELLED' | 'REJECTED';
+  addressSnapshot: OrderAddressSnapshot;
+  status: OrderStatus;
   rejectionReason?: string;
   rejectionNote?: string;
   createdAt: string;
@@ -47,8 +73,9 @@ export interface Order {
 }
 
 export interface EarningsSummary {
+  restaurantId?: string;
   totalEarnings: number;
-  totalOrders: number;
+  orderCount: number;
 }
 
 export const getRestaurantMe = async (): Promise<Restaurant> => {
@@ -76,14 +103,20 @@ export const acceptOrder = async (orderId: string): Promise<Order> => {
   });
 };
 
-export const rejectOrder = async (orderId: string, payload: { reason: string; note?: string }): Promise<Order> => {
+export const rejectOrder = async (
+  orderId: string,
+  payload: { reason: string; note?: string }
+): Promise<Order> => {
   return apiClient<Order>(`/restaurant/orders/${orderId}/reject`, {
     method: 'PUT',
     body: JSON.stringify(payload)
   });
 };
 
-export const updateOrderStatus = async (orderId: string, status: string): Promise<Order> => {
+export const updateOrderStatus = async (
+  orderId: string,
+  status: OrderStatusUpdate
+): Promise<Order> => {
   return apiClient<Order>(`/restaurant/orders/${orderId}/status`, {
     method: 'PUT',
     body: JSON.stringify({ status })

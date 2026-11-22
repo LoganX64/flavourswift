@@ -9,12 +9,21 @@ export interface MenuItem {
   image?: string;
   category: string;
   isAvailable: boolean;
+  isDeleted?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export const getRestaurantMenu = async (restaurantId: string): Promise<MenuItem[]> => {
   return apiClient<MenuItem[]>(`/restaurants/${restaurantId}/menu`);
+};
+
+/**
+ * Owner-scoped menu. Unlike the public menu endpoint this also returns
+ * sold-out items so the owner can restock them from the editor.
+ */
+export const getMyMenu = async (): Promise<MenuItem[]> => {
+  return apiClient<MenuItem[]>('/menus/me');
 };
 
 export const createMenuItem = async (formData: FormData): Promise<MenuItem> => {

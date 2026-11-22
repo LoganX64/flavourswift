@@ -20,6 +20,8 @@ export interface IOrder extends Document {
   items: IOrderItem[];
   totalAmount: number;
   status: 'created' | 'placed' | 'accepted' | 'preparing' | 'out_for_delivery' | 'delivered' | 'rejected' | 'cancelled';
+  rejectionReason?: string;
+  rejectionNote?: string;
   addressSnapshot: IAddressSnapshot;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +46,8 @@ const OrderSchema: Schema = new Schema(
       enum: ['created', 'placed', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected', 'cancelled'],
       default: 'created',
     },
+    rejectionReason: { type: String },
+    rejectionNote: { type: String },
     addressSnapshot: {
       addressLine: { type: String, required: true },
       city: { type: String, required: true },

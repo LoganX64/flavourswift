@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { NavLink, useLocation } from "react-router-dom"
 import {
   Sidebar,
   SidebarContent,
@@ -26,40 +26,44 @@ import { Button } from "@/components/ui/button"
 const navItems = [
   {
     title: "Dashboard",
-    id: "Dashboard",
+    to: "/restaurant/dashboard",
+    end: true,
     icon: LayoutDashboardIcon,
   },
   {
     title: "Live Orders",
-    id: "Live Orders",
+    to: "/restaurant/dashboard/orders",
+    end: false,
     icon: ActivityIcon,
   },
   {
-    title: "Menu editor",
-    id: "Menu editor",
+    title: "Menu Editor",
+    to: "/restaurant/dashboard/menu",
+    end: false,
     icon: UtensilsCrossedIcon,
   },
   {
-    title: "Orders history",
-    id: "Orders history",
+    title: "Order History",
+    to: "/restaurant/dashboard/history",
+    end: false,
     icon: HistoryIcon,
   },
   {
     title: "Settings",
-    id: "Settings",
+    to: "/restaurant/dashboard/settings",
+    end: false,
     icon: Settings2Icon,
   },
 ]
 
 interface RestaurantSidebarProps extends React.ComponentProps<typeof Sidebar> {
-  activeTab: string
-  setActiveTab: (tab: string) => void
   onQuickCreate?: () => void
   onLogout?: () => void
 }
 
-export function RestaurantSidebar({ activeTab, setActiveTab, onQuickCreate, onLogout, ...props }: RestaurantSidebarProps) {
+export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: RestaurantSidebarProps) {
   const { setOpenMobile } = useSidebar()
+  const location = useLocation()
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -68,45 +72,57 @@ export function RestaurantSidebar({ activeTab, setActiveTab, onQuickCreate, onLo
           <CommandIcon className="size-4" />
         </div>
         <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate font-semibold">Acme Food</span>
-          <span className="truncate text-xs text-muted-foreground">Partner</span>
+          <span className="truncate font-semibold">Restaurant Portal</span>
+          <span className="truncate text-xs text-muted-foreground">Partner Dashboard</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu className="p-2">
           <SidebarMenuItem className="mb-2 group-data-[collapsible=icon]:hidden px-2">
             <SidebarMenuButton asChild>
-              <Link to="/" className="gap-3 font-medium text-primary hover:text-primary h-9 rounded-md px-3">
+              <NavLink to="/" className="gap-3 font-medium text-primary hover:text-primary h-9 rounded-md px-3">
                 <HomeIcon className="size-4" />
                 <span>Back to Home</span>
-              </Link>
+              </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem className="mb-2 group-data-[collapsible=icon]:hidden px-2">
-             <Button 
+             <Button
                 onClick={() => {
-                  if (onQuickCreate) onQuickCreate();
-                  setOpenMobile(false);
-                }} 
+                  onQuickCreate?.()
+                  setOpenMobile(false)
+                }}
                 className="w-full justify-start gap-2 h-9 rounded-md shadow-sm"
               >
                 <PlusIcon className="size-4" />
                 <span>Quick Create</span>
              </Button>
           </SidebarMenuItem>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                isActive={activeTab === item.id}
-                onClick={() => { setActiveTab(item.id); setOpenMobile(false); }}
-                tooltip={item.title}
-                className="gap-3 h-9 rounded-md px-3 transition-all"
-              >
-                <item.icon className="size-4" />
-                <span className="font-medium group-data-[collapsible=icon]:hidden">{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {navItems.map((item) => {
+            const isActive = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to)
+
+            return (
+              <SidebarMenuItem key={item.to}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isActive}
+                  tooltip={item.title}
+                  className="gap-3 h-9 rounded-md px-3 transition-all data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                >
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setOpenMobile(false)}
+                  >
+                    <item.icon className="size-4" />
+                    <span className="font-medium group-data-[collapsible=icon]:hidden">{item.title}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-4 border-t">

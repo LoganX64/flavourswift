@@ -18,6 +18,7 @@ import {
   restaurantCreateSchema,
   restaurantUpdateSchema,
   orderStatusUpdateSchema,
+  rejectOrderSchema,
 } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 
@@ -35,7 +36,7 @@ router.get('/earnings', authenticate, authorize('restaurantOwner'), fetchMyResta
 
 router.get('/orders', authenticate, authorize('restaurantOwner'), fetchMyRestaurantOrders);
 router.put('/orders/:id/accept', authenticate, authorize('restaurantOwner'), acceptRestaurantOrder);
-router.put('/orders/:id/reject', authenticate, authorize('restaurantOwner'), rejectRestaurantOrder);
+router.put('/orders/:id/reject', authenticate, authorize('restaurantOwner'), validate(rejectOrderSchema), rejectRestaurantOrder);
 router.put('/orders/:id/status', authenticate, authorize('restaurantOwner'), validate(orderStatusUpdateSchema), updateRestaurantOrderStatus);
 
 // ─── General Restaurant CRUD ────────────────────────────────

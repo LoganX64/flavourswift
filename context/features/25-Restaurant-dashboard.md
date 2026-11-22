@@ -60,8 +60,15 @@ If unauthorized:
 
 ### 🔄 Order Flow
 
-PENDING → ACCEPTED → PREPARING → HANDED_OFF  
-         ↘ REJECTED
+API/database statuses are lowercase. The dashboard displays the uppercase
+labels in brackets.
+
+`placed` (PENDING) → `accepted` (ACCEPTED) → `preparing` (PREPARING) →
+`out_for_delivery` (HANDED_OFF) → `delivered` (DELIVERED)
+
+`placed` ↘ `rejected` (REJECTED)
+
+`created` is an unpaid order and is never shown in the dashboard.
 
 ---
 
@@ -79,7 +86,8 @@ PENDING → ACCEPTED → PREPARING → HANDED_OFF
 Call:
 PUT /restaurant/orders/:id/accept
 
-- Move order → PREPARING
+- Move order → `accepted` (ACCEPTED)
+- A separate "Start Preparing" action moves it to `preparing`
 
 ---
 
@@ -107,8 +115,13 @@ PUT /restaurant/orders/:id/status
 
 Body:
 {
-  "status": "PREPARING" | "HANDED_OFF"
+  "status": "preparing" | "out_for_delivery" | "delivered"
 }
+
+Allowed transitions:
+- `accepted` → `preparing`
+- `preparing` → `out_for_delivery`
+- `out_for_delivery` → `delivered`
 
 ---
 
@@ -130,7 +143,8 @@ No active orders
 - POST /menus
 - PUT /menus/:id
 - DELETE /menus/:id
-- GET /restaurants/:id/menu
+- GET /menus/me
+- GET /categories/me
 - GET /restaurant/me
 
 ---
@@ -139,25 +153,29 @@ No active orders
 
 #### Fetch Menu
 
-1. Call GET /restaurant/me  
-2. Use ID → GET /restaurants/:id/menu
+1. Call GET /restaurant/me
+2. Call GET /menus/me (owner-scoped, includes sold-out items)
+3. Call GET /categories/me
+
+The public `GET /restaurants/:id/menu` endpoint only returns available items,
+so the dashboard uses `/menus/me`.
 
 ---
 
 #### Add Menu Item
 
-- Upload image via Cloudinary endpoint
-- Submit:
+- Upload image through the backend's multipart/Cloudinary flow
+- Submit `multipart/form-data`:
 
 POST /menus
 
-Body:
-{
-  "name": "string",
-  "price": number,
-  "imageUrl": "string",
-  "categoryId": "string (optional)"
-}
+Fields:
+- `name` (string)
+- `price` (number)
+- `description` (string, optional)
+- `category` (string, required)
+- `image` (file, optional)
+- `isAvailable` (`"true"` | `"false"`, optional)
 
 ---
 
@@ -176,11 +194,14 @@ PUT /menus/:id
 
 ### 📂 Category Dropdown
 
-If backend endpoint NOT available:
+The owner category API exists:
 
-Use temporary static list:
+- GET /categories/me
+- POST /categories
+- DELETE /categories/:id
 
-// TODO: Replace with backend categories API
+Categories are required for menu items. A category cannot be deleted while it
+still contains items.
 
 ---
 
@@ -286,13 +307,19 @@ Behavior:
 
 - No API calls inside components
 
-Use:
+Use the existing API modules (this project's service layer):
 
-/services
-  - restaurant.service.ts
-  - order.service.ts
-  - menu.service.ts
-  - auth.service.ts
+`src/api/`
+  - restaurant.api.ts
+  - menu.api.ts
+  - category.api.ts
+  - auth.api.ts
+
+Dashboard business logic lives in hooks:
+
+`src/hooks/`
+  - useRestaurantOrders.ts
+  - useMenuEditor.ts
 
 Rules:
 - Use environment-based base URL
@@ -349,6 +376,7 @@ Include:
 - If endpoint is missing:
   → STOP and ask for confirmation
 
+- Approved endpoint added for this feature: `GET /menus/me`
 - Keep UI intact even if backend is missing
 
 ---

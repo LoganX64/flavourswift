@@ -9,7 +9,7 @@ change.
 
 ## Current Goal
 
-- Resolving documentation inconsistencies and bugs
+- Restaurant Owner Dashboard completion and contract alignment (`25-Restaurant-dashboard.md`)
 
 ## Completed
 
@@ -359,4 +359,26 @@ change.
   - **Fix — `createCategory`:** Now checks `isActive`. If a same-named record exists but is inactive, it is **reactivated** (and its description updated if provided) instead of throwing an error.
   - **Fix — `updateCategory`:** Added `isActive: true` to the rename uniqueness query so renaming a category to a previously-deleted name is no longer blocked.
   - Both backend changes verified with `npx tsc --noEmit` — zero errors.
+
+- `25-Restaurant-dashboard.md` — Nested routing, order lifecycle and menu contract completion:
+  - **Routing:** Replaced the tab-based `/restaurant-dashboard` shell with nested routes:
+    `/restaurant/dashboard`, `/orders`, `/menu`, `/history`, `/settings`.
+    The legacy `/restaurant-dashboard` path now redirects to `/restaurant/dashboard`.
+    Login, navbar and sidebar/mobile navigation links were updated.
+  - **Layout:** `RestaurantDashboard` is now a layout with `<Outlet />`, route-derived breadcrumbs, `NavLink` active states and a working Quick Create flow (`/restaurant/dashboard/menu?create=1`).
+  - **Order contract:** The API keeps lowercase statuses; the UI displays uppercase labels (`placed` → PENDING, `out_for_delivery` → HANDED_OFF). `created` orders are excluded from the owner order list.
+  - **Order lifecycle:** `accept` now moves `placed` → `accepted`; a separate "Start Preparing" action moves `accepted` → `preparing`. Status updates enforce `accepted → preparing → out_for_delivery → delivered` and reject invalid transitions.
+  - **Reject reasons:** Added optional `rejectionReason` / `rejectionNote` to the `Order` model and reject validation (`{ reason, note? }`). The reject dialog now uses predefined reasons plus an optional note, and the values persist in order history.
+  - **Order data:** `GET /restaurant/orders` now populates the customer (`name email phone`), sorts newest first and returns the populated customer from accept/reject/status mutations.
+  - **Menu visibility:** Added approved owner-scoped `GET /menus/me` returning all items including sold-out ones. Added `isDeleted` to `MenuItem` so soft-deleted items stay hidden while sold-out items remain editable.
+  - **FormData booleans:** Replaced `z.coerce.boolean()` with a string-aware parser so `isAvailable="false"` correctly marks an item sold out.
+  - **Frontend data layer:** Added `utils/order-status.ts`, `utils/api-error.ts`, `useRestaurantOrders` (polling, optimistic mutations, rollback) and `useMenuEditor` (menu/category CRUD, availability rollback).
+  - **Orders UI:** Rebuilt the live board into New / Accepted / Preparing / Ready columns with per-action loading, skeletons, empty states and a real reject dialog. Rebuilt order history with search, status filtering, CSV export, rejection details and empty states.
+  - **Dashboard:** Replaced hardcoded stats, chart and table data with real earnings/order data, 7-day aggregation, recent orders and skeletons.
+  - **Menu UI:** Extracted reusable `MenuFormDialog` used by add, edit and Quick Create. Sold-out items remain visible, category management is wired, and hardcoded colors were replaced with theme tokens.
+  - **Settings:** Fixed the Axios-style `error.response` bug (the client throws `ApiError`), added inline validation for profile/address/password, preserved form data on failure and added skeleton loading.
+  - **Docs:** Updated `context/frontend-architecture.md`, `context/backend-architecture.md`, `backend-routes.md` and `context/features/25-Restaurant-dashboard.md`.
+  - **Verification:** Backend `npx tsc --noEmit` clean; frontend `npx tsc -b --noEmit` clean; `npm run build` succeeds.
+  - **Manual API smoke test:** Verified owner order listing with populated customer, `accept → preparing → out_for_delivery → delivered`, reject reason/note persistence, invalid transition rejection (400), `GET /menus/me` including sold-out items, multipart `isAvailable=true/false`, and public menu 404 for sold-out items. Temporary test orders were removed afterward.
+  - **Lint cleanup:** Removed all `react-hooks/set-state-in-effect` errors from the new dashboard files by deferring initial loads into async effects, deriving dialog/category state instead of syncing it in effects, and remounting dialog forms through keys. Targeted ESLint on the new dashboard files is clean. The full frontend lint still reports pre-existing errors in unrelated files.
 

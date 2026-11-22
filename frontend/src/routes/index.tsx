@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router-dom"
+import { Navigate } from "react-router-dom"
 import Home from "@/pages/Home"
 import Login from "@/pages/Login"
 import Register from "@/pages/Register"
@@ -9,6 +10,11 @@ import Orders from "@/pages/Orders"
 import AdminDashboard from "@/pages/AdminDashboard"
 import { UserDashboard } from "@/pages/UserDashboard"
 import RestaurantDashboard from "@/pages/RestaurantDashboard"
+import { DashboardOverview } from "@/components/restaurant/DashboardOverview"
+import { LiveOrders } from "@/components/restaurant/LiveOrders"
+import { MenuEditor } from "@/components/restaurant/MenuEditor"
+import { OrderHistory } from "@/components/restaurant/OrderHistory"
+import { Settings } from "@/components/restaurant/Settings"
 import RestaurantLogin from "@/pages/RestaurantLogin"
 import RestaurantRegister from "@/pages/RestaurantRegister"
 import AdminLogin from "@/pages/AdminLogin"
@@ -206,12 +212,24 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: "/restaurant-dashboard",
+    path: "/restaurant/dashboard",
     element: (
       <ProtectedRoute allowedRoles={['restaurantOwner']}>
         <RestaurantDashboard />
       </ProtectedRoute>
     ),
+    children: [
+      { index: true, element: <DashboardOverview /> },
+      { path: "orders", element: <LiveOrders /> },
+      { path: "menu", element: <MenuEditor /> },
+      { path: "history", element: <OrderHistory /> },
+      { path: "settings", element: <Settings /> },
+      { path: "*", element: <Navigate to="/restaurant/dashboard" replace /> },
+    ],
+  },
+  {
+    path: "/restaurant-dashboard",
+    element: <Navigate to="/restaurant/dashboard" replace />,
   },
     ],
   }

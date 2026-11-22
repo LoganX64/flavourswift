@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import {
   createMenuItem,
   getAllMenuItems,
+  getMyMenuItems,
   getMenuItemById,
   updateMenuItem,
   deleteMenuItem,
@@ -24,6 +25,18 @@ export const fetchAllMenuItems = async (req: Request, res: Response, next: NextF
   try {
     const restaurantId = req.query.restaurantId as string;
     const menuItems = await getAllMenuItems(restaurantId);
+    res.status(200).json({ success: true, data: menuItems });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const fetchMyMenuItems = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const ownerId = (req as any).user?.userId;
+    if (!ownerId) throw new AppError('Authentication required', 401);
+
+    const menuItems = await getMyMenuItems(ownerId);
     res.status(200).json({ success: true, data: menuItems });
   } catch (error) {
     next(error);

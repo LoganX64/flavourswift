@@ -136,20 +136,28 @@ export const restaurantUpdateSchema = z.object({
 
 export const orderStatusUpdateSchema = z.object({
   body: z.object({
-    status: z.enum([
-      'created',
-      'placed',
-      'accepted',
-      'preparing',
-      'out_for_delivery',
-      'delivered',
-      'rejected',
-      'cancelled',
-    ]),
+    status: z.enum(['preparing', 'out_for_delivery', 'delivered']),
+  }),
+});
+
+export const rejectOrderSchema = z.object({
+  body: z.object({
+    reason: z.string().trim().min(1, 'Rejection reason is required').max(200, 'Rejection reason is too long'),
+    note: z.string().trim().max(500, 'Rejection note is too long').optional(),
   }),
 });
 
 // ─── Menu Schemas ────────────────────────────────────────────
+
+/**
+ * FormData sends booleans as strings ("true"/"false").
+ * z.coerce.boolean() treats the non-empty string "false" as true, so we
+ * parse the accepted string values explicitly.
+ */
+const formDataBoolean = z.union([
+  z.boolean(),
+  z.enum(['true', 'false']).transform((value) => value === 'true'),
+]);
 
 export const menuCreateSchema = z.object({
   body: z.object({
@@ -158,7 +166,7 @@ export const menuCreateSchema = z.object({
     description: z.string().trim().optional(),
     price: z.coerce.number().min(0, 'Price must be a positive number'),
     category: z.string().trim().min(1, 'Category is required'),
-    isAvailable: z.coerce.boolean().default(true),
+    isAvailable: formDataBoolean.default(true),
   }),
 });
 
@@ -168,7 +176,7 @@ export const menuUpdateSchema = z.object({
     description: z.string().trim().optional(),
     price: z.coerce.number().min(0, 'Price must be a positive number').optional(),
     category: z.string().trim().min(1, 'Category cannot be empty').optional(),
-    isAvailable: z.coerce.boolean().optional(),
+    isAvailable: formDataBoolean.optional(),
   }),
 });
 export const orderUpdateSchema = z.object({

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   addMenuItem,
   fetchAllMenuItems,
+  fetchMyMenuItems,
   fetchMenuItemById,
   updateMenuItemById,
   deleteMenuItemById,
@@ -14,6 +15,9 @@ import { authenticate, authorize } from '../middleware/auth.middleware.js';
 const router = Router();
 
 // Menu routes
+// protected owner route (must come before '/:id')
+router.get('/me', authenticate, authorize('restaurantOwner'), fetchMyMenuItems);
+
 // public routes
 router.get('/', fetchAllMenuItems);
 router.get('/:id', fetchMenuItemById);

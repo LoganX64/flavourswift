@@ -150,7 +150,12 @@ export const rejectRestaurantOrder = async (req: Request, res: Response, next: N
     if (!ownerId) throw new AppError('Authentication required', 401);
 
     const restaurant = await getRestaurantByOwnerId(ownerId as string);
-    const order = await rejectOrder(req.params.id as string, restaurant._id.toString());
+    const order = await rejectOrder(
+      req.params.id as string,
+      restaurant._id.toString(),
+      req.body.reason,
+      req.body.note
+    );
     res.status(200).json({ success: true, data: order });
   } catch (error) {
     next(error);
