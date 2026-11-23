@@ -18,7 +18,11 @@ export interface IOrder extends Document {
   restaurantId: mongoose.Types.ObjectId;
   paymentId?: mongoose.Types.ObjectId;
   items: IOrderItem[];
+  subtotal: number;
+  deliveryFee: number;
+  taxAmount: number;
   totalAmount: number;
+  deliveryInstructions?: string;
   status: 'created' | 'placed' | 'accepted' | 'preparing' | 'out_for_delivery' | 'delivered' | 'rejected' | 'cancelled';
   rejectionReason?: string;
   rejectionNote?: string;
@@ -40,7 +44,11 @@ const OrderSchema: Schema = new Schema(
         quantity: { type: Number, required: true, min: 1 },
       },
     ],
-    totalAmount: { type: Number, required: true },
+    subtotal: { type: Number, default: 0, min: 0 },
+    deliveryFee: { type: Number, default: 0, min: 0 },
+    taxAmount: { type: Number, default: 0, min: 0 },
+    totalAmount: { type: Number, required: true, min: 0 },
+    deliveryInstructions: { type: String, trim: true, maxlength: 300 },
     status: {
       type: String,
       enum: ['created', 'placed', 'accepted', 'preparing', 'out_for_delivery', 'delivered', 'rejected', 'cancelled'],

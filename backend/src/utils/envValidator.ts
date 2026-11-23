@@ -12,6 +12,20 @@ const REQUIRED_ENV_VARS = [
 ];
 
 /**
+ * Optional pricing variables are validated when present. Their safe defaults
+ * live in `utils/pricing.ts`; an explicit but invalid value is a configuration
+ * error rather than something to silently ignore.
+ */
+const OPTIONAL_NUMERIC_ENV_VARS: {
+  key: string;
+  min: number;
+  max?: number;
+}[] = [
+  { key: 'DELIVERY_FEE_PER_RESTAURANT', min: 0 },
+  { key: 'TAX_RATE', min: 0, max: 1 },
+];
+
+/**
  * Validates that all required environment variables are present.
  * Throws an error and exits the process if any are missing.
  */
@@ -23,6 +37,32 @@ export const validateEnv = () => {
     missingVars.forEach((v) => console.error(`   - ${v}`));
     console.error('\nPlease check your .env file and try again.');
     process.exit(1);
+  }
+
+  const invalidVars = OPTIONAL_NUMERIC_ENV_VARS.filter(({ key, min, max }) => {
+    const raw = process.env[key];
+    if (raw === undefined || raw.trim() === '') return false;
+
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < min) return true;
+    return typeof max === 'number' && value > max;
+  });
+
+  if (invalidVars.length > 0) {
+    console.error('❌ CRITICAL ERROR: Invalid environment variables:');
+    invalidVars.forEach(({ key, min, max }) =>
+      console.error(
+        `   - ${key} must be a number${max === undefined ? ` >= ${min}` : ` between ${min} and ${max}`}`
+      )
+    );
+    console.error('\nPlease check your .env file and try again.');
+    process.exit(1);
+  }
+
+  if (process.env.ENABLE_DEMO_PAYMENTS === 'true' && !process.env.MOCK_WEBHOOK_SECRET) {
+    console.warn(
+      '⚠️  ENABLE_DEMO_PAYMENTS is true but MOCK_WEBHOOK_SECRET is not set. Webhook calls will be rejected.'
+    );
   }
 
   console.log('✅ Environment variables validated.');

@@ -163,26 +163,44 @@ array of the same item shape (including `isAvailable`).
 | GET | `/categories/restaurant/:restaurantId` | Fetch public categories for a restaurant | No |
 
 ## 🛒 Cart Management (`/cart`)
+All routes require an authenticated customer. Mutations return the same
+enriched envelope as `GET /cart`.
+
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| GET | `/cart` | Fetch user's cart | Yes |
-| POST | `/cart/add` | Add item to cart | Yes |
-| PUT | `/cart/update` | Update item quantity in cart | Yes |
-| DELETE | `/cart/remove` | Remove item from cart | Yes |
-| DELETE | `/cart/clear` | Clear entire cart | Yes |
+| GET | `/cart` | Cart `{ groups, summary, pendingPayment }`; current names/images/prices; unavailable lines visible but excluded from totals | Yes (Customer) |
+| POST | `/cart/add` | Add `{ menuItemId, quantity }`; quantity `1–99`; item and restaurant must be orderable | Yes (Customer) |
+| PUT | `/cart/update` | Update `{ menuItemId, quantity }`; `0` removes the line | Yes (Customer) |
+| DELETE | `/cart/remove` | Remove `{ menuItemId }` | Yes (Customer) |
+| DELETE | `/cart/clear` | Clear the cart | Yes (Customer) |
+
+While a payment is `PENDING`, every mutation returns `409` with
+`Complete or cancel the pending payment before changing the cart.`
 
 ## 💳 Checkout & Orders (`/orders` & `/checkout`)
+All routes require an authenticated customer.
+
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/orders` | Place order from cart | Yes |
-| GET | `/orders` | Fetch user's order history | Yes |
-| GET | `/orders/:id` | Fetch order details | Yes |
-| POST | `/checkout` | Checkout and place order | Yes(to check if its login or not) |
+| POST | `/checkout` | Revalidate profile/address/cart/restaurants/items; create one order per restaurant plus a `PENDING` payment; `201` new, `200` resumed | Yes (Customer) |
+| POST | `/orders` | Same checkout handler as `/checkout` | Yes (Customer) |
+| GET | `/orders` | Fetch the customer's own order history | Yes (Customer) |
+| GET | `/orders/:id` | Fetch one customer-owned order | Yes (Customer) |
+
+Checkout body: `{ addressId, deliveryInstructions? }` (instructions max 300
+characters). Totals are always recalculated server-side. Checkout never clears
+the cart; only a successful payment does.
 
 ## 💰 Payments (`/payments`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/payments/webhook` | Handle Stripe/Payment webhooks | Yes |
+| GET | `/payments/:id` | Fetch a customer-owned payment and its orders | Yes (Customer) |
+| POST | `/payments/:id/demo-confirm` | Demo payment `{ outcome: 'SUCCESS' \| 'FAILED' }`; `404` unless `ENABLE_DEMO_PAYMENTS=true` | Yes (Customer) |
+| POST | `/payments/webhook` | Mock webhook `{ paymentId, status }`; requires matching `x-mock-webhook-secret` header | Secret header |
+
+Demo-confirm and the webhook share the same idempotent finalization. `SUCCESS`
+marks orders `placed` and clears the cart; `FAILED` cancels `created` orders and
+keeps the cart.
 
 ## 💳 Payment Methods (`/payment-methods`)
 | Method | Endpoint | Description | Auth Required |

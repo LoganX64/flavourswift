@@ -1,22 +1,192 @@
+import mongoose from 'mongoose';
 import { Order } from '../models/Order.js';
 import { Cart } from '../models/Cart.js';
 import { Address } from '../models/Address.js';
 import { Payment } from '../models/Payment.js';
+import { MenuItem } from '../models/MenuItem.js';
+import { Restaurant } from '../models/Restaurant.js';
+import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
-import mongoose from 'mongoose';
+import { roundCurrency } from '../utils/catalog.js';
+import { calculateOrderTotals } from '../utils/pricing.js';
+import {
+  endOptionalTransaction,
+  startOptionalTransaction,
+} from '../utils/transactions.js';
+
+const MAX_DELIVERY_INSTRUCTIONS_LENGTH = 300;
+
+interface ValidatedCartLine {
+  menuItemId: mongoose.Types.ObjectId;
+  restaurantId: mongoose.Types.ObjectId;
+  name: string;
+  price: number;
+  quantity: number;
+}
+
+interface RestaurantGroup {
+  restaurantId: mongoose.Types.ObjectId;
+  restaurantName: string;
+  deliveryFee?: number;
+  items: ValidatedCartLine[];
+}
+
+const toCheckoutOrder = (order: any) => {
+  const restaurant = order.restaurantId;
+  const populated =
+    restaurant && typeof restaurant === 'object' && 'name' in restaurant;
+
+  return {
+    _id: order._id.toString(),
+    restaurantId: {
+      _id: populated ? String(restaurant._id) : String(restaurant),
+      name: populated ? restaurant.name : '',
+    },
+    subtotal: roundCurrency(order.subtotal ?? order.totalAmount ?? 0),
+    deliveryFee: roundCurrency(order.deliveryFee ?? 0),
+    taxAmount: roundCurrency(order.taxAmount ?? 0),
+    totalAmount: roundCurrency(order.totalAmount ?? 0),
+    status: order.status,
+  };
+};
+
+const toCheckoutPayment = (payment: any) => ({
+  _id: payment._id.toString(),
+  amount: roundCurrency(payment.amount),
+  status: payment.status,
+  method: payment.method,
+  orderIds: (payment.orderIds ?? []).map((id: unknown) => String(id)),
+});
+
+const loadCheckoutResponse = async (payment: any, resumed: boolean) => {
+  const orders = await Order.find({ _id: { $in: payment.orderIds } })
+    .populate('restaurantId', 'name')
+    .lean();
+
+  return {
+    payment: toCheckoutPayment(payment),
+    orders: orders.map(toCheckoutOrder),
+    resumed,
+  };
+};
 
 /**
- * Create new orders from user cart.
+ * Create the customer's split orders and a single pending payment from the
+ * current cart. Every price, fee and total is recalculated here; the cart is
+ * only cleared after the payment succeeds.
+ *
+ * When the customer already has a pending payment the existing payment group
+ * is returned unchanged (`resumed: true`) so reloads never duplicate orders.
  */
-export const placeOrderFromCart = async (userId: string, addressId: string) => {
+export const placeOrderFromCart = async (
+  userId: string,
+  addressId: string,
+  deliveryInstructions?: string
+) => {
+  const user = await User.findById(userId).lean();
+  if (!user) {
+    throw new AppError('Authentication required', 401);
+  }
+
+  if (!user.name?.trim() || !user.phone?.trim()) {
+    throw new AppError(
+      'Please add your name and phone number before checkout.',
+      400
+    );
+  }
+
+  const address = await Address.findOne({
+    _id: addressId,
+    userId,
+    isActive: true,
+  }).lean();
+
+  if (!address) {
+    throw new AppError('Delivery address not found', 404);
+  }
+
+  const existingPayment = await Payment.findOne({ userId, status: 'PENDING' })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (existingPayment) {
+    return loadCheckoutResponse(existingPayment, true);
+  }
+
   const cart = await Cart.findOne({ userId }).lean();
   if (!cart || cart.items.length === 0) {
     throw new AppError('Cart is empty', 400);
   }
 
-  const address = await Address.findOne({ _id: addressId, userId }).lean();
-  if (!address) {
-    throw new AppError('Delivery address not found', 404);
+  const [menuItems, restaurants] = await Promise.all([
+    MenuItem.find({ _id: { $in: cart.items.map((item) => item.menuItemId) } }).lean(),
+    Restaurant.find({
+      _id: { $in: cart.items.map((item) => item.restaurantId) },
+    }).lean(),
+  ]);
+
+  const menuById = new Map(menuItems.map((item) => [item._id.toString(), item]));
+  const restaurantById = new Map(
+    restaurants.map((restaurant) => [restaurant._id.toString(), restaurant])
+  );
+
+  const validatedLines: ValidatedCartLine[] = [];
+  const unavailableNames = new Set<string>();
+
+  for (const line of cart.items) {
+    const menuItem = menuById.get(line.menuItemId.toString());
+    const restaurant = restaurantById.get(line.restaurantId.toString());
+
+    const isAvailable = Boolean(
+      menuItem &&
+        menuItem.isAvailable === true &&
+        menuItem.isDeleted !== true &&
+        restaurant &&
+        restaurant.isApproved === true &&
+        restaurant.isActive === true
+    );
+
+    if (!isAvailable || !menuItem || !restaurant) {
+      unavailableNames.add(menuItem?.name ?? line.name);
+      continue;
+    }
+
+    validatedLines.push({
+      menuItemId: menuItem._id,
+      restaurantId: restaurant._id,
+      name: menuItem.name,
+      price: roundCurrency(menuItem.price),
+      quantity: line.quantity,
+    });
+  }
+
+  if (unavailableNames.size > 0) {
+    throw new AppError(
+      `Some items are no longer available: ${Array.from(unavailableNames).join(', ')}. Update your cart and try again.`,
+      409
+    );
+  }
+
+  if (validatedLines.length === 0) {
+    throw new AppError('Cart has no available items', 400);
+  }
+
+  const groups = new Map<string, RestaurantGroup>();
+  for (const line of validatedLines) {
+    const key = line.restaurantId.toString();
+    const restaurant = restaurantById.get(key);
+
+    const group =
+      groups.get(key) ??
+      ({
+        restaurantId: line.restaurantId,
+        restaurantName: restaurant?.name ?? '',
+        deliveryFee: restaurant?.deliveryFee,
+        items: [],
+      } satisfies RestaurantGroup);
+
+    group.items.push(line);
+    groups.set(key, group);
   }
 
   const addressSnapshot = {
@@ -25,74 +195,92 @@ export const placeOrderFromCart = async (userId: string, addressId: string) => {
     pincode: address.pincode,
   };
 
-  // Group items by restaurantId
-  const itemsByRestaurant: { [key: string]: any[] } = {};
-  cart.items.forEach((item: any) => {
-    const rId = item.restaurantId.toString();
-    if (!itemsByRestaurant[rId]) {
-      itemsByRestaurant[rId] = [];
-    }
-    itemsByRestaurant[rId].push(item);
-  });
+  const trimmedInstructions = deliveryInstructions?.trim();
+  const instructions = trimmedInstructions
+    ? trimmedInstructions.slice(0, MAX_DELIVERY_INSTRUCTIONS_LENGTH)
+    : undefined;
 
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const session = await startOptionalTransaction();
+  const paymentId = new mongoose.Types.ObjectId();
+  const createdOrderIds: mongoose.Types.ObjectId[] = [];
+  let paymentDocument: any;
 
   try {
-    const createdOrders = [];
-    let grandTotalAmount = 0;
+    const orderDocuments = [];
+    let grandTotal = 0;
 
-    for (const restaurantId in itemsByRestaurant) {
-      const restaurantItems = itemsByRestaurant[restaurantId];
-      const restaurantTotal = restaurantItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      grandTotalAmount += restaurantTotal;
+    for (const group of groups.values()) {
+      const subtotal = roundCurrency(
+        group.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+      );
+      const totals = calculateOrderTotals(subtotal, group.deliveryFee);
+      grandTotal = roundCurrency(grandTotal + totals.total);
 
-      const order = new Order({
-        userId,
-        restaurantId,
-        items: restaurantItems.map((item: any) => ({
+      const orderId = new mongoose.Types.ObjectId();
+      createdOrderIds.push(orderId);
+
+      orderDocuments.push({
+        _id: orderId,
+        userId: new mongoose.Types.ObjectId(userId),
+        restaurantId: group.restaurantId,
+        paymentId,
+        items: group.items.map((item) => ({
           menuItemId: item.menuItemId,
           name: item.name,
           priceAtOrder: item.price,
-          quantity: item.quantity
+          quantity: item.quantity,
         })),
-        totalAmount: restaurantTotal,
+        subtotal: totals.subtotal,
+        deliveryFee: totals.deliveryFee,
+        taxAmount: totals.taxAmount,
+        totalAmount: totals.total,
+        deliveryInstructions: instructions,
+        status: 'created',
         addressSnapshot,
-        status: 'created', // Customer created order
       });
-
-      await order.save({ session });
-      createdOrders.push(order);
     }
 
-    // Create a mock payment record
-    const payment = new Payment({
-      userId,
-      orderIds: createdOrders.map(o => o._id),
-      amount: grandTotalAmount,
-      status: 'PENDING',
-      method: 'MOCK',
-    });
-    await payment.save({ session });
+    await Order.insertMany(
+      orderDocuments,
+      session ? { session } : {}
+    );
 
-    // Update orders with payment ID
-    for (const order of createdOrders) {
-      order.paymentId = payment._id as mongoose.Types.ObjectId;
-      await order.save({ session });
+    [paymentDocument] = await Payment.create(
+      [
+        {
+          _id: paymentId,
+          userId,
+          orderIds: createdOrderIds,
+          amount: grandTotal,
+          status: 'PENDING',
+          method: 'MOCK',
+        },
+      ],
+      session ? { session } : {}
+    );
+
+    if (session) {
+      await session.commitTransaction();
     }
-
-    // Clear cart
-    await Cart.findOneAndUpdate({ userId }, { items: [] }, { session });
-
-    await session.commitTransaction();
-    session.endSession();
-
-    return { orders: createdOrders, paymentId: payment._id };
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
+    if (session?.inTransaction()) {
+      await session.abortTransaction();
+    }
+
+    // Development-only compensation for the standalone-MongoDB fallback.
+    if (!session) {
+      await Promise.all([
+        Order.deleteMany({ _id: { $in: createdOrderIds } }),
+        Payment.deleteOne({ _id: paymentId }),
+      ]).catch(() => undefined);
+    }
+
     throw error;
+  } finally {
+    endOptionalTransaction(session);
   }
+
+  return loadCheckoutResponse(paymentDocument.toObject(), false);
 };
 
 /**

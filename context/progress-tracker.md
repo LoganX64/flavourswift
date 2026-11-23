@@ -9,9 +9,24 @@ change.
 
 ## Current Goal
 
-- `27-public-catalog.md` — complete. All public catalog surfaces (Home, All Restaurants, Menus and Restaurant Public) use real backend data. Next: `28-cart-checkout-payment.md`.
+- Feature 28 complete. Next: `29-customer-orders-notifications.md` (not started).
 
 ## Completed
+
+- `28-cart-checkout-payment.md` — Full implementation (backend + frontend):
+  - **Endpoint approvals:** All proposed changes were approved as instructed on 2026-11-23 (following the feature 27 precedent): enriched `GET /cart`, cart mutation guard while a payment is pending, server-revalidated `POST /checkout`, idempotent checkout resume, `Order` breakdown fields, `GET /payments/:id`, `POST /payments/:id/demo-confirm`, secret-verified `POST /payments/webhook` and the protected `/cart` route.
+  - **Pricing:** Added `backend/src/utils/pricing.ts` as the only money-math source. Each restaurant order uses that restaurant's `deliveryFee` (falling back to `DELIVERY_FEE_PER_RESTAURANT`, default `2.99`), tax from `TAX_RATE` (default `0.05`) and totals rounded to two decimals. `itemCount` counts all quantities, including unavailable lines; totals exclude unavailable lines.
+  - **Models:** `Order` gained `subtotal`, `deliveryFee`, `taxAmount` and `deliveryInstructions` (max 300). Legacy orders use `subtotal ?? totalAmount` and `deliveryFee ?? 0` fallbacks.
+  - **Cart backend:** `cart.service.ts` rehydrates current name/image/price (and persists them), returns per-restaurant groups + summary + `pendingPayment`, keeps unavailable items visible but excluded, enforces quantity `1–99` and returns `409 Complete or cancel the pending payment before changing the cart.` on every mutation while a payment is pending.
+  - **Checkout backend:** Revalidates name/phone, address ownership, cart contents, restaurant approval/activity and item availability/deletion. Creates one immutable order per restaurant with price/address snapshots and delivery instructions, one `PENDING` payment, returns `resumed: true` for an existing pending payment and never clears the cart.
+  - **Demo payment backend:** Added shared `finalizePayment`, customer-owned `GET /payments/:id` and `POST /payments/:id/demo-confirm` (guarded by `ENABLE_DEMO_PAYMENTS=true`). `SUCCESS` marks orders `placed` and clears the cart; `FAILED` cancels `created` orders and keeps the cart; duplicate calls are idempotent (`alreadyProcessed: true`). `POST /payments/webhook` now requires a constant-time-checked `x-mock-webhook-secret`.
+  - **Transactions:** Added `utils/transactions.ts`. Replica sets/mongos run real transactions; standalone MongoDB in development uses a warning + compensating rollback; production fails closed. The local standalone database uses the development fallback.
+  - **Frontend data layer:** Added `api/cart.api.ts`, `api/checkout.api.ts`, `api/payment.api.ts`, `context/CartContext.tsx` + `context/cart-context.ts`, `hooks/useCart.ts` and `hooks/useCheckout.ts`.
+  - **Frontend cart:** Rewrote `cart-page.tsx` with backend groups/totals, skeletons, unavailable warnings, pending-payment banner/mutation lock, quantity/remove/clear actions, clear confirmation, empty/error/retry states and the mobile footer. Rewrote `checkout-page.tsx` with the profile gate, address selector, delivery instructions, demo payment selector, backend totals, pending resume, demo dialog, success/failure screens and retry.
+  - **Add-to-cart and nav:** Added `AddToCartButton` with a guest sign-in/register dialog and return path; `DishCard` uses it (Menus catalog and Restaurant Public). Removed the transitional `order-cta.tsx`. Navbar and bottom nav read `CartContext.itemCount` and send guests to `/login`; `/cart` is protected for customers. Deleted `utils/cart-storage.ts`, `utils/dishes.ts` and all `foodieflow_cart` writes. Signup preserves `location.state`; customer `401`s redirect to `/login` without changing owner/admin portals.
+  - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `context/architecture.md`, `backend-routes.md`, `backend/.env.example` and the feature 28 completion record.
+  - **Verification:** Backend `npx tsc --noEmit` clean; 106 API smoke assertions passed (cart math/grouping, unavailable handling, validation, split checkout, resume/idempotency, demo success/failure/idempotency, cart clearing/retention, webhook secrets, ownership, 400/401/404). Demo-disabled endpoint returned `404`. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Headless Edge browser smoke passed 73 assertions (guest prompt, protection, cart/totals, unavailable, profile gate, addresses/instructions, demo failure/success, pending lock/resume, badge, order history, logout). Integration smoke passed 25 assertions (owner sees the paid split order and completes the lifecycle; admin orders/stats include it). Temporary data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments or carts.
+  - **Notes:** Endpoint approvals are recorded in Architecture Decisions below. Demo payments are enabled locally via the gitignored `backend/.env`; `.env.example` documents safe defaults. Cancellation and notifications remain deferred to feature 29. No optimistic quantity updates are used so the client never duplicates pricing rules.
 
 - `27-public-catalog.md` — Full implementation (backend + frontend):
   - **Endpoint approvals:** The specification's proposed changes are approved for implementation as instructed: `GET /restaurants` filters/sort/pagination/facets + response envelope, `GET /restaurants/search`, public guards on `GET /restaurants/:id`, category filter on `GET /restaurants/:id/menu`, `GET /menus` catalog envelope, owner restaurant fields and menu editor fields.
@@ -255,16 +270,43 @@ change.
 
 ## Next Up
 
-- `28-cart-checkout-payment.md` — replace the legacy `localStorage` cart with the
-  real cart/checkout/payment flow and remove `utils/dishes.ts`,
-  `utils/cart-storage.ts` and the transitional catalog CTA.
+- `29-customer-orders-notifications.md` — customer order views,
+  unpaid-order cancellation and notifications.
 - Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
 ## Open Questions
 
-- None. Feature 27 endpoint scope is approved and implemented.
+- None. Feature 28 endpoint scope is approved, implemented and verified.
 
 ## Architecture Decisions
+
+- **Feature 28 endpoint approvals (2026-11-23):** Approved as instructed
+  following the feature 27 precedent: enriched `GET /cart`, the pending-payment
+  cart mutation guard, server-revalidated `POST /checkout`, idempotent checkout
+  resume, `Order.subtotal/deliveryFee/taxAmount/deliveryInstructions`,
+  `GET /payments/:id`, `POST /payments/:id/demo-confirm`, secret-verified
+  `POST /payments/webhook` and the protected `/cart` route.
+- **Backend-owned pricing:** `utils/pricing.ts` is the only money-math source.
+  The restaurant's `deliveryFee` wins (env fallback `2.99`), tax comes from
+  `TAX_RATE` (default `5%`) and totals round to two decimals at the final step.
+  The frontend displays only backend values and never computes fees or tax.
+- **MongoDB-backed cart:** Cart state lives in MongoDB and is exposed through
+  `CartContext`; `localStorage` is no longer a cart source of truth. The cart
+  rehydrates current menu names/images/prices on every read and persists
+  refreshed values.
+- **Pending-payment lock:** A single `PENDING` payment blocks cart mutations
+  with `409` and makes checkout return the existing payment (`resumed: true`).
+  This prevents duplicate orders and cart drift.
+- **Payment finalization:** `finalizePayment` is shared by demo-confirm and the
+  webhook. Success clears the cart; failure cancels `created` orders and keeps
+  the cart. Only the server transitions payment/order states.
+- **Demo payment flag:** `ENABLE_DEMO_PAYMENTS` must be exactly `true`; the
+  endpoint returns `404` otherwise. `MOCK_WEBHOOK_SECRET` is required for the
+  webhook and compared in constant time.
+- **Transaction fallback:** Production requires a replica set/mongos and fails
+  closed if transactions are unavailable. Development on standalone MongoDB
+  uses compensating rollback with a startup warning so local checkout can be
+  exercised.
 
 - **Centralized Error Handling**: Introduced `AppError` and a global error middleware to ensure all errors follow a consistent `{ success: false, error: message }` format and appropriate HTTP status codes.
 - **JWT Storage**: JWTs are now stored in **HTTP-only cookies** for better security against XSS, as per the project architecture guidelines.

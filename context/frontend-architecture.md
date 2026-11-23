@@ -75,10 +75,15 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 - `/restaurant/:id` → Menu view
 - `/restaurants` → All restaurants directory
 - `/menus` → Global menus catalog
-- `/cart`
-- `/checkout`
+- `/cart` → Authenticated MongoDB cart (protected)
+- `/checkout` → Profile gate, address selection and demo payment (protected)
 - `/orders`
 - `/user-dashboard` → Profile, addresses, payment methods, notifications
+
+`/cart` and `/checkout` require a customer session. Guests who try to open the
+cart are redirected to `/login` with a return path; signup preserves the same
+return path. Add-to-cart is available on the Menus catalog and Restaurant Public
+menu through `AddToCartButton`, which prompts guests to sign in first.
 
 ---
 
@@ -131,6 +136,9 @@ mobile bottom nav mirrors the primary sections.
 
 - All API calls go through `/api`
 - API modules live in `src/api/*.api.ts` (the project's service layer)
+- Cart data and mutations are owned by `useCart` over `api/cart.api.ts`;
+  checkout and the demo payment flow are owned by `useCheckout` over
+  `api/checkout.api.ts` and `api/payment.api.ts`
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
 - Public catalog data is owned by `usePublicRestaurants`, `usePublicRestaurant`,
   `useMenuCatalog` and `useRestaurantSearch`; shared request lifecycle
@@ -152,14 +160,19 @@ mobile bottom nav mirrors the primary sections.
 # 🛒 State Management
 
 - Auth → Context
-- Cart → localStorage (no backend state; legacy pages only until feature 28)
+- Cart → `CartContext` backed by the authenticated MongoDB cart; `useCart`
+  exposes groups, summary, `pendingPayment`, loading/error state and mutations
+- The cart is fetched on customer login, cleared on logout and drives the
+  navbar and mobile bottom-nav item-count badge
+- Money is display-only: totals, fees and tax come from the backend and are
+  never computed in the client
+- While a payment is `PENDING`, cart mutations are disabled and the checkout
+  page resumes the existing payment
 - Public catalog → server state via catalog hooks; filters in URL search params
 - UI → local state only
 
-The feature 27 catalog pages never write to the legacy numeric cart key. Guests
-see **Sign in to order** (login preserves the return path) and authenticated
-users see a disabled **Ordering is being upgraded** control until feature 28
-wires the real cart.
+The legacy `localStorage` cart (`foodieflow_cart`) and its helpers were removed
+in feature 28. No cart state is persisted in the browser.
 
 ---
 

@@ -27,7 +27,6 @@ import {
   CatalogErrorState,
   CatalogGridSkeleton,
 } from '@/components/catalog/catalog-states';
-import { CatalogOrderCta } from '@/components/catalog/order-cta';
 import { usePublicRestaurant } from '@/hooks/usePublicRestaurant';
 import {
   formatCurrency,
@@ -406,10 +405,12 @@ export default function RestaurantPublic() {
                   Ordering
                 </h3>
                 <p className="text-xs font-semibold leading-relaxed text-muted-foreground">
-                  Online ordering is being upgraded. Browse the full menu now —
-                  cart and checkout arrive in the next release.
+                  Add dishes from the menu to build your order. Review your cart
+                  and complete checkout whenever you are ready.
                 </p>
-                <CatalogOrderCta className="w-full font-bold" />
+                <Button asChild className="w-full font-bold">
+                  <Link to="/cart">View cart</Link>
+                </Button>
               </CardContent>
             </Card>
 

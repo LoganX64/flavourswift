@@ -1,14 +1,146 @@
 import { Payment } from '../models/Payment.js';
 import { Order } from '../models/Order.js';
+import { Cart } from '../models/Cart.js';
 import { AppError } from '../utils/AppError.js';
-import mongoose from 'mongoose';
+import { roundCurrency } from '../utils/catalog.js';
+import { isDemoPaymentsEnabled } from '../utils/pricing.js';
+import {
+  endOptionalTransaction,
+  startOptionalTransaction,
+} from '../utils/transactions.js';
+
+export type PaymentOutcome = 'SUCCESS' | 'FAILED';
+
+const toOrderSummary = (order: any) => {
+  const restaurant = order.restaurantId;
+  const populated =
+    restaurant && typeof restaurant === 'object' && 'name' in restaurant;
+
+  return {
+    _id: order._id.toString(),
+    restaurantId: {
+      _id: populated ? String(restaurant._id) : String(restaurant),
+      name: populated ? restaurant.name : '',
+    },
+    status: order.status,
+    totalAmount: roundCurrency(order.totalAmount ?? 0),
+  };
+};
+
+const toPaymentSummary = (payment: any) => ({
+  _id: payment._id.toString(),
+  amount: roundCurrency(payment.amount),
+  status: payment.status,
+  method: payment.method,
+  createdAt: payment.createdAt,
+  orderIds: (payment.orderIds ?? []).map((id: unknown) => String(id)),
+});
+
+const loadPaymentResponse = async (payment: any) => {
+  const orders = await Order.find({ _id: { $in: payment.orderIds } })
+    .populate('restaurantId', 'name')
+    .lean();
+
+  return {
+    payment: toPaymentSummary(payment),
+    orders: orders.map(toOrderSummary),
+  };
+};
 
 /**
- * Handle a mock payment webhook to update the status of an order/payment.
+ * Owner-scoped payment read used to resume or poll the demo payment flow.
+ * Payments owned by another customer are indistinguishable from missing ones.
  */
-export const handlePaymentWebhook = async (paymentId: string, status: 'SUCCESS' | 'FAILED') => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+export const getCustomerPayment = async (userId: string, paymentId: string) => {
+  const payment = await Payment.findOne({ _id: paymentId, userId }).lean();
+  if (!payment) {
+    throw new AppError('Payment not found', 404);
+  }
+
+  return loadPaymentResponse(payment);
+};
+
+/**
+ * Development-only finalisation for standalone MongoDB deployments that do
+ * not support transactions. The payment status is claimed atomically, then
+ * order/cart updates are applied with compensating rollback on failure.
+ */
+const finalizeWithoutTransaction = async (
+  paymentId: string,
+  status: PaymentOutcome
+) => {
+  const payment = await Payment.findOneAndUpdate(
+    { _id: paymentId, status: 'PENDING' },
+    { $set: { status } },
+    { new: true }
+  );
+
+  if (!payment) {
+    const latest = await Payment.findById(paymentId).lean();
+    if (!latest) {
+      throw new AppError('Payment not found', 404);
+    }
+
+    return { ...(await loadPaymentResponse(latest)), alreadyProcessed: true };
+  }
+
+  const orderStatus = status === 'SUCCESS' ? 'placed' : 'cancelled';
+
+  try {
+    await Order.updateMany(
+      { _id: { $in: payment.orderIds }, status: 'created' },
+      { status: orderStatus }
+    );
+
+    if (status === 'SUCCESS') {
+      await Cart.updateOne({ userId: payment.userId }, { items: [] });
+    }
+  } catch (error) {
+    await Promise.all([
+      Payment.updateOne({ _id: paymentId }, { status: 'PENDING' }),
+      Order.updateMany(
+        { _id: { $in: payment.orderIds }, status: orderStatus },
+        { status: 'created' }
+      ),
+    ]).catch(() => undefined);
+
+    throw error;
+  }
+
+  return {
+    ...(await loadPaymentResponse(payment.toObject())),
+    alreadyProcessed: false,
+  };
+};
+
+/**
+ * Shared finalisation used by the demo-confirm endpoint and the mock webhook.
+ *
+ * - `SUCCESS` marks the payment successful, moves the linked orders to
+ *   `placed` and clears the customer's cart.
+ * - `FAILED` marks the payment failed, cancels the linked `created` orders and
+ *   keeps the cart intact.
+ * - Already-processed payments are returned unchanged with
+ *   `alreadyProcessed: true`; the transition is never applied twice.
+ */
+export const finalizePayment = async (
+  paymentId: string,
+  status: PaymentOutcome
+) => {
+  const existing = await Payment.findById(paymentId).lean();
+  if (!existing) {
+    throw new AppError('Payment not found', 404);
+  }
+
+  if (existing.status !== 'PENDING') {
+    return { ...(await loadPaymentResponse(existing)), alreadyProcessed: true };
+  }
+
+  const session = await startOptionalTransaction();
+
+  if (!session) {
+    return finalizeWithoutTransaction(paymentId, status);
+  }
 
   try {
     const payment = await Payment.findById(paymentId).session(session);
@@ -17,32 +149,67 @@ export const handlePaymentWebhook = async (paymentId: string, status: 'SUCCESS' 
     }
 
     if (payment.status !== 'PENDING') {
-      // Idempotency check: if already processed, return gracefully
       await session.abortTransaction();
-      session.endSession();
-      return { message: 'Payment already processed' };
+      return {
+        ...(await loadPaymentResponse(payment.toObject())),
+        alreadyProcessed: true,
+      };
     }
 
     payment.status = status;
     await payment.save({ session });
 
-    // If payment fails, mark orders as cancelled or rejected
-    // If successful, leave as 'created' (to be accepted by restaurant) or change to 'placed'
-    const newOrderStatus = status === 'SUCCESS' ? 'placed' : 'cancelled';
-
     await Order.updateMany(
-      { _id: { $in: payment.orderIds } },
-      { status: newOrderStatus },
+      { _id: { $in: payment.orderIds }, status: 'created' },
+      { status: status === 'SUCCESS' ? 'placed' : 'cancelled' },
       { session }
     );
 
-    await session.commitTransaction();
-    session.endSession();
+    if (status === 'SUCCESS') {
+      await Cart.updateOne(
+        { userId: payment.userId },
+        { items: [] },
+        { session }
+      );
+    }
 
-    return { message: `Payment ${status.toLowerCase()}` };
+    await session.commitTransaction();
+
+    return {
+      ...(await loadPaymentResponse(payment.toObject())),
+      alreadyProcessed: false,
+    };
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
     throw error;
+  } finally {
+    endOptionalTransaction(session);
   }
+};
+
+/**
+ * Demo-only payment confirmation. The backend owns the transition; the
+ * frontend never writes order statuses directly.
+ */
+export const demoConfirmPayment = async (
+  userId: string,
+  paymentId: string,
+  outcome: PaymentOutcome
+) => {
+  if (!isDemoPaymentsEnabled()) {
+    throw new AppError('Demo payments are disabled', 404);
+  }
+
+  const payment = await Payment.findOne({ _id: paymentId, userId }).lean();
+  if (!payment) {
+    throw new AppError('Payment not found', 404);
+  }
+
+  if (payment.method !== 'MOCK') {
+    throw new AppError('Only demo payments can be confirmed here', 400);
+  }
+
+  return finalizePayment(paymentId, outcome);
 };

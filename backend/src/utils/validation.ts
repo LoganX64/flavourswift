@@ -289,6 +289,11 @@ export const orderCreateSchema = z.object({
 export const orderFromCartSchema = z.object({
   body: z.object({
     addressId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid address ID'),
+    deliveryInstructions: z
+      .string()
+      .trim()
+      .max(300, 'Delivery instructions cannot exceed 300 characters')
+      .optional(),
   }),
 });
 
@@ -297,7 +302,22 @@ export const orderFromCartSchema = z.object({
 export const cartItemSchema = z.object({
   body: z.object({
     menuItemId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid menu item ID'),
-    quantity: z.number().int().min(1, 'Quantity must be at least 1'),
+    quantity: z
+      .number()
+      .int('Quantity must be a whole number')
+      .min(1, 'Quantity must be at least 1')
+      .max(99, 'Quantity cannot exceed 99'),
+  }),
+});
+
+export const cartUpdateSchema = z.object({
+  body: z.object({
+    menuItemId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid menu item ID'),
+    quantity: z
+      .number()
+      .int('Quantity must be a whole number')
+      .min(0, 'Quantity cannot be negative')
+      .max(99, 'Quantity cannot exceed 99'),
   }),
 });
 
@@ -534,4 +554,25 @@ export const publicMenuQuerySchema = z.object({
       message: 'minPrice must be less than or equal to maxPrice',
       path: ['minPrice'],
     }),
+});
+
+// ─── Payment Schemas ─────────────────────────────────────────
+
+export const paymentDemoConfirmSchema = z.object({
+  body: z.object({
+    outcome: z.enum(['SUCCESS', 'FAILED']),
+  }),
+});
+
+export const paymentWebhookSchema = z.object({
+  body: z.object({
+    paymentId: objectIdSchema,
+    status: z.enum(['SUCCESS', 'FAILED']),
+  }),
+});
+
+export const paymentIdParamSchema = z.object({
+  params: z.object({
+    id: objectIdSchema,
+  }),
 });

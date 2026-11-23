@@ -82,7 +82,8 @@ Stores all core application data:
   - price, availability
 
 - `carts`
-  - active user cart sessions (Note: currently implemented via localStorage on frontend)
+  - MongoDB-backed active user carts
+  - one cart per customer, rehydrated with current menu names/images/prices on read
 
 - `orders`
   - split per restaurant
@@ -168,17 +169,24 @@ Used for:
 
 ## Payment Handling
 
-- Payment is initiated during checkout
-- Payment result is confirmed via mock webhook endpoint
-- Order status is updated after payment confirmation
+- Checkout creates one `PENDING` mock payment for all split restaurant orders
+- The frontend never marks a payment successful
+- Demo confirmation (`POST /payments/:id/demo-confirm`, flag-guarded) or the
+  secret-verified mock webhook (`POST /payments/webhook`) finalizes the payment
+- `SUCCESS` moves orders to `placed` and clears the cart
+- `FAILED` cancels `created` orders and keeps the cart intact
+- Payment/order transitions are idempotent and server-side only
 
 ---
 
 ## Order Processing Flow
 
-- Cart → checkout → order creation (transactional)
+- Cart → checkout → split orders + `PENDING` payment (transactional where the
+  MongoDB deployment supports transactions)
+- Checkout recalculates every price, fee and tax server-side
 - Orders are split per restaurant
-- Each order independently progresses through lifecycle
+- The cart is cleared only after payment success
+- Each order independently progresses through its lifecycle
 
 ---
 
@@ -216,39 +224,56 @@ Once an order is created:
 ## 3. Payment must always be verified server-side
 
 - Frontend cannot mark payment as successful
-- Only backend webhook updates payment status
+- Only backend payment services (demo-confirm or webhook) update payment status
 
 ---
 
-## 4. Restaurant ownership must always be enforced
+## 4. Pricing is backend-authoritative
+
+- Cart and checkout totals are calculated by `backend/src/utils/pricing.ts`
+- The frontend never computes fees, tax or totals
+- Each restaurant order stores its own `subtotal`, `deliveryFee`, `taxAmount`
+  and `totalAmount`
+
+---
+
+## 5. Cart clears only after payment success
+
+- Checkout leaves the cart intact
+- Failed payments keep the cart and cancel unpaid `created` orders
+- Successful payments clear the cart inside the payment finalization flow
+
+---
+
+## 6. Restaurant ownership must always be enforced
 
 - A restaurant owner can only access their own restaurant
 - All queries must be filtered by `ownerId`
 
 ---
 
-## 5. Role-based access must be enforced at middleware level
+## 7. Role-based access must be enforced at middleware level
 
 - Never rely on frontend role checks
 - Backend middleware is the only source of truth
 
 ---
 
-## 6. Price must be frozen at order creation
+## 8. Price must be frozen at order creation
 
 - All order items must store `priceAtOrder`
 - Menu price changes must NOT affect existing orders
 
 ---
 
-## 7. Orders must always be linked to a payment record
+## 9. Orders must always be linked to a payment record
 
 - Every order group must reference a `paymentId`
 - No orphan orders allowed
 
 ---
 
-## 8. Invalid state transitions are forbidden
+## 10. Invalid state transitions are forbidden
 
 - Order status must follow defined lifecycle only
 - Example: `DELIVERED → CANCELLED` is invalid

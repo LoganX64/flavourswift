@@ -3,11 +3,8 @@ import { Badge } from '@/components/ui/badge';
 import { FoodCard } from '@/components/ui/food-card';
 import type { PublicMenuItem } from '@/api/menu.api';
 import { cn } from '@/lib/utils';
-import {
-  dishPlaceholder,
-  formatCurrency,
-} from '@/utils/catalog';
-import { CatalogOrderCta } from './order-cta';
+import { dishPlaceholder, formatCurrency } from '@/utils/catalog';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 
 interface DishCardProps {
   item: PublicMenuItem;
@@ -78,7 +75,13 @@ export function DishCard({
             <span className="text-lg font-extrabold text-foreground">
               {formatCurrency(item.price)}
             </span>
-            <CatalogOrderCta className="text-[10px]" />
+            <AddToCartButton
+              menuItemId={item._id}
+              name={item.name}
+              disabled={item.isAvailable === false}
+              label={item.isAvailable === false ? 'Unavailable' : 'Add'}
+              className="text-[10px]"
+            />
           </div>
         </div>
       }

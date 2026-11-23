@@ -7,9 +7,13 @@ export const checkout = async (req: Request, res: Response, next: NextFunction) 
     const userId = (req as any).user?.userId;
     if (!userId) throw new AppError('Authentication required', 401);
 
-    const { addressId } = req.body;
-    const result = await placeOrderFromCart(userId, addressId);
-    res.status(201).json({ success: true, data: result });
+    const { addressId, deliveryInstructions } = req.body;
+    const result = await placeOrderFromCart(
+      userId,
+      addressId,
+      deliveryInstructions
+    );
+    res.status(result.resumed ? 200 : 201).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

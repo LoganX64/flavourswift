@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate, Link, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
-import { Store, ShieldCheck, Eye, EyeOff } from "lucide-react"
+import { Store, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/hooks/useAuth"
 
 export function SignupForm({
@@ -18,6 +18,7 @@ export function SignupForm({
   ...props
 }: React.ComponentProps<"div">) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { registerCustomer } = useAuth()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -48,10 +49,13 @@ export function SignupForm({
         description: "Welcome to FoodieFlow. Please log in to continue.",
       })
 
-      navigate("/login", { replace: true })
-    } catch (error: any) {
+      navigate("/login", { replace: true, state: location.state })
+    } catch (error) {
       toast.error("Signup Failed", {
-        description: error.message || "An error occurred during registration. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "An error occurred during registration. Please try again.",
       })
     } finally {
       setIsLoading(false)

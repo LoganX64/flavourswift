@@ -133,6 +133,10 @@ historical order references intact.
 ]
 - updatedAt
 
+Names and prices are display caches only: `GET /cart` rehydrates them from the
+current `MenuItem` and persists refreshed values. Images and restaurant names
+are always derived on read, never stored.
+
 ---
 
 ## orders
@@ -147,7 +151,11 @@ historical order references intact.
   - priceAtOrder
   - quantity
 ]
-- totalAmount
+- subtotal
+- deliveryFee
+- taxAmount
+- totalAmount (`subtotal + deliveryFee + taxAmount`)
+- deliveryInstructions (optional, max 300 chars)
 - status (`created` | `placed` | `accepted` | `preparing` | `out_for_delivery` | `delivered` | `rejected` | `cancelled`)
   - API/database values are lowercase. The dashboard maps them to display labels: `placed` → PENDING, `accepted` → ACCEPTED, `preparing` → PREPARING, `out_for_delivery` → HANDED_OFF.
 - rejectionReason (optional)
@@ -296,25 +304,64 @@ The public catalog never includes items from non-public restaurants.
 
 ## Cart
 
-- GET    `/cart`
-- POST   `/cart/add`
-- PUT    `/cart/update`
-- DELETE `/cart/remove`
+Customer-only (`authenticate` + `authorize('customer')`).
+
+- GET    `/cart` — returns `{ groups, summary, pendingPayment }`
+  - Groups are split by restaurant and include current item name/image/price,
+    line totals, per-group subtotal/delivery fee/tax/total.
+  - Unavailable/deleted items and inactive restaurants stay visible with
+    `isAvailable: false` and are excluded from group and summary totals.
+  - `pendingPayment` is the customer's latest `PENDING` payment or `null`.
+- POST   `/cart/add` — `{ menuItemId, quantity }`; item must be available, not
+  deleted and belong to an approved + active restaurant; quantity `1–99`.
+- PUT    `/cart/update` — `{ menuItemId, quantity }`; quantity `0` removes the
+  line, above `99` is rejected.
+- DELETE `/cart/remove` — `{ menuItemId }`
 - DELETE `/cart/clear`
+
+All mutations return the updated `GET /cart` envelope. While a payment is
+`PENDING`, every mutation returns `409` with
+`Complete or cancel the pending payment before changing the cart.`
+
+---
+
+## Pricing
+
+`backend/src/utils/pricing.ts` is the single source of truth:
+
+- Delivery fee: the restaurant's own `deliveryFee`; legacy documents fall back
+  to `DELIVERY_FEE_PER_RESTAURANT` (default `2.99`).
+- Tax: `TAX_RATE` (default `0.05`) applied to each restaurant subtotal.
+- Money is rounded to two decimals at the final step.
+- Each restaurant order stores its own breakdown; the payment amount is the sum
+  of the split order totals.
+- `itemCount` includes unavailable quantities; monetary totals exclude them.
+- The frontend never sends or computes prices, fees or totals.
 
 ---
 
 ## Checkout
 
-- POST `/checkout`
+- POST `/checkout` — customer only; body
+  `{ addressId, deliveryInstructions? }` (instructions max 300 chars).
+  - Revalidates the user's `name` and `phone`, address ownership, cart
+    contents, restaurant approval/activity and menu item availability/deletion.
+  - Creates one immutable order per restaurant with item/price/address
+    snapshots, then one `PENDING` mock payment for the group.
+  - Returns `201` with `{ payment, orders, resumed: false }` for a new checkout.
+  - Returns `200` with the existing pending payment and `resumed: true` when a
+    `PENDING` payment already exists; no duplicate orders are created.
+  - Never clears the cart; only payment success does that.
 
 ---
 
 ## Orders (Customer)
 
-- POST `/orders`
-- GET `/orders`
-- GET `/orders/:id`
+Customer-only (`authenticate` + `authorize('customer')`).
+
+- POST `/orders` — same handler as `POST /checkout`
+- GET `/orders` — the authenticated customer's own orders
+- GET `/orders/:id` — one customer-owned order
 
 ---
 
@@ -400,7 +447,15 @@ not expose an Add Restaurant action.
 
 ## Payment
 
-- POST `/payment/webhook`
+- GET  `/payments/:id` — customer-owned payment status (`orders` populated).
+- POST `/payments/:id/demo-confirm` — customer-owned demo payment; body
+  `{ outcome: 'SUCCESS' | 'FAILED' }`. Returns `404 Demo payments are disabled`
+  unless `ENABLE_DEMO_PAYMENTS=true`.
+- POST `/payments/webhook` — no session; requires the `x-mock-webhook-secret`
+  header to match `MOCK_WEBHOOK_SECRET` (constant-time comparison). Body
+  `{ paymentId, status }`.
+- Demo-confirm and the webhook share `finalizePayment`, so both are idempotent:
+  repeated calls return the current state with `alreadyProcessed: true`.
 
 ---
 
@@ -409,6 +464,8 @@ not expose an Add Restaurant action.
 - JWT stored in HTTP-only cookies
 - Role-based access: customer, restaurantOwner, admin
 - Ownership enforced via `ownerId`
+- Cart, checkout, order and payment-status routes are customer-only; the
+  mock webhook is authenticated by its shared secret instead of a session
 
 ---
 
@@ -416,18 +473,22 @@ not expose an Add Restaurant action.
 
 ## Payment
 
-- Checkout → payment initiated
-- Webhook → confirms success/failure
-- Orders updated after confirmation
+- Checkout creates one `PENDING` mock payment for all split orders
+- Demo-confirm or the secret-verified webhook finalizes it
+- `SUCCESS` → payment `SUCCESS`, `created` orders become `placed`, cart cleared
+- `FAILED` → payment `FAILED`, `created` orders become `cancelled`, cart kept
+- Finalization is server-side only and idempotent
 
 ---
 
 ## Order Processing
 
-- Validate cart
-- Split by restaurant
-- Create orders (transaction)
-- Link payment
+- Validate profile (name + phone), address ownership and cart contents
+- Revalidate restaurant approval/activity and item availability/deletion
+- Calculate totals with `utils/pricing.ts` and split by restaurant
+- Create one immutable order per restaurant with price/address snapshots
+- Create/link the `PENDING` payment (transactional where supported)
+- Clear the cart only after payment success
 
 ---
 
@@ -436,6 +497,8 @@ not expose an Add Restaurant action.
 - Orders are immutable after creation
 - Cart is mutable, order is snapshot
 - Payment verified server-side only
+- Pricing is backend-authoritative; the frontend never computes money
+- Cart clears only after payment success
 - Ownership must always be enforced
 - Role checks enforced in middleware
 - Price frozen at order creation

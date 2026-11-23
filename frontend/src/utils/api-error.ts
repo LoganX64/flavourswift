@@ -13,9 +13,18 @@ export function getApiErrorMessage(
     if (error.status === 401) {
       const isLoginPage = window.location.pathname.includes('/login');
       if (!isLoginPage) {
-        const loginPath = window.location.pathname.startsWith('/admin')
+        const path = window.location.pathname;
+        const isAdminArea = path.startsWith('/admin');
+        const isOwnerArea =
+          path.startsWith('/restaurant/dashboard') ||
+          path.startsWith('/restaurant/register') ||
+          path.startsWith('/restaurant/forgot-password') ||
+          path.startsWith('/restaurant/reset-password');
+        const loginPath = isAdminArea
           ? '/admin/login'
-          : '/restaurant/login';
+          : isOwnerArea
+            ? '/restaurant/login'
+            : '/login';
         window.location.assign(loginPath);
         return 'Your session expired. Please sign in again.';
       }

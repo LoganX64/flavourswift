@@ -14,42 +14,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useEffect, useState } from "react"
-import { getCartItemCount } from "@/utils/cart-storage"
 import { useAuth } from "@/hooks/useAuth"
+import { useCart } from "@/hooks/useCart"
 import { ModeToggle } from "@/components/mode-toggle"
 
 export function Navbar() {
   const navigate = useNavigate()
-  const [cartCount, setCartCount] = useState(() => getCartItemCount())
   const { isAuthenticated, role, logout } = useAuth()
+  const { itemCount } = useCart()
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
   }
 
-  useEffect(() => {
-    // Listen for custom event from our storage utility
-    const handleCartUpdate = () => {
-      setCartCount(getCartItemCount())
-    }
-
-    // Listen for cross-tab updates
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === "foodieflow_cart") {
-        setCartCount(getCartItemCount())
-      }
-    }
-
-    window.addEventListener("cartUpdated", handleCartUpdate)
-    window.addEventListener("storage", handleStorage)
-
-    return () => {
-      window.removeEventListener("cartUpdated", handleCartUpdate)
-      window.removeEventListener("storage", handleStorage)
-    }
-  }, [])
+  const cartLink = isAuthenticated ? (
+    <Link to="/cart">
+      <ShoppingCart className="size-5" />
+      {itemCount > 0 && (
+        <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
+          {itemCount}
+        </span>
+      )}
+      <span className="sr-only">Cart</span>
+    </Link>
+  ) : (
+    <Link to="/login" state={{ from: { pathname: "/cart" } }}>
+      <ShoppingCart className="size-5" />
+      <span className="sr-only">Cart</span>
+    </Link>
+  )
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -67,17 +61,9 @@ export function Navbar() {
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-4">
             <Button variant="ghost" size="icon" asChild className="relative">
-              <Link to="/cart">
-                <ShoppingCart className="size-5" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
-                    {cartCount}
-                  </span>
-                )}
-                <span className="sr-only">Cart</span>
-              </Link>
+              {cartLink}
             </Button>
-            
+
             <ModeToggle />
             
             <DropdownMenu>
@@ -130,15 +116,7 @@ export function Navbar() {
           {/* Mobile Profile & Sandwich - Right */}
           <div className="md:hidden flex items-center gap-1">
             <Button variant="ghost" size="icon" asChild className="relative">
-              <Link to="/cart">
-                <ShoppingCart className="size-5" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
-                    {cartCount}
-                  </span>
-                )}
-                <span className="sr-only">Cart</span>
-              </Link>
+              {cartLink}
             </Button>
 
             <ModeToggle />

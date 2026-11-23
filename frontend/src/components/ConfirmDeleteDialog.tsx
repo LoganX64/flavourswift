@@ -7,6 +7,7 @@ interface ConfirmDeleteDialogProps {
   onConfirm: () => void;
   title?: string;
   description?: string;
+  confirmLabel?: string;
   children: React.ReactNode;
 }
 
@@ -14,6 +15,7 @@ export function ConfirmDeleteDialog({
   onConfirm,
   title = "Are you absolutely sure?",
   description = "This action cannot be undone. This will permanently delete this item.",
+  confirmLabel = "Confirm Delete",
   children
 }: ConfirmDeleteDialogProps) {
   const [open, setOpen] = useState(false);
@@ -46,7 +48,7 @@ export function ConfirmDeleteDialog({
             Cancel
           </Button>
           <Button variant="destructive" onClick={handleConfirm}>
-            Confirm Delete
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

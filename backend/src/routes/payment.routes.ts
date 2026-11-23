@@ -1,8 +1,37 @@
 import { Router } from 'express';
-import { paymentWebhook } from '../controllers/payment.controller.js';
+import {
+  demoConfirm,
+  fetchPayment,
+  paymentWebhook,
+} from '../controllers/payment.controller.js';
+import { validate } from '../middleware/validate.middleware.js';
+import {
+  paymentDemoConfirmSchema,
+  paymentIdParamSchema,
+  paymentWebhookSchema,
+} from '../utils/validation.js';
+import { authenticate, authorize } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-router.post('/webhook', paymentWebhook);
+// Mock webhook is authenticated by its shared secret header instead of a session.
+router.post('/webhook', validate(paymentWebhookSchema), paymentWebhook);
+
+// Customer-owned payment status and demo confirmation.
+router.get(
+  '/:id',
+  authenticate,
+  authorize('customer'),
+  validate(paymentIdParamSchema),
+  fetchPayment
+);
+router.post(
+  '/:id/demo-confirm',
+  authenticate,
+  authorize('customer'),
+  validate(paymentIdParamSchema),
+  validate(paymentDemoConfirmSchema),
+  demoConfirm
+);
 
 export default router;
