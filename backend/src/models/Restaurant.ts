@@ -8,6 +8,10 @@ export interface IRestaurant extends Document {
   city: string;
   state: string;
   pincode: string;
+  cuisines: string[];
+  imageUrl?: string;
+  deliveryFee: number;
+  estimatedDeliveryTime: number;
   isApproved: boolean;
   isActive: boolean;
   rating: number;
@@ -24,6 +28,10 @@ const RestaurantSchema: Schema = new Schema(
     city: { type: String, required: true },
     state: { type: String, required: true },
     pincode: { type: String, required: true },
+    cuisines: { type: [String], default: [] },
+    imageUrl: { type: String, trim: true },
+    deliveryFee: { type: Number, default: 2.99, min: 0 },
+    estimatedDeliveryTime: { type: Number, default: 30, min: 1, max: 240 },
     isApproved: { type: Boolean, default: false }, // Admin needs to approve
     isActive: { type: Boolean, default: true },
     rating: { type: Number, default: 0 },

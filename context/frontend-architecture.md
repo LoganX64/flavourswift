@@ -132,6 +132,18 @@ mobile bottom nav mirrors the primary sections.
 - All API calls go through `/api`
 - API modules live in `src/api/*.api.ts` (the project's service layer)
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
+- Public catalog data is owned by `usePublicRestaurants`, `usePublicRestaurant`,
+  `useMenuCatalog` and `useRestaurantSearch`; shared request lifecycle
+  (loading/error/retry/cancellation) lives in `useCatalogQuery`
+- `useDeliveryLocation` resolves the browsing pincode in this order: URL
+  `?pincode=` → guest-saved `localStorage` location → customer default address
+  → none
+- Public catalog filters are the URL source of truth (`search`, `cuisine`,
+  `minRating`, `freeDelivery`, `fastDelivery`, `sort`, `page` on
+  `/restaurants`; `search`, `category`, `veg`, `minPrice`, `maxPrice`, `sort`,
+  `page` on `/menus`). Text search updates the URL immediately and debounces
+  only the API query value (350 ms). Controls are disabled while requests are
+  in flight.
 - Admin pagination and filters are kept in URL search params where practical
 - No direct fetch inside components
 
@@ -140,8 +152,14 @@ mobile bottom nav mirrors the primary sections.
 # 🛒 State Management
 
 - Auth → Context
-- Cart → localStorage (no backend state)
+- Cart → localStorage (no backend state; legacy pages only until feature 28)
+- Public catalog → server state via catalog hooks; filters in URL search params
 - UI → local state only
+
+The feature 27 catalog pages never write to the legacy numeric cart key. Guests
+see **Sign in to order** (login preserves the return path) and authenticated
+users see a disabled **Ordering is being upgraded** control until feature 28
+wires the real cart.
 
 ---
 

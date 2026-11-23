@@ -35,11 +35,19 @@ export function LoginForm({
         description: "Login successful. Redirecting to your dashboard...",
       })
 
-      const from = location.state?.from?.pathname || "/"
-      navigate(from, { replace: true })
-    } catch (error: any) {
+      const from = location.state?.from as
+        | { pathname?: string; search?: string; hash?: string }
+        | undefined
+      const redirectTo = from?.pathname
+        ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
+        : "/"
+      navigate(redirectTo, { replace: true })
+    } catch (error) {
       toast.error("Login Failed", {
-        description: error.message || "Invalid credentials. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Invalid credentials. Please try again.",
       })
     } finally {
       setIsLoading(false)

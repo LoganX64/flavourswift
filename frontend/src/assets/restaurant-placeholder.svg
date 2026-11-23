@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Restaurant cover placeholder">
+  <rect width="800" height="600" fill="#f4efe9" />
+  <circle cx="400" cy="265" r="122" fill="#e9dfd3" />
+  <path d="M325 300h150v92H325z" fill="#c99a6b" />
+  <path d="M308 300l38-64h108l38 64z" fill="#b98557" />
+  <path d="M352 332h32v60h-32z" fill="#f4efe9" />
+  <circle cx="454" cy="342" r="19" fill="#f4efe9" />
+  <text x="400" y="468" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="#9b8675">Restaurant</text>
+</svg>

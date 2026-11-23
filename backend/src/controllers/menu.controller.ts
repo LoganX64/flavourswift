@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   createMenuItem,
-  getAllMenuItems,
+  getPublicMenuCatalog,
   getMyMenuItems,
   getMenuItemById,
   updateMenuItem,
@@ -21,11 +21,14 @@ export const addMenuItem = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
+/**
+ * Public global menu catalog with validated filters, pagination and facets.
+ */
 export const fetchAllMenuItems = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const restaurantId = req.query.restaurantId as string;
-    const menuItems = await getAllMenuItems(restaurantId);
-    res.status(200).json({ success: true, data: menuItems });
+    const query = (req as any).validatedQuery;
+    const data = await getPublicMenuCatalog(query);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

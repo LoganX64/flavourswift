@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import type { Category } from '@/api/category.api';
 import type { MenuItem } from '@/api/menu.api';
 
@@ -46,6 +47,8 @@ interface FormState {
   price: string;
   description: string;
   categoryName: string;
+  isVeg: boolean;
+  tags: string;
 }
 
 const emptyForm: FormState = {
@@ -53,6 +56,8 @@ const emptyForm: FormState = {
   price: '',
   description: '',
   categoryName: '',
+  isVeg: false,
+  tags: '',
 };
 
 function buildInitialForm(
@@ -66,6 +71,8 @@ function buildInitialForm(
       price: item.price.toString(),
       description: item.description || '',
       categoryName: item.category,
+      isVeg: item.isVeg === true,
+      tags: (item.tags ?? []).join(', '),
     };
   }
 
@@ -110,11 +117,27 @@ function MenuFormContent({
       return;
     }
 
+    const tags = form.tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+
+    if (tags.length > 5) {
+      setError('Add at most 5 tags.');
+      return;
+    }
+    if (tags.some((tag) => tag.length > 24)) {
+      setError('Each tag must be 24 characters or fewer.');
+      return;
+    }
+
     const formData = new FormData();
     formData.append('name', form.name.trim());
     formData.append('price', form.price);
     formData.append('description', form.description.trim());
     formData.append('category', form.categoryName);
+    formData.append('isVeg', form.isVeg ? 'true' : 'false');
+    formData.append('tags', JSON.stringify(tags));
     if (imageFile) {
       formData.append('image', imageFile);
     }
@@ -242,6 +265,42 @@ function MenuFormContent({
             placeholder="What makes this dish special?"
             className="min-h-[90px] resize-none bg-muted/40"
           />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2">
+            <div>
+              <Label htmlFor="item-veg">Vegetarian</Label>
+              <p className="text-xs text-muted-foreground">
+                Show a veg badge on this dish.
+              </p>
+            </div>
+            <Switch
+              id="item-veg"
+              checked={form.isVeg}
+              onCheckedChange={(checked) =>
+                setForm((current) => ({ ...current, isVeg: checked }))
+              }
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="item-tags">Tags</Label>
+            <Input
+              id="item-tags"
+              value={form.tags}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  tags: event.target.value,
+                }))
+              }
+              placeholder="Popular, Spicy"
+              className="bg-muted/40"
+            />
+            <p className="text-xs text-muted-foreground">
+              Separate tags with commas. Maximum 5.
+            </p>
+          </div>
         </div>
 
         {error && <p className="text-sm text-destructive">{error}</p>}

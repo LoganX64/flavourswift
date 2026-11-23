@@ -52,20 +52,106 @@ This document provides a comprehensive list of all API endpoints available in th
 ## 🔍 Restaurant Discovery (Public) (`/restaurants`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| GET | `/restaurants` | Fetch restaurants (filtered by pincode, rating, sort) | No |
-| GET | `/restaurants/search` | Search restaurants and food items | No |
-| GET | `/restaurants/:id` | Fetch restaurant details | No |
-| GET | `/restaurants/:id/menu` | Fetch restaurant menu items | No |
+| GET | `/restaurants` | Fetch public restaurants with filters, sorting, pagination and cuisine facets | No |
+| GET | `/restaurants/search` | Search public restaurants (`?q=` required, regex-escaped) | No |
+| GET | `/restaurants/:id` | Fetch public restaurant details (`400` malformed id, `404` non-public) | No |
+| GET | `/restaurants/:id/menu` | Fetch public restaurant menu; optional `?category=` | No |
+
+**`GET /restaurants` query params:**
+`pincode`, `search`, `cuisine` (repeatable), `minRating` (0–5), `maxDeliveryFee`,
+`maxDeliveryTime`, `sort` (`rating` | `delivery_time` | `name` | `newest`),
+`page` (default 1), `limit` (default 10, max 100). All params are validated with
+Zod; unknown params are rejected.
+
+**Response envelope:**
+```json
+{
+  "success": true,
+  "data": {
+    "restaurants": [
+      {
+        "_id": "...",
+        "name": "...",
+        "description": "...",
+        "cuisines": ["Pizza"],
+        "imageUrl": null,
+        "addressLine": "...",
+        "city": "...",
+        "state": "...",
+        "pincode": "...",
+        "rating": 4.5,
+        "deliveryFee": 2.99,
+        "estimatedDeliveryTime": 30,
+        "isApproved": true,
+        "isActive": true,
+        "createdAt": "..."
+      }
+    ],
+    "total": 25,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 3,
+    "facets": { "cuisines": ["Pizza", "Burgers"] }
+  }
+}
+```
+
+Only approved + active restaurants are returned. `ownerId` is never exposed;
+missing legacy fields are normalized to their defaults. `GET /restaurants/search`
+returns `{ restaurants, menuItems }` using the public restaurant and menu item
+shapes described above; menu items only come from public restaurants.
 
 ## 🍕 Menu Management (`/menus`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/menus` | Add a new menu item (multipart `image`) | Yes (Owner) |
-| GET | `/menus` | Fetch all available menu items | No |
+| POST | `/menus` | Add a new menu item (multipart `image`, `isVeg`, `tags`) | Yes (Owner) |
+| GET | `/menus` | Public menu catalog with filters, sorting, pagination and facets | No |
 | GET | `/menus/me` | Fetch all of the owner's menu items, including sold-out items | Yes (Owner) |
 | GET | `/menus/:id` | Fetch menu item by ID | No |
-| PUT | `/menus/:id` | Update menu item by ID (multipart `image`) | Yes (Owner) |
+| PUT | `/menus/:id` | Update menu item by ID (multipart `image`, `isVeg`, `tags`) | Yes (Owner) |
 | DELETE | `/menus/:id` | Soft-delete menu item by ID | Yes (Owner) |
+
+**`GET /menus` query params:**
+`search`, `category`, `isVeg` (`true` | `false`), `minPrice`, `maxPrice`,
+`restaurantId`, `sort` (`newest` | `price_asc` | `price_desc` | `name`),
+`page` (default 1), `limit` (default 10, max 100). `minPrice`/`maxPrice` must be
+non-negative and ordered. Unknown params are rejected.
+
+**Response envelope:**
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "_id": "...",
+        "restaurantId": "...",
+        "name": "...",
+        "description": "...",
+        "price": 12.5,
+        "image": null,
+        "category": "Pizza",
+        "isVeg": true,
+        "tags": ["Popular"],
+        "restaurantName": "...",
+        "restaurantImageUrl": null
+      }
+    ],
+    "total": 40,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 4,
+    "facets": {
+      "categories": ["Pizza", "Sides"],
+      "priceRange": { "min": 3.49, "max": 15.75 }
+    }
+  }
+}
+```
+
+Only items from approved + active restaurants that are `isAvailable: true` and
+`isDeleted: false` are returned. The restaurant menu endpoint returns a plain
+array of the same item shape (including `isAvailable`).
 
 ## 📂 Categories (`/categories`)
 | Method | Endpoint | Description | Auth Required |

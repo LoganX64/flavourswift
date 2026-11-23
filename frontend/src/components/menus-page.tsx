@@ -1,330 +1,338 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import { 
-  Search, Plus, Minus, ChevronLeft, ChevronRight, SlidersHorizontal, 
-  ShoppingCart, Star, RotateCcw, MapPin, Sparkles, Utensils, Heart 
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { FoodCard } from "@/components/ui/food-card";
-import { 
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
-} from "@/components/ui/select";
-import { 
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger 
-} from "@/components/ui/sheet";
-import { toast } from "sonner";
-import { getCartFromStorage, saveCartToStorage } from "@/utils/cart-storage";
-import type { CartItems } from "@/utils/cart-storage";
-import { DISHES as ALL_DISHES } from "@/utils/dishes"
-const DISHES = ALL_DISHES.filter(d => d.id >= 1 && d.id <= 12)
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ChevronLeft,
+  MapPin,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Utensils,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { DishCard } from '@/components/catalog/dish-card';
+import {
+  CatalogEmptyState,
+  CatalogErrorState,
+  CatalogGridSkeleton,
+} from '@/components/catalog/catalog-states';
+import { CatalogPagination } from '@/components/catalog/catalog-pagination';
+import {
+  FilterCheckbox,
+  FilterChip,
+  FilterSection,
+  PriceRangeFilter,
+} from '@/components/catalog/filters';
+import { useMenuCatalog } from '@/hooks/useMenuCatalog';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
+import { formatCurrency } from '@/utils/catalog';
+import {
+  parseOptionalNumber,
+  parsePageParam,
+} from '@/utils/query-params';
+import type { PublicMenuSort } from '@/api/menu.api';
 
-const CATEGORIES = ["Pizza", "Burger", "Sushi", "Indian", "Healthy", "Dessert"];
+const PAGE_SIZE = 6;
+const DEFAULT_SORT: PublicMenuSort = 'newest';
+const SORT_OPTIONS: { value: PublicMenuSort; label: string }[] = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'price_asc', label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'name', label: 'Name A–Z' },
+];
+
+function readSort(value: string | null): PublicMenuSort {
+  return SORT_OPTIONS.some((option) => option.value === value)
+    ? (value as PublicMenuSort)
+    : DEFAULT_SORT;
+}
 
 export function MenusPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get("category");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { location } = useDeliveryLocation();
 
-  // Global Cart State
-  const [cartCounts, setCartCounts] = useState<CartItems>(getCartFromStorage);
+  const searchValue = searchParams.get('search') ?? '';
+  const debouncedSearch = useDebouncedValue(searchValue.trim(), 350);
+  const category = searchParams.get('category') ?? '';
+  const vegParam = searchParams.get('veg');
+  const veg = vegParam === 'true' ? true : vegParam === 'false' ? false : undefined;
 
-  // Filters State
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    initialCategory ? [initialCategory] : []
-  );
-  const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
-  const [minRating, setMinRating] = useState<number | null>(null);
-  const [priceFilter, setPriceFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState("rating");
+  const urlMinPrice = searchParams.get('minPrice') ?? '';
+  const urlMaxPrice = searchParams.get('maxPrice') ?? '';
+  const minPrice = parseOptionalNumber(urlMinPrice);
+  const maxPrice = parseOptionalNumber(urlMaxPrice);
+  const validPriceRange =
+    minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice;
+  const sort = readSort(searchParams.get('sort'));
+  const page = parsePageParam(searchParams.get('page'));
 
-  // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 6; // 6 items per page
+  const {
+    items,
+    facets,
+    total,
+    totalPages,
+    isLoading,
+    error,
+    retry,
+  } = useMenuCatalog({
+    search: debouncedSearch || undefined,
+    category: category || undefined,
+    isVeg: veg,
+    minPrice: validPriceRange ? minPrice : undefined,
+    maxPrice: validPriceRange ? maxPrice : undefined,
+    sort,
+    page,
+    limit: PAGE_SIZE,
+  });
 
-  // Listen to Quick Category URL Changes
-  useEffect(() => {
-    const cat = searchParams.get("category");
-    if (cat) {
-      setSelectedCategories((prev) => prev.includes(cat) ? prev : [...prev, cat]);
-      setCurrentPage(1);
-    }
-  }, [searchParams]);
+  const isSearchPending = searchValue.trim() !== debouncedSearch;
 
-  // Handle Category Checkbox Toggle
-  const toggleCategory = (cat: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(cat)
-        ? prev.filter((c) => c !== cat)
-        : [...prev, cat]
+  const updateParams = (
+    mutate: (params: URLSearchParams) => void,
+    options: { replace?: boolean; resetPage?: boolean } = {}
+  ) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        mutate(next);
+        if (options.resetPage) next.delete('page');
+        return next;
+      },
+      { replace: options.replace ?? false }
     );
-    setCurrentPage(1);
   };
 
-  // Handle Dietary Toggle
-  const toggleDietary = (type: string) => {
-    setSelectedDietary((prev) =>
-      prev.includes(type)
-        ? prev.filter((t) => t !== type)
-        : [...prev, type]
+  const handleSearchChange = (value: string) => {
+    updateParams(
+      (params) => {
+        if (value) params.set('search', value);
+        else params.delete('search');
+      },
+      { replace: true, resetPage: true }
     );
-    setCurrentPage(1);
   };
 
-  // Reset Filters
-  const handleResetFilters = () => {
-    setSearchQuery("");
-    setSelectedCategories([]);
-    setSelectedDietary([]);
-    setMinRating(null);
-    setPriceFilter("all");
-    setSortBy("rating");
-    setCurrentPage(1);
+  const toggleCategory = (nextCategory: string) => {
+    updateParams(
+      (params) => {
+        if (category === nextCategory) params.delete('category');
+        else params.set('category', nextCategory);
+      },
+      { resetPage: true }
+    );
   };
 
-  // Storing/Quantity Trigger Handler
-  const updateCount = (id: number, delta: number) => {
-    const dishName = DISHES.find(d => d.id === id)?.name ?? "Item";
-    const current = cartCounts[id] || 0;
-    const next = current + delta;
-    let updated: CartItems;
-
-    if (next <= 0) {
-      const { [id]: _, ...rest } = cartCounts;
-      updated = rest;
-    } else {
-      updated = { ...cartCounts, [id]: next };
-    }
-
-    setCartCounts(updated);
-    saveCartToStorage(updated);
-
-    if (delta > 0) {
-      toast(dishName + " added to cart", {
-        icon: <ShoppingCart className="size-4 text-primary" />,
-        duration: 2000,
-      });
-    }
+  const setVegFilter = (value: boolean | null) => {
+    updateParams(
+      (params) => {
+        if (value === null) params.delete('veg');
+        else params.set('veg', String(value));
+      },
+      { resetPage: true }
+    );
   };
 
-  // Filter & Sort Logic
-  const filteredAndSortedDishes = useMemo(() => {
-    let result = [...DISHES];
+  const applyPriceRange = (
+    nextMin: number | undefined,
+    nextMax: number | undefined
+  ) => {
+    updateParams(
+      (params) => {
+        if (nextMin === undefined) params.delete('minPrice');
+        else params.set('minPrice', String(nextMin));
 
-    // 1. Search Query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (d) =>
-          d.name.toLowerCase().includes(query) ||
-          d.restaurant.toLowerCase().includes(query) ||
-          (d.description || "").toLowerCase().includes(query)
-      );
-    }
-
-    // 2. Categories
-    if (selectedCategories.length > 0) {
-      result = result.filter((d) => d.category && selectedCategories.includes(d.category));
-    }
-
-    // 3. Dietary Choices (Veg / Non-Veg)
-    if (selectedDietary.length > 0) {
-      result = result.filter((d) => selectedDietary.includes(d.type));
-    }
-
-    // 4. Star Ratings
-    if (minRating !== null) {
-      result = result.filter((d) => (d.rating || 0) >= minRating);
-    }
-
-    // 5. Price Ranges
-    if (priceFilter === "under-10") {
-      result = result.filter((d) => d.price < 10);
-    } else if (priceFilter === "under-18") {
-      result = result.filter((d) => d.price < 18);
-    } else if (priceFilter === "over-18") {
-      result = result.filter((d) => d.price >= 18);
-    }
-
-    // 6. Sorting Logic
-    if (sortBy === "rating") {
-      result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    } else if (sortBy === "price-low") {
-      result.sort((a, b) => a.price - b.price);
-    } else if (sortBy === "price-high") {
-      result.sort((a, b) => b.price - a.price);
-    }
-
-    return result;
-  }, [searchQuery, selectedCategories, selectedDietary, minRating, priceFilter, sortBy]);
-
-  // Pagination Logic
-  const totalPages = Math.ceil(filteredAndSortedDishes.length / pageSize);
-
-  const paginatedDishes = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
-    return filteredAndSortedDishes.slice(startIndex, startIndex + pageSize);
-  }, [filteredAndSortedDishes, currentPage]);
-
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+        if (nextMax === undefined) params.delete('maxPrice');
+        else params.set('maxPrice', String(nextMax));
+      },
+      { resetPage: true }
+    );
   };
 
-  // Reusable Filter Content (Sidebar / Mobile Sheet Drawer)
-  const FilterContent = () => (
+  const handleSortChange = (value: string) => {
+    updateParams(
+      (params) => {
+        if (value === DEFAULT_SORT) params.delete('sort');
+        else params.set('sort', value);
+      },
+      { resetPage: true }
+    );
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    updateParams(
+      (params) => {
+        if (nextPage > 1) params.set('page', String(nextPage));
+        else params.delete('page');
+      },
+      { resetPage: false }
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resetFilters = () => {
+    updateParams(
+      (params) => {
+        [
+          'search',
+          'category',
+          'veg',
+          'minPrice',
+          'maxPrice',
+          'sort',
+          'page',
+        ].forEach((key) => params.delete(key));
+      },
+      { replace: true }
+    );
+  };
+
+  const activeFilters: { key: string; label: string; remove: () => void }[] = [];
+
+  if (searchValue.trim()) {
+    activeFilters.push({
+      key: 'search',
+      label: `Search: "${searchValue.trim()}"`,
+      remove: () => handleSearchChange(''),
+    });
+  }
+
+  if (category) {
+    activeFilters.push({
+      key: 'category',
+      label: category,
+      remove: () => toggleCategory(category),
+    });
+  }
+
+  if (veg !== undefined) {
+    activeFilters.push({
+      key: 'veg',
+      label: veg ? 'Veg only' : 'Non-veg only',
+      remove: () => setVegFilter(null),
+    });
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    const priceLabel =
+      minPrice !== undefined && maxPrice !== undefined
+        ? `${formatCurrency(minPrice)} – ${formatCurrency(maxPrice)}`
+        : minPrice !== undefined
+          ? `From ${formatCurrency(minPrice)}`
+          : `Up to ${formatCurrency(maxPrice as number)}`;
+
+    activeFilters.push({
+      key: 'price',
+      label: priceLabel,
+      remove: () => applyPriceRange(undefined, undefined),
+    });
+  }
+
+  const priceKey = `${urlMinPrice}:${urlMaxPrice}`;
+
+  const filterPanel = (
     <div className="flex flex-col gap-6">
-      {/* Search Bar */}
-      <div>
-        <h3 className="font-bold text-sm text-foreground uppercase tracking-wider mb-3">Search</h3>
+      <FilterSection title="Search" className="border-t-0 pt-0">
         <div className="relative">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Search food items..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="pl-9 h-9 text-xs bg-background rounded-lg border-muted-foreground/20 focus-visible:ring-primary"
+            value={searchValue}
+            onChange={(event) => handleSearchChange(event.target.value)}
+            className="h-9 rounded-lg border-muted-foreground/20 bg-background pl-9 text-xs focus-visible:ring-primary"
           />
         </div>
-      </div>
+      </FilterSection>
 
-      {/* Dietary Checkboxes */}
-      <div className="border-t pt-4">
-        <h3 className="font-bold text-sm text-foreground uppercase tracking-wider mb-3">Dietary</h3>
+      <FilterSection title="Dietary">
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <Checkbox
-              id="dietary-veg"
-              checked={selectedDietary.includes("veg")}
-              onCheckedChange={() => toggleDietary("veg")}
-            />
-            <label
-              htmlFor="dietary-veg"
-              className="text-xs font-bold text-muted-foreground/90 cursor-pointer select-none leading-none"
-            >
-              Vegetarian Only
-            </label>
-          </div>
-
-          <div className="flex items-center flex gap-2.5">
-            <Checkbox
-              id="dietary-nonveg"
-              checked={selectedDietary.includes("non-veg")}
-              onCheckedChange={() => toggleDietary("non-veg")}
-            />
-            <label
-              htmlFor="dietary-nonveg"
-              className="text-xs font-bold text-muted-foreground/90 cursor-pointer select-none leading-none"
-            >
-              Non-Vegetarian Only
-            </label>
-          </div>
+          <FilterCheckbox
+            label="Vegetarian only"
+            checked={veg === true}
+            onCheckedChange={(checked) => setVegFilter(checked ? true : null)}
+            disabled={isLoading}
+          />
+          <FilterCheckbox
+            label="Non-vegetarian only"
+            checked={veg === false}
+            onCheckedChange={(checked) => setVegFilter(checked ? false : null)}
+            disabled={isLoading}
+          />
         </div>
-      </div>
+      </FilterSection>
 
-      {/* Categories Checkboxes with See All Reset */}
-      <div className="border-t pt-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-sm text-foreground uppercase tracking-wider">Categories</h3>
-          {selectedCategories.length > 0 && (
+      <FilterSection
+        title="Categories"
+        action={
+          category ? (
             <Button
-              variant="ghost"
-              onClick={() => {
-                setSelectedCategories([]);
-                setCurrentPage(1);
-              }}
-              className="text-primary hover:text-primary-hover font-bold text-xs p-0 h-auto hover:bg-transparent underline"
+              type="button"
+              variant="link"
+              onClick={() =>
+                updateParams((params) => params.delete('category'), {
+                  resetPage: true,
+                })
+              }
+              className="h-auto p-0 text-[10px] font-bold"
             >
-              See All
+              Clear
             </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-2 max-h-[160px] overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {CATEGORIES.map((cat) => (
-            <div key={cat} className="flex items-center flex gap-2.5">
-              <Checkbox
-                id={`cat-${cat}`}
-                checked={selectedCategories.includes(cat)}
-                onCheckedChange={() => toggleCategory(cat)}
+          ) : undefined
+        }
+      >
+        {facets.categories.length > 0 ? (
+          <div className="flex max-h-[160px] flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {facets.categories.map((categoryName) => (
+              <FilterCheckbox
+                key={categoryName}
+                label={categoryName}
+                checked={category === categoryName}
+                onCheckedChange={() => toggleCategory(categoryName)}
+                disabled={isLoading}
               />
-              <label
-                htmlFor={`cat-${cat}`}
-                className="text-xs font-bold text-muted-foreground/90 cursor-pointer select-none leading-none"
-              >
-                {cat}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-[11px] font-semibold text-muted-foreground">
+            {isLoading
+              ? 'Loading categories…'
+              : 'No menu categories available yet.'}
+          </p>
+        )}
+      </FilterSection>
 
-      {/* Star Ratings Toggles */}
-      <div className="border-t pt-4">
-        <h3 className="font-bold text-sm text-foreground uppercase tracking-wider mb-3">Minimum Rating</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {[4.5, 4.2, 4.0].map((rating) => (
-            <Button
-              key={rating}
-              variant={minRating === rating ? "default" : "outline"}
-              onClick={() => {
-                setMinRating(minRating === rating ? null : rating);
-                setCurrentPage(1);
-              }}
-              className={`h-7 px-2.5 rounded-lg text-[10px] font-bold gap-1 ${
-                minRating === rating ? "bg-primary text-white" : "bg-background border-muted-foreground/20"
-              }`}
-            >
-              <Star className={`size-3 ${minRating === rating ? "fill-current" : "text-amber-500 fill-amber-500"}`} />
-              {rating}+ Stars
-            </Button>
-          ))}
-        </div>
-      </div>
+      <FilterSection title="Price Range">
+        <PriceRangeFilter
+          key={priceKey}
+          initialMin={urlMinPrice}
+          initialMax={urlMaxPrice}
+          bounds={facets.priceRange}
+          disabled={isLoading}
+          onApply={applyPriceRange}
+        />
+      </FilterSection>
 
-      {/* Price Selection Buttons */}
-      <div className="border-t pt-4">
-        <h3 className="font-bold text-sm text-foreground uppercase tracking-wider mb-3">Price Bracket</h3>
-        <div className="flex flex-col gap-2">
-          {[
-            { label: "All Prices", value: "all" },
-            { label: "Under $10", value: "under-10" },
-            { label: "Under $18", value: "under-18" },
-            { label: "$18 & Above", value: "over-18" }
-          ].map((item) => (
-            <div key={item.value} className="flex items-center flex gap-2.5">
-              <Checkbox
-                id={`price-${item.value}`}
-                checked={priceFilter === item.value}
-                onCheckedChange={() => {
-                  setPriceFilter(item.value);
-                  setCurrentPage(1);
-                }}
-              />
-              <label
-                htmlFor={`price-${item.value}`}
-                className="text-xs font-bold text-muted-foreground/90 cursor-pointer select-none leading-none"
-              >
-                {item.label}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Reset filters button */}
       <div className="border-t pt-4">
         <Button
-          onClick={handleResetFilters}
+          type="button"
+          onClick={resetFilters}
           variant="outline"
-          className="w-full text-xs font-bold h-9 border-red-500/20 text-red-500 hover:bg-red-500/10 gap-1.5"
+          className="h-9 w-full gap-1.5 border-destructive/20 text-xs font-bold text-destructive hover:bg-destructive/10"
         >
           <RotateCcw className="size-3.5" />
           Reset Filters
@@ -333,226 +341,216 @@ export function MenusPage() {
     </div>
   );
 
+  const showCounts = !isLoading && !error;
+  const hasFilters = activeFilters.length > 0;
+
   return (
     <div className="min-h-screen bg-muted/10 pb-20">
-      {/* High-Fidelity Upper Banner Card */}
-      <div className="relative bg-[#fff1eb] dark:bg-card border-b border-[#ffe2d5] dark:border-border py-8 md:py-10 mb-8">
-        {/* Floating actions */}
-        <div className="absolute top-3 left-3 z-10 md:hidden">
-          <Button 
-            onClick={() => navigate(-1)} 
-            variant="secondary" 
-            size="icon" 
-            className="rounded-full shadow-lg bg-background/95 backdrop-blur-sm text-foreground hover:bg-primary hover:text-white border-none transition-all size-8"
+      {/* Banner */}
+      <div className="relative mb-8 border-b border-border bg-primary/5 py-8 dark:bg-card md:py-10">
+        <div className="absolute left-3 top-3 z-10 md:hidden">
+          <Button
+            onClick={() => navigate(-1)}
+            variant="secondary"
+            size="icon"
+            aria-label="Go back"
+            className="size-8 rounded-full border-none bg-background/95 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-primary hover:text-white"
           >
             <ChevronLeft className="size-4.5" />
           </Button>
         </div>
-        <div className="container mx-auto px-4 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-6">
+
+        <div className="container mx-auto flex flex-col items-center justify-between gap-6 px-4 text-center md:flex-row md:text-left">
           <div className="flex flex-col gap-2">
-            <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-none font-bold uppercase tracking-wider text-[10px] px-2.5 py-1">
+            <Badge className="border-none bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary hover:bg-primary/20">
               Food Catalog
             </Badge>
-            <h1 className="text-2xl md:text-4xl font-extrabold tracking-tight text-foreground font-heading">
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground font-heading md:text-4xl">
               Dine From Your Favorites
             </h1>
-            <p className="text-xs md:text-sm font-semibold text-muted-foreground/90">
-              Explore gourmet dishes, hot hand-tossed pizzas, and delicious desserts.
+            <p className="text-xs font-semibold text-muted-foreground/90 md:text-sm">
+              Explore real dishes from approved restaurants and filter by
+              category, diet and price.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 bg-background border border-primary/20 p-2 rounded-xl shadow-sm text-xs font-bold text-muted-foreground shrink-0">
-            <MapPin className="size-4 text-primary" />
-            <span>Delivering to Sector 15, Pincode 110001</span>
+
+          <div className="flex flex-wrap items-stretch justify-center gap-2">
+            <div className="flex min-w-[86px] flex-col items-center rounded-xl border border-primary/20 bg-background px-3 py-2 shadow-sm">
+              <span className="text-lg font-extrabold text-foreground">
+                {showCounts ? total : '—'}
+              </span>
+              <span className="text-[8px] font-black uppercase tracking-wider text-muted-foreground">
+                Dishes
+              </span>
+            </div>
+            <div className="flex min-w-[86px] flex-col items-center rounded-xl border border-primary/20 bg-background px-3 py-2 shadow-sm">
+              <span className="text-lg font-extrabold text-foreground">
+                {showCounts ? facets.categories.length : '—'}
+              </span>
+              <span className="text-[8px] font-black uppercase tracking-wider text-muted-foreground">
+                Categories
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-xl border border-primary/20 bg-background p-2 text-xs font-bold text-muted-foreground shadow-sm">
+              <MapPin className="size-4 text-primary" />
+              <span className="max-w-[180px] truncate">
+                {location ? location.label : 'All delivery areas'}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="container mx-auto px-4">
-        {/* Workspace Layout: Split Column */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-          
-          {/* Left Column: Desktop Sidebar Filter Panel */}
-          <aside className="hidden lg:block lg:col-span-1 bg-card rounded-2xl border border-muted/50 p-5 shadow-sm sticky top-24">
-            <div className="flex items-center gap-2 mb-5 pb-3 border-b border-muted">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-4">
+          {/* Desktop filter sidebar */}
+          <aside className="sticky top-24 hidden rounded-2xl border border-muted/50 bg-card p-5 shadow-sm lg:col-span-1 lg:block">
+            <div className="mb-5 flex items-center gap-2 border-b border-muted pb-3">
               <Utensils className="size-4.5 text-primary" />
-              <h2 className="font-extrabold text-base text-foreground font-heading">Refine Dishes</h2>
+              <h2 className="text-base font-extrabold text-foreground font-heading">
+                Refine Dishes
+              </h2>
             </div>
-            <FilterContent />
+            {filterPanel}
           </aside>
 
-          {/* Right Column: Active Results Catalog Grid */}
-          <div className="lg:col-span-3 flex flex-col gap-6">
-            
-            {/* Top Toolbar: Mobile Filter Drawer Trigger & Grid Sort Selector */}
-            <div className="flex flex-col sm:flex-row justify-between items-center bg-card p-3 rounded-xl border border-muted/50 shadow-sm gap-4">
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                
-                {/* Mobile Filter Sheet Trigger Button */}
-                <div className="lg:hidden w-full">
+          <div className="flex flex-col gap-6 lg:col-span-3">
+            {/* Active filter chips */}
+            {activeFilters.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Active filters
+                </span>
+                {activeFilters.map((filter) => (
+                  <FilterChip
+                    key={filter.key}
+                    label={filter.label}
+                    onRemove={filter.remove}
+                    disabled={isLoading}
+                  />
+                ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetFilters}
+                  className="h-7 text-[10px] font-bold text-muted-foreground"
+                >
+                  Clear all
+                </Button>
+              </div>
+            ) : null}
+
+            {/* Toolbar */}
+            <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-muted/50 bg-card p-3 shadow-sm sm:flex-row">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                <div className="w-full lg:hidden">
                   <Sheet>
                     <SheetTrigger asChild>
-                      <Button variant="outline" className="w-full h-9 bg-background border-muted-foreground/20 text-xs font-bold gap-2">
+                      <Button
+                        variant="outline"
+                        className="h-9 w-full gap-2 border-muted-foreground/20 bg-background text-xs font-bold"
+                      >
                         <SlidersHorizontal className="size-4 text-primary" />
                         Filters
                       </Button>
                     </SheetTrigger>
-                    <SheetContent side="left" className="w-[280px]">
-                      <SheetHeader className="pb-3 border-b mb-4">
-                        <SheetTitle className="font-extrabold text-base flex items-center gap-2 text-foreground">
+                    <SheetContent side="left" className="w-[280px] overflow-y-auto">
+                      <SheetHeader className="mb-4 border-b pb-3">
+                        <SheetTitle className="flex items-center gap-2 text-base font-extrabold text-foreground">
                           <SlidersHorizontal className="size-4.5 text-primary" />
                           Filter Dishes
                         </SheetTitle>
                       </SheetHeader>
-                      <FilterContent />
+                      {filterPanel}
                     </SheetContent>
                   </Sheet>
                 </div>
 
-                <div className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                  <span>Found</span>
-                  <span className="text-primary font-black bg-primary/10 px-2 py-0.5 rounded-md">
-                    {filteredAndSortedDishes.length}
-                  </span>
-                  <span>gourmet dishes in Sector 15</span>
+                <div className="hidden items-center gap-1.5 text-xs font-bold text-muted-foreground lg:flex">
+                  {isLoading ? (
+                    <span>Loading dishes…</span>
+                  ) : (
+                    <>
+                      <span>Found</span>
+                      <span className="rounded-md bg-primary/10 px-2 py-0.5 font-black text-primary">
+                        {total}
+                      </span>
+                      <span>{total === 1 ? 'dish' : 'dishes'}</span>
+                      {isSearchPending ? (
+                        <span className="font-semibold text-muted-foreground/70">
+                          · updating…
+                        </span>
+                      ) : null}
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Sort selector dropdown */}
-              <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 justify-end">
-                <span className="text-[11px] font-bold text-muted-foreground/80">Sort Dishes:</span>
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-full sm:w-[170px] h-9 text-xs bg-background border-muted-foreground/20 focus:ring-primary rounded-lg font-bold">
-                    <SelectValue placeholder="Sort Directory" />
+              <div className="flex w-full shrink-0 items-center justify-end gap-2.5 sm:w-auto">
+                <span className="text-[11px] font-bold text-muted-foreground/80">
+                  Sort dishes:
+                </span>
+                <Select
+                  value={sort}
+                  onValueChange={handleSortChange}
+                  disabled={isLoading}
+                >
+                  <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-[170px]">
+                    <SelectValue placeholder="Sort dishes" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="rating" className="text-xs font-semibold">Highest Rating</SelectItem>
-                    <SelectItem value="price-low" className="text-xs font-semibold">Price: Low to High</SelectItem>
-                    <SelectItem value="price-high" className="text-xs font-semibold">Price: High to Low</SelectItem>
+                    {SORT_OPTIONS.map((option) => (
+                      <SelectItem
+                        key={option.value}
+                        value={option.value}
+                        className="text-xs font-semibold"
+                      >
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
-            {/* Catalog Grid - Dense 3 Cards per row on desktop */}
-            {paginatedDishes.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {paginatedDishes.map((dish) => (
-                  <FoodCard
-                    key={dish.id}
-                    image={dish.image}
-                    title={dish.name}
-                    subtitle={dish.restaurant}
-                    className="border border-muted/50 hover:shadow-xl transition-all duration-300 rounded-2xl bg-card"
-                    topRightBadge={
-                      <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[9px] font-bold flex items-center gap-1.5 shadow-sm border border-muted/40">
-                        <div className={`size-1.5 rounded-full ${dish.type === 'veg' ? 'bg-green-500' : 'bg-red-500'}`} />
-                        {dish.type === 'veg' ? 'Veg' : 'Non-Veg'}
-                      </div>
-                    }
-                    footerLeft={`$${dish.price.toFixed(2)}`}
-                    footerRight={
-                      cartCounts[dish.id] ? (
-                        <div className="flex items-center gap-1.5 bg-primary/10 rounded-full p-0.5 border border-primary/20">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
-                            onClick={() => updateCount(dish.id, -1)}
-                          >
-                            <Minus className="size-2.5" />
-                          </Button>
-                          <span className="w-3.5 text-center font-bold text-[11px] text-primary">{cartCounts[dish.id]}</span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
-                            onClick={() => updateCount(dish.id, 1)}
-                          >
-                            <Plus className="size-2.5" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="rounded-full text-primary border-primary/30 hover:bg-primary hover:text-white transition-all duration-300 px-3.5 h-8 text-xs font-bold gap-1"
-                          onClick={() => updateCount(dish.id, 1)}
-                        >
-                          <Plus className="size-2.5" /> Add
-                        </Button>
-                      )
-                    }
-                  />
+            {/* Results */}
+            {isLoading ? (
+              <CatalogGridSkeleton count={PAGE_SIZE} />
+            ) : error ? (
+              <CatalogErrorState message={error} onRetry={retry} />
+            ) : items.length > 0 ? (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                  <DishCard key={item._id} item={item} />
                 ))}
               </div>
             ) : (
-              /* Beautiful Zero State Search Fallback */
-              <div className="py-20 text-center border-2 border-dashed border-muted rounded-[2rem] bg-card/60 shadow-inner">
-                <div className="bg-background size-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md border">
-                  <Sparkles className="size-7 text-primary/60 animate-bounce" />
-                </div>
-                <h3 className="text-xl font-extrabold text-foreground font-heading">No dishes match</h3>
-                <p className="text-muted-foreground/90 text-xs font-semibold mt-2 max-w-sm mx-auto px-4">
-                  We couldn't find any food items matching your exact filter settings. Try resetting them or search for something else.
-                </p>
-                <Button
-                  onClick={handleResetFilters}
-                  className="mt-6 bg-primary hover:bg-primary-hover text-white text-xs font-bold px-5 h-9 rounded-xl shadow-md transition-all gap-1.5"
-                >
-                  <RotateCcw className="size-4" /> Reset Filters
-                </Button>
-              </div>
+              <CatalogEmptyState
+                title={
+                  hasFilters
+                    ? 'No dishes match these filters'
+                    : 'No dishes available yet'
+                }
+                description={
+                  hasFilters
+                    ? 'Try removing a filter, widening the price range or searching for a different dish.'
+                    : 'Approved restaurants have not published any available dishes yet. Check back soon.'
+                }
+                actionLabel={hasFilters ? 'Reset filters' : undefined}
+                onAction={hasFilters ? resetFilters : undefined}
+              />
             )}
 
-            {/* Pagination Controls block */}
-            {totalPages > 1 && (
-              <div className="flex justify-between items-center bg-card p-3 rounded-xl border border-muted/50 shadow-sm flex-wrap gap-4 mt-6">
-                <div className="text-xs font-bold text-muted-foreground/80">
-                  Showing page <span className="text-primary font-black">{currentPage}</span> of <span className="text-foreground font-black">{totalPages}</span>
-                </div>
-                
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="size-8 rounded-lg bg-background border-muted-foreground/20 disabled:opacity-40"
-                  >
-                    <ChevronLeft className="size-4.5" />
-                  </Button>
-                  
-                  {Array.from({ length: totalPages }).map((_, i) => {
-                    const pageNum = i + 1;
-                    return (
-                      <Button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        variant={currentPage === pageNum ? "default" : "outline"}
-                        className={`size-8 rounded-lg text-xs font-bold p-0 ${
-                          currentPage === pageNum ? "bg-primary text-white" : "bg-background border-muted-foreground/20 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {pageNum}
-                      </Button>
-                    );
-                  })}
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="size-8 rounded-lg bg-background border-muted-foreground/20 disabled:opacity-40"
-                  >
-                    <ChevronRight className="size-4.5" />
-                  </Button>
-                </div>
-              </div>
-            )}
-
+            <CatalogPagination
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              itemLabel={total === 1 ? 'dish' : 'dishes'}
+              disabled={isLoading}
+              onPageChange={handlePageChange}
+            />
           </div>
-
         </div>
       </div>
     </div>

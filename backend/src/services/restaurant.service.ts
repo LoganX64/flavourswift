@@ -3,6 +3,14 @@ import { MenuItem } from '../models/MenuItem.js';
 import { Order, IOrder } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import {
+  DEFAULT_DELIVERY_FEE,
+  DEFAULT_DELIVERY_TIME,
+  PUBLIC_RESTAURANT_FIELDS,
+  escapeRegex,
+  toPublicMenuItem,
+  toPublicRestaurant,
+} from '../utils/catalog.js';
 
 /**
  * Create a new restaurant for an owner.
@@ -165,53 +173,205 @@ export const updateOrderStatus = async (orderId: string, restaurantId: string, s
 
 // ─── Customer Service Methods ─────────────────────────────────
 
-/**
- * Fetch all restaurants with optional filtering and sorting.
- */
-export const getDiscoverRestaurants = async (filters: {
+export type PublicRestaurantSort = 'rating' | 'name' | 'delivery_time' | 'newest';
+
+export interface DiscoverRestaurantFilters {
   pincode?: string;
+  search?: string;
+  cuisine?: string;
   minRating?: number;
-  sort?: string;
-}) => {
-  const query: any = { isActive: true, isApproved: true };
-  
-  if (filters.pincode) {
-    query.pincode = filters.pincode;
-  }
-  
-  if (filters.minRating) {
-    query.rating = { $gte: Number(filters.minRating) };
-  }
+  maxDeliveryFee?: number;
+  maxDeliveryTime?: number;
+  sort?: PublicRestaurantSort;
+  page?: number;
+  limit?: number;
+}
 
-  let sortOption: any = { createdAt: -1 }; // Default: Newest first
-  
-  if (filters.sort === 'rating') {
-    sortOption = { rating: -1 };
-  } else if (filters.sort === 'name') {
-    sortOption = { name: 1 };
-  }
-
-  return Restaurant.find(query).sort(sortOption).lean();
+const PUBLIC_RESTAURANT_SORT: Record<PublicRestaurantSort, Record<string, 1 | -1>> = {
+  rating: { rating: -1 },
+  name: { name: 1 },
+  delivery_time: { estimatedDeliveryTime: 1 },
+  newest: { createdAt: -1 },
 };
 
 /**
- * Search restaurants and menu items by query string.
+ * Normalise catalog fields for documents that predate them, so filtering and
+ * sorting behave consistently with the model defaults.
+ */
+const NORMALIZE_RESTAURANT_STAGE = {
+  $addFields: {
+    cuisines: { $ifNull: ['$cuisines', []] },
+    imageUrl: { $ifNull: ['$imageUrl', null] },
+    deliveryFee: { $ifNull: ['$deliveryFee', DEFAULT_DELIVERY_FEE] },
+    estimatedDeliveryTime: {
+      $ifNull: ['$estimatedDeliveryTime', DEFAULT_DELIVERY_TIME],
+    },
+    rating: { $ifNull: ['$rating', 0] },
+  },
+};
+
+/**
+ * Public restaurant discovery with server-side filtering, sorting and
+ * pagination. Cuisine facets are computed across every approved/active
+ * restaurant, independent of the current filter selection.
+ */
+export const getDiscoverRestaurants = async (
+  filters: DiscoverRestaurantFilters = {}
+) => {
+  const page = filters.page ?? 1;
+  const limit = filters.limit ?? 12;
+  const sort = filters.sort ?? 'newest';
+
+  const conditions: Record<string, unknown>[] = [];
+
+  if (filters.pincode) {
+    conditions.push({ pincode: filters.pincode });
+  }
+
+  if (filters.search) {
+    const regex = new RegExp(escapeRegex(filters.search), 'i');
+    conditions.push({ $or: [{ name: regex }, { city: regex }, { cuisines: regex }] });
+  }
+
+  if (filters.cuisine) {
+    const cuisines = filters.cuisine
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+
+    if (cuisines.length > 0) {
+      conditions.push({
+        cuisines: {
+          $in: cuisines.map((value) => new RegExp(`^${escapeRegex(value)}$`, 'i')),
+        },
+      });
+    }
+  }
+
+  if (typeof filters.minRating === 'number') {
+    conditions.push({ rating: { $gte: filters.minRating } });
+  }
+
+  if (typeof filters.maxDeliveryFee === 'number') {
+    conditions.push({ deliveryFee: { $lte: filters.maxDeliveryFee } });
+  }
+
+  if (typeof filters.maxDeliveryTime === 'number') {
+    conditions.push({ estimatedDeliveryTime: { $lte: filters.maxDeliveryTime } });
+  }
+
+  const filterMatch =
+    conditions.length === 0
+      ? {}
+      : conditions.length === 1
+        ? conditions[0]
+        : { $and: conditions };
+
+  const sortOption: Record<string, 1 | -1> = { ...PUBLIC_RESTAURANT_SORT[sort], _id: 1 };
+
+  const [result] = await Restaurant.aggregate([
+    NORMALIZE_RESTAURANT_STAGE,
+    { $match: { isApproved: true, isActive: true } },
+    {
+      $facet: {
+        data: [
+          { $match: filterMatch },
+          { $sort: sortOption },
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          { $project: { ownerId: 0 } },
+        ],
+        total: [{ $match: filterMatch }, { $count: 'count' }],
+        cuisines: [
+          { $unwind: '$cuisines' },
+          { $match: { cuisines: { $nin: ['', null] } } },
+          {
+            $group: {
+              _id: { $toLower: '$cuisines' },
+              name: { $first: '$cuisines' },
+            },
+          },
+          { $sort: { name: 1 } },
+        ],
+      },
+    },
+  ]);
+
+  const total = result?.total?.[0]?.count ?? 0;
+
+  return {
+    restaurants: (result?.data ?? []).map(toPublicRestaurant),
+    total,
+    page,
+    limit,
+    totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    facets: {
+      cuisines: (result?.cuisines ?? []).map((entry: { name: string }) => entry.name),
+    },
+  };
+};
+
+/**
+ * Fetch a single publicly visible restaurant. Unapproved or inactive
+ * restaurants are indistinguishable from missing ones.
+ */
+export const getPublicRestaurantById = async (id: string) => {
+  const restaurant = await Restaurant.findOne({
+    _id: id,
+    isApproved: true,
+    isActive: true,
+  })
+    .select(PUBLIC_RESTAURANT_FIELDS)
+    .lean();
+
+  if (!restaurant) {
+    throw new AppError('Restaurant not found', 404);
+  }
+
+  return toPublicRestaurant(restaurant);
+};
+
+/**
+ * Escape the user query and search publicly visible restaurants and menu
+ * items. Menu items from non-public restaurants are never returned.
  */
 export const searchRestaurantsAndItems = async (q: string) => {
-  const regex = new RegExp(q, 'i');
+  const regex = new RegExp(escapeRegex(q), 'i');
 
   const restaurants = await Restaurant.find({
-    isActive: true,
     isApproved: true,
-    $or: [{ name: regex }, { description: regex }],
-  }).lean();
+    isActive: true,
+    $or: [{ name: regex }, { city: regex }, { cuisines: regex }],
+  })
+    .select(PUBLIC_RESTAURANT_FIELDS)
+    .lean();
 
-  const menuItems = await MenuItem.find({
-    isAvailable: true,
-    $or: [{ name: regex }, { description: regex }],
-  }).populate('restaurantId', 'name').lean();
+  const restaurantMap = new Map(
+    restaurants.map((restaurant) => [String(restaurant._id), restaurant])
+  );
 
-  return { restaurants, menuItems };
+  const menuItems =
+    restaurants.length === 0
+      ? []
+      : await MenuItem.find({
+          restaurantId: { $in: restaurants.map((restaurant) => restaurant._id) },
+          isAvailable: true,
+          isDeleted: { $ne: true },
+          $or: [{ name: regex }, { description: regex }],
+        })
+          .select('restaurantId name description price image category isVeg tags')
+          .lean();
+
+  return {
+    restaurants: restaurants.map(toPublicRestaurant),
+    menuItems: menuItems.map((item) => {
+      const restaurant = restaurantMap.get(String(item.restaurantId));
+      return toPublicMenuItem(item, {
+        restaurantName: restaurant?.name ?? '',
+        restaurantImageUrl: restaurant?.imageUrl ?? null,
+      });
+    }),
+  };
 };
 
 /**

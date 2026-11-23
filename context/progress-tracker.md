@@ -9,9 +9,24 @@ change.
 
 ## Current Goal
 
-- `26-admin-dashboard.md` is complete. Pick the next feature from `context/features/`.
+- `27-public-catalog.md` — complete. All public catalog surfaces (Home, All Restaurants, Menus and Restaurant Public) use real backend data. Next: `28-cart-checkout-payment.md`.
 
 ## Completed
+
+- `27-public-catalog.md` — Full implementation (backend + frontend):
+  - **Endpoint approvals:** The specification's proposed changes are approved for implementation as instructed: `GET /restaurants` filters/sort/pagination/facets + response envelope, `GET /restaurants/search`, public guards on `GET /restaurants/:id`, category filter on `GET /restaurants/:id/menu`, `GET /menus` catalog envelope, owner restaurant fields and menu editor fields.
+  - **Models:** `Restaurant` gained `cuisines`, `imageUrl`, `deliveryFee` (default `2.99`), `estimatedDeliveryTime` (default `30`); `MenuItem` gained `isVeg` (default `false`) and `tags` (default `[]`).
+  - **Validation:** Added owner create/update rules for the new fields, FormData-aware `isVeg` parsing (`"true"`/`"false"`) and tags parsing (JSON array string or repeated values, trimmed + deduplicated), plus strict public catalog query schemas.
+  - **Public API:** `GET /restaurants` now returns `{ restaurants, total, page, limit, totalPages, facets: { cuisines } }`; `GET /menus` returns `{ items, total, page, limit, totalPages, facets: { categories, priceRange } }`; public detail/menu return 404 for unapproved/inactive restaurants and 400 for malformed ids; responses never expose `ownerId`; all search input is regex-escaped; missing-field defaults are normalized for pre-existing documents.
+  - **Owner surfaces:** Restaurant Settings edits cuisines, cover URL, delivery fee and delivery time; the menu form edits the veg flag and tags and the editor renders Veg/tag badges.
+  - **Frontend data layer:** Added `utils/query-params.ts`, `utils/delivery-location.ts`, `utils/catalog.ts`, extended `api/restaurant.api.ts` and `api/menu.api.ts`, and added `useCatalogQuery`, `usePublicRestaurants`, `usePublicRestaurant`, `useMenuCatalog`, `useRestaurantSearch`, `useDebouncedValue` and `useDeliveryLocation`.
+  - **Shared catalog UI:** Added typed `RestaurantCard`, `DishCard`, `CatalogOrderCta`, skeleton/empty/error states, pagination, filter controls and local placeholder assets.
+  - **Public pages:** Home shows real approved restaurants with a location dialog; All Restaurants has URL-canonical filters, 350 ms debounced search, real cuisine facets, chips, reset and server pagination; Menus has real dishes with veg/category/price filters, real price bounds and server pagination; Restaurant Public renders real detail/menu, derived category tabs, local menu search, real address/delivery cards and a not-found state. All fake profiles, reviews, previous orders, maps and hardcoded arrays were removed.
+  - **Ordering handoff:** Guests get **Sign in to order** with a full return path; authenticated users get a disabled **Ordering is being upgraded** control. Catalog pages no longer write to the legacy `localStorage` cart. `utils/dishes.ts` remains only for the untouched cart/checkout pages (feature 28 removes it).
+  - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `backend-routes.md` and the feature 27 completion record.
+  - **Verification:** Backend `npx tsc --noEmit` clean; 57 API smoke assertions passed (filters, sorting, pagination, facets, escaping, visibility guards, malformed ids, menu filters, no `ownerId`). Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds.
+  - **Browser smoke test:** Headless Edge against temporarily seeded data verified Home visibility/location, All Restaurants filters/chips/pagination/empty state, Menus veg/category/price filters/pagination/empty state, Restaurant Public detail/menu/guest CTA/not-found (unapproved, malformed and missing ids), and delivery pincode persistence. Seed data was removed afterwards (database restored to 3 restaurants / 3 menu items).
+  - **Notes:** `GET /restaurants` and `GET /menus` changed from arrays to envelopes; no existing frontend consumer relied on the old shapes. Filters live in the URL and survive refresh/back-forward; `useCatalogQuery` retains previous facets while loading so controls do not flicker.
 
 - `01-user-endpoint.md` — Full implementation:
   - Auth: `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
@@ -240,12 +255,14 @@ change.
 
 ## Next Up
 
-- Select the next feature from `context/features/`.
+- `28-cart-checkout-payment.md` — replace the legacy `localStorage` cart with the
+  real cart/checkout/payment flow and remove `utils/dishes.ts`,
+  `utils/cart-storage.ts` and the transitional catalog CTA.
 - Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
 ## Open Questions
 
-- None. Endpoint scope approved; `POST /admin/restaurants` is explicitly out of scope.
+- None. Feature 27 endpoint scope is approved and implemented.
 
 ## Architecture Decisions
 
@@ -254,6 +271,13 @@ change.
 - **Zod Validation**: Standardized validation at the route level using a reusable `validate` middleware, ensuring all inputs are checked before reaching services.
 - **Address Ownership**: Implemented user-scoped logic in `address.service.ts` to ensure users can only manage their own addresses.
 - **Cloudinary Integration**: Used Cloudinary and Multer for uploading and managing menu item images.
+- **Public Catalog Envelopes**: `GET /restaurants` and `GET /menus` now return
+  paginated envelopes with facets instead of plain arrays. Public responses
+  select an explicit field allow-list, never expose `ownerId`, and normalize
+  missing legacy fields so older documents remain displayable.
+- **Catalog URL State**: Public catalog filters are stored in URL search params
+  and are the single source of truth. Search text updates the URL per keystroke
+  but only the API query is debounced (350 ms).
 
 - Refined `Categories` component in `frontend/src/components/categories.tsx` to strictly match `09-categories.md` requirements:
   - Updated category list (added Drinks, removed Sushi).

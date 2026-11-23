@@ -13,9 +13,10 @@ import {
   updateOrderStatus,
   getDiscoverRestaurants,
   searchRestaurantsAndItems,
+  getPublicRestaurantById,
   getEarningsSummary,
 } from '../services/restaurant.service.js';
-import { getAllMenuItems } from '../services/menu.service.js';
+import { getPublicRestaurantMenu } from '../services/menu.service.js';
 import { AppError } from '../utils/AppError.js';
 
 // ─── General Restaurant CRUD ────────────────────────────────
@@ -177,15 +178,15 @@ export const updateRestaurantOrderStatus = async (req: Request, res: Response, n
 
 // ─── Customer Endpoints ─────────────────────────────────────
 
+/**
+ * Public restaurant directory. Query params are validated by
+ * `publicRestaurantQuerySchema` and forwarded to the catalog service.
+ */
 export const fetchCustomerRestaurants = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { pincode, minRating, sort } = req.query;
-    const restaurants = await getDiscoverRestaurants({
-      pincode: pincode as string,
-      minRating: minRating ? Number(minRating) : undefined,
-      sort: sort as string,
-    });
-    res.status(200).json({ success: true, data: restaurants });
+    const query = (req as any).validatedQuery;
+    const data = await getDiscoverRestaurants(query);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
@@ -193,25 +194,39 @@ export const fetchCustomerRestaurants = async (req: Request, res: Response, next
 
 export const searchRestaurantAndFoodItems = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { q } = req.query;
-    if (!q) {
-      throw new AppError('Search query is required', 400);
-    }
-
-    const results = await searchRestaurantsAndItems(q as string);
+    const { q } = (req as any).validatedQuery as { q: string };
+    const results = await searchRestaurantsAndItems(q);
     res.status(200).json({ success: true, data: results });
   } catch (error) {
     next(error);
   }
 };
 
+/**
+ * Public restaurant detail. Missing, unapproved and inactive restaurants all
+ * return 404 so their existence is never leaked.
+ */
+export const fetchPublicRestaurant = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const restaurant = await getPublicRestaurantById(req.params.id as string);
+    res.status(200).json({ success: true, data: restaurant });
+  } catch (error: any) {
+    if (error.name === 'CastError') {
+      return next(new AppError('Invalid Restaurant ID format', 400));
+    }
+    next(error);
+  }
+};
+
 export const fetchRestaurantMenu = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // verify restaurant exists
-    await getRestaurantById(req.params.id as string);
-    const menuItems = await getAllMenuItems(req.params.id as string);
+    const { category } = (req as any).validatedQuery as { category?: string };
+    const menuItems = await getPublicRestaurantMenu(req.params.id as string, category);
     res.status(200).json({ success: true, data: menuItems });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.name === 'CastError') {
+      return next(new AppError('Invalid Restaurant ID format', 400));
+    }
     next(error);
   }
 };

@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { buildQueryString } from '@/utils/query-params';
 
 export interface MenuItem {
   _id: string;
@@ -8,14 +9,71 @@ export interface MenuItem {
   price: number;
   image?: string;
   category: string;
+  isVeg?: boolean;
+  tags?: string[];
   isAvailable: boolean;
   isDeleted?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export const getRestaurantMenu = async (restaurantId: string): Promise<MenuItem[]> => {
-  return apiClient<MenuItem[]>(`/restaurants/${restaurantId}/menu`);
+export interface PublicMenuItem {
+  _id: string;
+  restaurantId: string;
+  restaurantName?: string;
+  restaurantImageUrl?: string | null;
+  name: string;
+  description: string;
+  price: number;
+  image: string | null;
+  category: string;
+  isVeg: boolean;
+  tags: string[];
+  isAvailable?: boolean;
+}
+
+export type PublicMenuSort = 'price_asc' | 'price_desc' | 'name' | 'newest';
+
+export interface PublicMenuFilters {
+  search?: string;
+  category?: string;
+  restaurantId?: string;
+  isVeg?: boolean;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: PublicMenuSort;
+  page?: number;
+  limit?: number;
+}
+
+export interface PublicMenuResponse {
+  items: PublicMenuItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  facets: {
+    categories: string[];
+    priceRange: {
+      min: number;
+      max: number;
+    };
+  };
+}
+
+export const getRestaurantMenu = async (
+  restaurantId: string,
+  params: { category?: string } = {}
+): Promise<PublicMenuItem[]> => {
+  return apiClient<PublicMenuItem[]>(
+    `/restaurants/${restaurantId}/menu${buildQueryString(params)}`
+  );
+};
+
+export const getPublicMenuCatalog = async (
+  params: PublicMenuFilters = {}
+): Promise<PublicMenuResponse> => {
+  return apiClient<PublicMenuResponse>(`/menus${buildQueryString(params)}`);
 };
 
 /**

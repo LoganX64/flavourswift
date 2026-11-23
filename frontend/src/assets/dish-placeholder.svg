@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Dish image placeholder">
+  <rect width="800" height="600" fill="#f7f3ee" />
+  <circle cx="400" cy="275" r="142" fill="#ece3d8" />
+  <circle cx="400" cy="275" r="96" fill="#faf7f2" stroke="#d8c8b6" stroke-width="8" />
+  <path d="M362 350c0-34 18-52 38-68 20 16 38 34 38 68a38 38 0 0 1-76 0z" fill="#c99a6b" />
+  <path d="M393 306l7-26 7 26z" fill="#9b8675" />
+  <text x="400" y="472" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="#9b8675">Dish</text>
+</svg>

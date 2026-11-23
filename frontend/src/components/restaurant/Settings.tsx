@@ -40,6 +40,10 @@ interface ProfileFormState {
   userPhone: string;
   restaurantName: string;
   restaurantDescription: string;
+  cuisines: string;
+  imageUrl: string;
+  deliveryFee: string;
+  estimatedDeliveryTime: string;
   addressLine: string;
   city: string;
   state: string;
@@ -62,6 +66,10 @@ const emptyProfileForm: ProfileFormState = {
   userPhone: '',
   restaurantName: '',
   restaurantDescription: '',
+  cuisines: '',
+  imageUrl: '',
+  deliveryFee: '2.99',
+  estimatedDeliveryTime: '30',
   addressLine: '',
   city: '',
   state: '',
@@ -78,6 +86,29 @@ const PHONE_PATTERN = /^\+?[0-9]{10,15}$/;
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 const PASSWORD_PATTERN =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/;
+
+function parseCuisines(value: string): string[] {
+  const seen = new Set<string>();
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => {
+      if (!entry) return false;
+      const key = entry.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -120,6 +151,12 @@ export function Settings() {
         userPhone: currentUser.phone || '',
         restaurantName: currentRestaurant?.name || '',
         restaurantDescription: currentRestaurant?.description || '',
+        cuisines: (currentRestaurant?.cuisines ?? []).join(', '),
+        imageUrl: currentRestaurant?.imageUrl || '',
+        deliveryFee: String(currentRestaurant?.deliveryFee ?? 2.99),
+        estimatedDeliveryTime: String(
+          currentRestaurant?.estimatedDeliveryTime ?? 30
+        ),
         addressLine:
           existingAddress?.addressLine || currentRestaurant?.addressLine || '',
         city: existingAddress?.city || currentRestaurant?.city || '',
@@ -173,6 +210,39 @@ export function Settings() {
       errors.restaurantName = 'Restaurant name is required.';
     }
 
+    if (restaurant) {
+      const cuisines = parseCuisines(formData.cuisines);
+      if (cuisines.length > 10) {
+        errors.cuisines = 'Add at most 10 cuisines.';
+      } else if (cuisines.some((cuisine) => cuisine.length > 40)) {
+        errors.cuisines = 'Each cuisine must be 40 characters or fewer.';
+      }
+
+      if (formData.imageUrl.trim() && !isValidHttpUrl(formData.imageUrl.trim())) {
+        errors.imageUrl = 'Enter a valid http(s) image URL.';
+      }
+
+      const deliveryFee = Number(formData.deliveryFee);
+      if (
+        formData.deliveryFee.trim() === '' ||
+        !Number.isFinite(deliveryFee) ||
+        deliveryFee < 0
+      ) {
+        errors.deliveryFee = 'Delivery fee must be 0 or more.';
+      }
+
+      const deliveryTime = Number(formData.estimatedDeliveryTime);
+      if (
+        formData.estimatedDeliveryTime.trim() === '' ||
+        !Number.isInteger(deliveryTime) ||
+        deliveryTime < 1 ||
+        deliveryTime > 240
+      ) {
+        errors.estimatedDeliveryTime =
+          'Delivery time must be a whole number between 1 and 240 minutes.';
+      }
+    }
+
     if (addressRequired) {
       if (!formData.addressLine.trim()) {
         errors.addressLine = 'Street address is required.';
@@ -224,6 +294,10 @@ export function Settings() {
         await updateRestaurantMe({
           name: formData.restaurantName.trim(),
           description: formData.restaurantDescription.trim(),
+          cuisines: parseCuisines(formData.cuisines),
+          imageUrl: formData.imageUrl.trim() || undefined,
+          deliveryFee: Number(formData.deliveryFee),
+          estimatedDeliveryTime: Number(formData.estimatedDeliveryTime),
           addressLine: formData.addressLine.trim(),
           city: formData.city.trim(),
           state: formData.state.trim(),
@@ -416,6 +490,72 @@ export function Settings() {
                   placeholder="Tell customers about your restaurant"
                   className="min-h-[90px] resize-none bg-muted/30"
                 />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="cuisines">Cuisines</Label>
+                <Input
+                  id="cuisines"
+                  value={formData.cuisines}
+                  onChange={handleInputChange}
+                  aria-invalid={Boolean(profileErrors.cuisines)}
+                  placeholder="Pizza, Italian, Fast Food"
+                  className="h-11 bg-muted/30"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Separate cuisines with commas. Maximum 10.
+                </p>
+                <FieldError message={profileErrors.cuisines} />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="imageUrl">Cover Image URL</Label>
+                <Input
+                  id="imageUrl"
+                  value={formData.imageUrl}
+                  onChange={handleInputChange}
+                  aria-invalid={Boolean(profileErrors.imageUrl)}
+                  placeholder="https://res.cloudinary.com/..."
+                  className="h-11 bg-muted/30"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Paste an HTTPS image URL. Leave empty to use the placeholder.
+                </p>
+                <FieldError message={profileErrors.imageUrl} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="deliveryFee">Delivery Fee ($)</Label>
+                  <Input
+                    id="deliveryFee"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={formData.deliveryFee}
+                    onChange={handleInputChange}
+                    aria-invalid={Boolean(profileErrors.deliveryFee)}
+                    className="h-11 bg-muted/30"
+                  />
+                  <FieldError message={profileErrors.deliveryFee} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="estimatedDeliveryTime">
+                    Delivery Time (min)
+                  </Label>
+                  <Input
+                    id="estimatedDeliveryTime"
+                    type="number"
+                    min="1"
+                    max="240"
+                    step="1"
+                    value={formData.estimatedDeliveryTime}
+                    onChange={handleInputChange}
+                    aria-invalid={Boolean(profileErrors.estimatedDeliveryTime)}
+                    className="h-11 bg-muted/30"
+                  />
+                  <FieldError message={profileErrors.estimatedDeliveryTime} />
+                </div>
               </div>
             </div>
 

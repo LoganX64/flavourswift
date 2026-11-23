@@ -1,4 +1,6 @@
 import { apiClient } from './apiClient';
+import type { PublicMenuItem } from './menu.api';
+import { buildQueryString } from '@/utils/query-params';
 
 export interface RestaurantOwner {
   id: string;
@@ -19,6 +21,8 @@ export interface Restaurant {
   pincode: string;
   cuisines: string[];
   imageUrl?: string;
+  deliveryFee: number;
+  estimatedDeliveryTime: number;
   rating: number;
   totalRatings: number;
   isApproved: boolean;
@@ -122,3 +126,76 @@ export const updateOrderStatus = async (
     body: JSON.stringify({ status })
   });
 };
+
+// ─── Public Catalog ──────────────────────────────────────────
+
+export type PublicRestaurantSort = 'rating' | 'name' | 'delivery_time' | 'newest';
+
+export interface PublicRestaurant {
+  _id: string;
+  name: string;
+  description: string;
+  cuisines: string[];
+  imageUrl: string | null;
+  addressLine: string;
+  city: string;
+  state: string;
+  pincode: string;
+  rating: number;
+  deliveryFee: number;
+  estimatedDeliveryTime: number;
+  isApproved: boolean;
+  isActive: boolean;
+  createdAt?: string;
+}
+
+export interface PublicRestaurantFilters {
+  pincode?: string;
+  search?: string;
+  cuisine?: string[];
+  minRating?: number;
+  maxDeliveryFee?: number;
+  maxDeliveryTime?: number;
+  sort?: PublicRestaurantSort;
+  page?: number;
+  limit?: number;
+}
+
+export interface PublicRestaurantsResponse {
+  restaurants: PublicRestaurant[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  facets: {
+    cuisines: string[];
+  };
+}
+
+export interface CatalogSearchResponse {
+  restaurants: PublicRestaurant[];
+  menuItems: PublicMenuItem[];
+}
+
+export const getPublicRestaurants = async (
+  params: PublicRestaurantFilters = {}
+): Promise<PublicRestaurantsResponse> => {
+  return apiClient<PublicRestaurantsResponse>(
+    `/restaurants${buildQueryString(params)}`
+  );
+};
+
+export const getPublicRestaurant = async (
+  id: string
+): Promise<PublicRestaurant> => {
+  return apiClient<PublicRestaurant>(`/restaurants/${id}`);
+};
+
+export const searchCatalog = async (
+  q: string
+): Promise<CatalogSearchResponse> => {
+  return apiClient<CatalogSearchResponse>(
+    `/restaurants/search${buildQueryString({ q })}`
+  );
+};
+

@@ -75,6 +75,10 @@ This document defines the backend architecture of the multi-restaurant food orde
 - city
 - state
 - pincode
+- cuisines `string[]`
+- imageUrl (optional cover image URL)
+- deliveryFee (default `2.99`)
+- estimatedDeliveryTime (default `30` minutes)
 - isApproved
 - isActive
 - rating
@@ -103,6 +107,8 @@ This document defines the backend architecture of the multi-restaurant food orde
 - price
 - image
 - category
+- isVeg (default `false`)
+- tags `string[]` (default `[]`)
 - isAvailable
 - isDeleted
 - createdAt
@@ -219,12 +225,41 @@ historical order references intact.
 
 ---
 
-## Restaurants (Customer)
+## Restaurants (Customer / Public Catalog)
 
-- GET `/restaurants?pincode=`
-- GET `/restaurants/search?q=`
-- GET `/restaurants/:id`
-- GET `/restaurants/:id/menu`
+- GET `/restaurants` — `pincode`, `search`, `cuisine` (repeatable),
+  `minRating`, `maxDeliveryFee`, `maxDeliveryTime`, `sort`
+  (`rating` | `delivery_time` | `name` | `newest`), `page`, `limit`
+- GET `/restaurants/search?q=` — searches public restaurants and their menu
+  items; returns `{ restaurants, menuItems }`
+- GET `/restaurants/:id` — public detail (`400` malformed ObjectId, `404`
+  missing/unapproved/inactive)
+- GET `/restaurants/:id/menu` — public menu with optional `?category=`
+
+Public rules:
+
+- Only `isApproved: true` and `isActive: true` restaurants are visible.
+- Menu responses only include `isAvailable: true` and `isDeleted: false` items.
+- `ownerId` is never selected or returned.
+- List responses use envelopes:
+  - `GET /restaurants` → `{ restaurants, total, page, limit, totalPages, facets: { cuisines } }`
+  - `GET /menus` → `{ items, total, page, limit, totalPages, facets: { categories, priceRange } }`
+- All query params are validated with strict Zod schemas; search text is
+  regex-escaped before building a `RegExp`.
+- Missing fields on pre-existing documents are normalized (`deliveryFee 2.99`,
+  `estimatedDeliveryTime 30`, `isVeg false`, `tags []`).
+
+---
+
+## Menus (Public Catalog)
+
+- GET `/menus` — `search`, `category`, `isVeg`, `minPrice`, `maxPrice`,
+  `restaurantId`, `sort` (`newest` | `price_asc` | `price_desc` | `name`),
+  `page`, `limit`
+- GET `/menus/:id`
+
+The owner-scoped `GET /menus/me` remains unchanged and includes sold-out items.
+The public catalog never includes items from non-public restaurants.
 
 ---
 

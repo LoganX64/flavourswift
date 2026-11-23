@@ -440,12 +440,31 @@ export function MenuEditor() {
                     </div>
                   </div>
 
-                  <Badge
-                    variant="secondary"
-                    className="w-fit text-[10px] font-bold uppercase tracking-wider"
-                  >
-                    {item.category}
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant="secondary"
+                      className="w-fit text-[10px] font-bold uppercase tracking-wider"
+                    >
+                      {item.category}
+                    </Badge>
+                    {item.isVeg && (
+                      <Badge
+                        variant="outline"
+                        className="w-fit border-primary/40 text-[10px] font-bold uppercase tracking-wider text-primary"
+                      >
+                        Veg
+                      </Badge>
+                    )}
+                    {(item.tags ?? []).map((tag) => (
+                      <Badge
+                        key={tag}
+                        variant="secondary"
+                        className="w-fit text-[10px] font-semibold"
+                      >
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-4 border-t bg-muted/20 p-4 sm:w-[132px] sm:flex-col sm:justify-center sm:border-l sm:border-t-0">

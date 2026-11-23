@@ -108,6 +108,40 @@ export const categoryUpdateSchema = z.object({
 
 // ─── Restaurant Schemas ──────────────────────────────────────
 
+const cuisineListSchema = z
+  .array(z.string().trim().min(1, 'Cuisine cannot be empty').max(40, 'Cuisine is too long'))
+  .max(10, 'A maximum of 10 cuisines is allowed')
+  .transform((values) => {
+    const seen = new Set<string>();
+    return values.filter((value) => {
+      const key = value.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  });
+
+const optionalHttpUrlSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z
+    .string()
+    .trim()
+    .url('Invalid image URL')
+    .refine((value) => /^https?:\/\//i.test(value), 'Image URL must start with http:// or https://')
+    .optional()
+);
+
+const deliveryFeeSchema = z.coerce
+  .number()
+  .min(0, 'Delivery fee cannot be negative')
+  .transform((value) => Math.round(value * 100) / 100);
+
+const deliveryTimeSchema = z.coerce
+  .number()
+  .int('Delivery time must be a whole number of minutes')
+  .min(1, 'Delivery time must be at least 1 minute')
+  .max(240, 'Delivery time cannot exceed 240 minutes');
+
 export const restaurantCreateSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1, 'Restaurant name is required'),
@@ -116,6 +150,10 @@ export const restaurantCreateSchema = z.object({
     city: z.string().trim().min(1, 'City is required'),
     state: z.string().trim().min(1, 'State is required'),
     pincode: z.string().trim().min(1, 'Pincode is required'),
+    cuisines: cuisineListSchema.default([]),
+    imageUrl: optionalHttpUrlSchema,
+    deliveryFee: deliveryFeeSchema.default(2.99),
+    estimatedDeliveryTime: deliveryTimeSchema.default(30),
     isActive: z.boolean().default(true),
   }),
 });
@@ -128,6 +166,10 @@ export const restaurantUpdateSchema = z.object({
     city: z.string().trim().min(1, 'City cannot be empty').optional(),
     state: z.string().trim().min(1, 'State cannot be empty').optional(),
     pincode: z.string().trim().min(1, 'Pincode cannot be empty').optional(),
+    cuisines: cuisineListSchema.optional(),
+    imageUrl: optionalHttpUrlSchema,
+    deliveryFee: deliveryFeeSchema.optional(),
+    estimatedDeliveryTime: deliveryTimeSchema.optional(),
     isActive: z.boolean().optional(),
   }),
 });
@@ -159,6 +201,44 @@ const formDataBoolean = z.union([
   z.enum(['true', 'false']).transform((value) => value === 'true'),
 ]);
 
+/**
+ * Tags arrive as a JSON array string (menu editor) or as repeated form
+ * fields. Both forms are normalised to a trimmed, deduplicated array.
+ */
+const formDataTags = z.preprocess(
+  (value) => {
+    if (value === undefined || value === null) return [];
+    if (Array.isArray(value)) return value;
+    if (typeof value !== 'string') return value;
+
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed : [trimmed];
+      } catch {
+        return [trimmed];
+      }
+    }
+
+    return [trimmed];
+  },
+  z
+    .array(z.string().trim().min(1, 'Tag cannot be empty').max(24, 'Tag is too long'))
+    .max(5, 'A maximum of 5 tags is allowed')
+    .transform((values) => {
+      const seen = new Set<string>();
+      return values.filter((value) => {
+        const key = value.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    })
+);
+
 export const menuCreateSchema = z.object({
   body: z.object({
     restaurantId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid restaurant ID').optional(),
@@ -166,6 +246,8 @@ export const menuCreateSchema = z.object({
     description: z.string().trim().optional(),
     price: z.coerce.number().min(0, 'Price must be a positive number'),
     category: z.string().trim().min(1, 'Category is required'),
+    isVeg: formDataBoolean.default(false),
+    tags: formDataTags,
     isAvailable: formDataBoolean.default(true),
   }),
 });
@@ -176,6 +258,8 @@ export const menuUpdateSchema = z.object({
     description: z.string().trim().optional(),
     price: z.coerce.number().min(0, 'Price must be a positive number').optional(),
     category: z.string().trim().min(1, 'Category cannot be empty').optional(),
+    isVeg: formDataBoolean.optional(),
+    tags: formDataTags.optional(),
     isAvailable: formDataBoolean.optional(),
   }),
 });
@@ -373,4 +457,81 @@ export const notificationCreateSchema = z.object({
     message: z.string().trim().min(1, 'Message is required'),
     type: z.enum(['success', 'info', 'warning', 'promotion']).default('info'),
   }),
+});
+
+// ─── Public Catalog Schemas ───────────────────────────────────
+
+const catalogPageSchema = z.coerce.number().int().min(1, 'Page must be at least 1').default(1);
+const catalogLimitSchema = z.coerce
+  .number()
+  .int()
+  .min(1, 'Limit must be at least 1')
+  .max(50, 'Limit cannot exceed 50')
+  .default(12);
+
+const optionalCatalogSearchSchema = z
+  .string()
+  .trim()
+  .max(100, 'Search cannot exceed 100 characters')
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+const optionalCatalogStringSchema = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+export const publicRestaurantQuerySchema = z.object({
+  query: z
+    .object({
+      pincode: optionalCatalogStringSchema(20),
+      search: optionalCatalogSearchSchema,
+      cuisine: optionalCatalogStringSchema(500),
+      minRating: z.coerce.number().min(0, 'minRating cannot be negative').max(5, 'minRating cannot exceed 5').optional(),
+      maxDeliveryFee: z.coerce.number().min(0, 'maxDeliveryFee cannot be negative').optional(),
+      maxDeliveryTime: z.coerce.number().int().min(1, 'maxDeliveryTime must be at least 1').optional(),
+      sort: z.enum(['rating', 'name', 'delivery_time', 'newest']).default('newest'),
+      page: catalogPageSchema,
+      limit: catalogLimitSchema,
+    })
+    .strict(),
+});
+
+export const publicRestaurantSearchQuerySchema = z.object({
+  query: z
+    .object({
+      q: z.string().trim().min(1, 'Search query is required').max(100, 'Search cannot exceed 100 characters'),
+    })
+    .strict(),
+});
+
+export const publicRestaurantMenuQuerySchema = z.object({
+  query: z
+    .object({
+      category: optionalCatalogStringSchema(40),
+    })
+    .strict(),
+});
+
+export const publicMenuQuerySchema = z.object({
+  query: z
+    .object({
+      search: optionalCatalogSearchSchema,
+      category: optionalCatalogStringSchema(40),
+      restaurantId: objectIdSchema.optional(),
+      isVeg: queryBooleanSchema.optional(),
+      minPrice: z.coerce.number().min(0, 'minPrice cannot be negative').optional(),
+      maxPrice: z.coerce.number().min(0, 'maxPrice cannot be negative').optional(),
+      sort: z.enum(['price_asc', 'price_desc', 'name', 'newest']).default('newest'),
+      page: catalogPageSchema,
+      limit: catalogLimitSchema,
+    })
+    .strict()
+    .refine((data) => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice, {
+      message: 'minPrice must be less than or equal to maxPrice',
+      path: ['minPrice'],
+    }),
 });

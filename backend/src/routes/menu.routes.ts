@@ -9,7 +9,7 @@ import {
 } from '../controllers/menu.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
-import { menuCreateSchema, menuUpdateSchema } from '../utils/validation.js';
+import { menuCreateSchema, menuUpdateSchema, publicMenuQuerySchema } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 
 const router = Router();
@@ -19,7 +19,7 @@ const router = Router();
 router.get('/me', authenticate, authorize('restaurantOwner'), fetchMyMenuItems);
 
 // public routes
-router.get('/', fetchAllMenuItems);
+router.get('/', validate(publicMenuQuerySchema), fetchAllMenuItems);
 router.get('/:id', fetchMenuItemById);
 
 // protected routes

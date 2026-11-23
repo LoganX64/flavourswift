@@ -6,6 +6,7 @@ import pizzaImg from "@/assets/pizza.png";
 import burgerImg from "@/assets/burger.png";
 import pastaImg from "@/assets/pasta.png";
 import dessertImg from "@/assets/dessert.png";
+import drinksImg from "@/assets/drinks.png";
 import healthyImg from "@/assets/healthy.png";
 
 const CATEGORIES = [
@@ -13,7 +14,7 @@ const CATEGORIES = [
   { id: "burgers", name: "Burgers", image: burgerImg },
   { id: "pasta", name: "Pasta", image: pastaImg },
   { id: "desserts", name: "Desserts", image: dessertImg },
-  { id: "drinks", name: "Drinks", image: "https://images.unsplash.com/photo-1544145945-f904253d0c7b?q=80&w=800&auto=format&fit=crop" },
+  { id: "drinks", name: "Drinks", image: drinksImg },
   { id: "healthy", name: "Healthy", image: healthyImg },
 ];
 
@@ -66,9 +67,14 @@ export const Categories = () => {
   return (
     <section id="categories" className="container mx-auto px-4 pt-6 pb-0 md:pt-6 md:pb-0 relative group">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
-          Quick Categories
-        </h2>
+        <div>
+          <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
+            Quick Categories
+          </h2>
+          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+            Category shortcuts
+          </p>
+        </div>
         <Button
           onClick={() => navigate("/menus")}
           variant="ghost"
@@ -121,9 +127,6 @@ export const Categories = () => {
                   src={category.image}
                   alt={category.name}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover/item:scale-105"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = `https://placehold.co/400x300/orange/white?text=${category.name}`;
-                  }}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
                 <span className="absolute bottom-4 left-4 text-white font-bold text-lg">
@@ -138,9 +141,6 @@ export const Categories = () => {
                     src={category.image}
                     alt={category.name}
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://placehold.co/100x100/orange/white?text=${category.name}`;
-                    }}
                   />
                 </div>
                 <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide text-center">
