@@ -118,6 +118,10 @@ This document defines the backend architecture of the multi-restaurant food orde
 in `/menus/me`. `isDeleted: true` hides the item from all listings while keeping
 historical order references intact.
 
+`image` is an optional absolute `http://` or `https://` URL. Menu images are
+URL-only: there is no multipart menu upload and no Cloudinary call for menu
+images. Cloudinary remains in use only for profile-image uploads.
+
 ---
 
 ## carts
@@ -291,6 +295,11 @@ The public catalog never includes items from non-public restaurants.
 - PUT    `/menus/:id`
 - DELETE `/menus/:id`
 
+`POST /menus` and `PUT /menus/:id` accept JSON bodies. `image` is optional and
+must start with `http://` or `https://`; an empty value means "keep the current
+image" on update. Non-http(s) URLs are rejected with `400`. Menu updates are
+never capped.
+
 ---
 
 ## Categories
@@ -301,6 +310,56 @@ The public catalog never includes items from non-public restaurants.
 - GET    `/categories/restaurant/:restaurantId`
 - PUT    `/categories/:id`
 - DELETE `/categories/:id`
+
+---
+
+## Demo Limits
+
+`backend/src/utils/demo-limits.ts` is the single source of truth. The demo caps
+keep a shared installation from growing without bound:
+
+| Scope | Cap | Environment override |
+| :--- | :--- | :--- |
+| Restaurants (all documents) | 10 | `DEMO_MAX_RESTAURANTS` |
+| Active categories per restaurant | 10 | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
+| Non-deleted menu items per restaurant | 10 | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
+
+- Caps are enforced in `restaurant.service.ts`, `category.service.ts` and
+  `menu.service.ts`, never only in the UI.
+- Only creates are capped. Updates, deletes and soft deletes are not.
+- Categories count when `isActive: true`; creating or reactivating beyond the
+  cap returns `409`.
+- Menu items count when `isDeleted !== true`.
+- Cap failures return `409` with the documented message, e.g.
+  `Demo limit reached: at most 10 menu items per restaurant.`
+- Invalid or non-positive environment values fall back to `10`.
+
+---
+
+## Demo Seed
+
+`backend/src/scripts/seed-demo.ts`, run from `backend/` with
+`npm run seed:demo`:
+
+- Idempotent: the default run only upserts demo records by natural keys (user
+  `email`, restaurant `ownerId`, category/menu `{ restaurantId, name }`,
+  address `{ userId, label }`, payment method `{ userId, token }`, fixed
+  ObjectIds for orders/payments/notifications) and empties the demo cart
+  without deleting it.
+- `--reset` deletes only demo-scoped records (the demo user emails, restaurants
+  owned by demo owners, their categories/menu items, and demo user-scoped
+  orders, payments, notifications, cart, addresses and payment methods) before
+  reinserting. Non-demo records are never deleted.
+- Passwords use `bcrypt.hash(password, 10)` and are reset to the documented
+  values on every run.
+- Seeds 3 approved restaurants in pincode `110001`, 4 categories and 8 menu
+  items each, orders/payments covering every status, customer notifications
+  covering all 4 types, two addresses and two payment methods. One `PENDING`
+  payment intentionally keeps the demo cart locked.
+- Demo images are external Pexels URLs. The seed validates nothing at runtime;
+  URLs are curated links checked to return HTTP 200 with an image content type.
+- The seed is the only writer of demo data. No endpoint creates or deletes demo
+  records, and there is no schema flag marking them.
 
 ---
 

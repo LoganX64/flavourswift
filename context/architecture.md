@@ -104,13 +104,37 @@ Stores all core application data:
 
 Used for:
 
-- user profile images
-- restaurant images
-- menu images (optional)
+- user profile images (Cloudinary + Multer)
+
+Restaurant cover images and menu item images are **URL strings only**: the
+owner pastes an absolute `http://` or `https://` URL and the backend stores it
+as-is. There is no menu-image upload path.
 
 ### Storage Provider:
 
-- Cloudinary (or equivalent)
+- Cloudinary (profile images only)
+
+---
+
+## Demo Data (Seed-Managed)
+
+Demo content is created only by `backend/src/scripts/seed-demo.ts` through
+`npm run seed:demo`. It is idempotent (upsert by natural keys) and
+`npm run seed:demo -- --reset` deletes only demo-scoped records. Non-demo data
+is never deleted.
+
+- Three approved restaurants in pincode `110001`, with 4 categories and 8 menu
+  items each.
+- Demo accounts for customer, owner, admin plus two seed-only owners. Passwords
+  are bcrypt-hashed (cost 10) and documented in `README.md`.
+- Orders, payments and notifications cover every status/type.
+- Caps keep the dataset bounded: 10 restaurants, 10 active categories per
+  restaurant, 10 non-deleted menu items per restaurant. Caps are enforced in
+  backend services and return `409`.
+- No schema field marks demo records; identity is natural keys plus fixed ids.
+
+Demo credentials shown on the login pages are for evaluation only. Remove the
+card and rotate/delete the demo accounts before a real production launch.
 
 ---
 
@@ -285,5 +309,14 @@ Once an order is created:
 
 - Order status must follow defined lifecycle only
 - Example: `DELIVERED → CANCELLED` is invalid
+
+---
+
+## 11. Demo data is seed-managed and bounded
+
+- Only `backend/src/scripts/seed-demo.ts` writes demo records
+- Caps are enforced in backend services and fail with `409`
+- `--reset` deletes demo-scoped records only; non-demo data is never deleted
+- Menu images are `http(s)` URLs; profile images remain Cloudinary uploads
 
 ---

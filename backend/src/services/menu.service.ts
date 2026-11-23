@@ -1,13 +1,17 @@
 import { MenuItem, IMenuItem } from '../models/MenuItem.js';
 import { Restaurant } from '../models/Restaurant.js';
 import { AppError } from '../utils/AppError.js';
-import { uploadImage, deleteImage } from '../utils/cloudinary.js';
+import { deleteImage } from '../utils/cloudinary.js';
 import { escapeRegex, roundCurrency, toPublicMenuItem } from '../utils/catalog.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  menuItemLimitMessage,
+} from '../utils/demo-limits.js';
 
 export const createMenuItem = async (
   ownerId: string,
-  data: Partial<IMenuItem>,
-  file?: Express.Multer.File
+  data: Partial<IMenuItem>
 ) => {
   // Find the restaurant belonging to the user creating the menu item
   const restaurant = await Restaurant.findOne({ ownerId }).lean();
@@ -15,15 +19,19 @@ export const createMenuItem = async (
     throw new AppError('Restaurant not found or unauthorized', 403);
   }
 
-  let imageUrl: string | undefined = undefined;
-  if (file) {
-    imageUrl = await uploadImage(file.buffer, 'menu_items');
-  }
+  const itemCount = await MenuItem.countDocuments({
+    restaurantId: restaurant._id,
+    isDeleted: { $ne: true },
+  });
+  assertWithinDemoLimit(
+    itemCount,
+    DEMO_LIMITS.menuItemsPerRestaurant,
+    menuItemLimitMessage()
+  );
 
   const menuItem = new MenuItem({
     ...data,
     restaurantId: restaurant._id,
-    image: imageUrl
   });
   await menuItem.save();
   return menuItem.toObject();
@@ -285,8 +293,7 @@ export const getMenuItemById = async (id: string) => {
 export const updateMenuItem = async (
   ownerId: string,
   id: string,
-  updates: Partial<IMenuItem>,
-  file?: Express.Multer.File
+  updates: Partial<IMenuItem>
 ) => {
   const menuItem = await MenuItem.findById(id);
   if (!menuItem) {
@@ -299,13 +306,12 @@ export const updateMenuItem = async (
     throw new AppError('Unauthorized', 403);
   }
 
-  if (file) {
-    // Delete old image if it exists
+  // A new URL replaces the current image. The helper only acts on Cloudinary
+  // URLs, so external (e.g. Pexels) images are safe no-ops.
+  if (updates.image && updates.image !== menuItem.image) {
     if (menuItem.image) {
       await deleteImage(menuItem.image);
     }
-    const newImageUrl = await uploadImage(file.buffer, 'menu_items');
-    updates.image = newImageUrl;
   }
 
   const updatedMenuItem = await MenuItem.findByIdAndUpdate(id, updates, { returnDocument: 'after', runValidators: true }).lean();

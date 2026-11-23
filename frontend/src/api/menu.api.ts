@@ -61,6 +61,17 @@ export interface PublicMenuResponse {
   };
 }
 
+export interface MenuItemPayload {
+  name?: string;
+  price?: number;
+  description?: string;
+  category?: string;
+  isVeg?: boolean;
+  tags?: string[];
+  image?: string;
+  isAvailable?: boolean;
+}
+
 export const getRestaurantMenu = async (
   restaurantId: string,
   params: { category?: string } = {}
@@ -84,17 +95,22 @@ export const getMyMenu = async (): Promise<MenuItem[]> => {
   return apiClient<MenuItem[]>('/menus/me');
 };
 
-export const createMenuItem = async (formData: FormData): Promise<MenuItem> => {
+export const createMenuItem = async (
+  payload: MenuItemPayload
+): Promise<MenuItem> => {
   return apiClient<MenuItem>('/menus', {
     method: 'POST',
-    body: formData
+    body: JSON.stringify(payload)
   });
 };
 
-export const updateMenuItem = async (id: string, formData: FormData): Promise<MenuItem> => {
+export const updateMenuItem = async (
+  id: string,
+  payload: MenuItemPayload
+): Promise<MenuItem> => {
   return apiClient<MenuItem>(`/menus/${id}`, {
     method: 'PUT',
-    body: formData
+    body: JSON.stringify(payload)
   });
 };
 

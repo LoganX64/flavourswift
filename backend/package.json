@@ -3,7 +3,8 @@
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
 		"build": "tsc",
-		"start": "node dist/server.js"
+		"start": "node dist/server.js",
+		"seed:demo": "tsx src/scripts/seed-demo.ts"
 	},
 	"dependencies": {
 		"@types/morgan": "^1.9.10",

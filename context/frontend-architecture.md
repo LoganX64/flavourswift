@@ -62,6 +62,12 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 - `/admin/login`
 - Static/Info Pages: `/about`, `/careers`, `/contact`, `/blog`, `/support`, `/safety`, `/faq`, `/privacy`, `/terms`, `/cookies`, `/accessibility`
 
+The three login pages render `DemoCredentials` with role-specific demo
+credentials from `utils/demo-accounts.ts` and copy buttons. The card is
+informational only: it never autofills forms and never stores passwords in
+`localStorage`. Keep those constants in sync with
+`backend/src/scripts/seed-demo.ts`.
+
 ---
 
 ## Global / Edge
@@ -103,6 +109,13 @@ orders or reviews exist.
 - `/restaurant/dashboard/history` → Order history
 - `/restaurant/dashboard/settings` → Restaurant profile and password
 - `/restaurant-dashboard` → redirects to `/restaurant/dashboard`
+
+The menu editor uses JSON payloads (`MenuItemPayload`) for create, update and
+availability toggles. `MenuFormDialog` exposes an image **URL** field with a
+live preview and inline `isValidHttpUrl` validation; there is no file input.
+The shared helper in `utils/url.ts` mirrors the backend `http(s)` rule and is
+also used by the restaurant cover-image field. `MenuEditor` renders `n/10`
+counters for active categories and non-deleted menu items.
 
 ---
 
@@ -159,6 +172,11 @@ mobile bottom nav mirrors the primary sections.
   labels/groups/timeline helpers live in `utils/order-status.ts`; the `/orders`
   page and dashboard do not duplicate them.
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
+- Menu create/update/availability calls in `api/menu.api.ts` send JSON
+  `MenuItemPayload` bodies. `useMenuEditor` owns the mutations and the
+  `MenuFormDialog` only builds the payload.
+- Shared URL validation lives in `utils/url.ts` (`isValidHttpUrl`); do not
+  duplicate the protocol check in forms.
 - Public catalog data is owned by `usePublicRestaurants`, `usePublicRestaurant`,
   `useMenuCatalog` and `useRestaurantSearch`; shared request lifecycle
   (loading/error/retry/cancellation) lives in `useCatalogQuery`

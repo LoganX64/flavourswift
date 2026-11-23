@@ -1,5 +1,22 @@
 import { Category, ICategory } from '../models/Category.js';
 import { AppError } from '../utils/AppError.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  categoryLimitMessage,
+} from '../utils/demo-limits.js';
+
+const assertCategoryCapacity = async (restaurantId: string) => {
+  const activeCount = await Category.countDocuments({
+    restaurantId,
+    isActive: true,
+  });
+  assertWithinDemoLimit(
+    activeCount,
+    DEMO_LIMITS.categoriesPerRestaurant,
+    categoryLimitMessage()
+  );
+};
 
 /**
  * Create a new category for a restaurant.
@@ -14,12 +31,15 @@ export const createCategory = async (restaurantId: string, data: Partial<ICatego
       // Truly a duplicate — reject
       throw new AppError('Category with this name already exists', 400);
     }
-    // Previously deleted — reactivate and update description if provided
+    // Reactivating makes the category visible again, so it counts against the cap.
+    await assertCategoryCapacity(restaurantId);
     existing.isActive = true;
     if (data.description !== undefined) existing.description = data.description;
     await existing.save();
     return existing.toObject();
   }
+
+  await assertCategoryCapacity(restaurantId);
 
   const category = new Category({ ...data, restaurantId });
   await category.save();

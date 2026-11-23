@@ -32,6 +32,7 @@ import { authApi } from '@/api/auth.api';
 import { updateMyPassword, updateMyProfile } from '@/api/user.api';
 import { addressApi, type Address } from '@/api/address.api';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { isValidHttpUrl } from '@/utils/url';
 import { toast } from 'sonner';
 
 interface ProfileFormState {
@@ -99,15 +100,6 @@ function parseCuisines(value: string): string[] {
       seen.add(key);
       return true;
     });
-}
-
-function isValidHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
 }
 
 function FieldError({ message }: { message?: string }) {

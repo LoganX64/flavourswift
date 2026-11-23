@@ -29,7 +29,7 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { MenuFormDialog } from '@/components/restaurant/MenuFormDialog';
 import { useMenuEditor } from '@/hooks/useMenuEditor';
 import type { Category } from '@/api/category.api';
-import type { MenuItem } from '@/api/menu.api';
+import type { MenuItem, MenuItemPayload } from '@/api/menu.api';
 import { getApiErrorMessage } from '@/utils/api-error';
 import { formatCurrency } from '@/utils/order-status';
 import { toast } from 'sonner';
@@ -87,14 +87,14 @@ export function MenuEditor() {
     );
   }, [items, categories, activeCategory, searchQuery]);
 
-  const handleSaveItem = async (formData: FormData) => {
+  const handleSaveItem = async (payload: MenuItemPayload) => {
     setIsSavingItem(true);
 
     try {
       if (editingItem) {
-        await updateItem(editingItem._id, formData);
+        await updateItem(editingItem._id, payload);
       } else {
-        await createItem(formData);
+        await createItem(payload);
       }
       return true;
     } catch (error) {
@@ -189,7 +189,15 @@ export function MenuEditor() {
       {/* Categories */}
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-48">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-lg font-bold tracking-tight">Categories</h2>
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-lg font-bold tracking-tight">Categories</h2>
+            <span
+              className="font-mono text-xs text-muted-foreground"
+              title="Active categories out of the demo cap"
+            >
+              {categories.length}/10
+            </span>
+          </div>
           <Dialog
             open={categoryDialogOpen}
             onOpenChange={setCategoryDialogOpen}
@@ -332,9 +340,17 @@ export function MenuEditor() {
       <section className="flex flex-1 flex-col gap-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              {activeCategory?.name || 'All Items'}
-            </h2>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h2 className="text-2xl font-bold tracking-tight">
+                {activeCategory?.name || 'All Items'}
+              </h2>
+              <span
+                className="font-mono text-xs text-muted-foreground"
+                title="Menu items out of the demo cap"
+              >
+                {items.length}/10
+              </span>
+            </div>
             <p className="text-sm text-muted-foreground">
               {activeCategory?.description || 'Manage your menu items.'}
             </p>

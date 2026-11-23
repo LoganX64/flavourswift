@@ -6,6 +6,7 @@ import {
   getMyMenu,
   updateMenuItem,
   type MenuItem,
+  type MenuItemPayload,
 } from '@/api/menu.api';
 import {
   createCategory,
@@ -56,15 +57,15 @@ export function useMenuEditor() {
     })();
   }, [load]);
 
-  const createItem = async (formData: FormData) => {
-    const created = await createMenuItem(formData);
+  const createItem = async (payload: MenuItemPayload) => {
+    const created = await createMenuItem(payload);
     setItems((current) => [created, ...current]);
     toast.success('Menu item created');
     return created;
   };
 
-  const updateItem = async (id: string, formData: FormData) => {
-    const updated = await updateMenuItem(id, formData);
+  const updateItem = async (id: string, payload: MenuItemPayload) => {
+    const updated = await updateMenuItem(id, payload);
     setItems((current) =>
       current.map((item) => (item._id === id ? updated : item))
     );
@@ -91,9 +92,9 @@ export function useMenuEditor() {
     );
 
     try {
-      const formData = new FormData();
-      formData.append('isAvailable', String(nextAvailability));
-      const updated = await updateMenuItem(item._id, formData);
+      const updated = await updateMenuItem(item._id, {
+        isAvailable: nextAvailability,
+      });
       setItems((current) =>
         current.map((entry) => (entry._id === item._id ? updated : entry))
       );

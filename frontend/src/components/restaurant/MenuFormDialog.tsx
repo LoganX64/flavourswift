@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ImagePlusIcon, Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -21,7 +21,8 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import type { Category } from '@/api/category.api';
-import type { MenuItem } from '@/api/menu.api';
+import type { MenuItem, MenuItemPayload } from '@/api/menu.api';
+import { isValidHttpUrl } from '@/utils/url';
 
 interface MenuFormDialogProps {
   open: boolean;
@@ -30,7 +31,7 @@ interface MenuFormDialogProps {
   item?: MenuItem | null;
   initialCategoryName?: string;
   isSaving: boolean;
-  onSubmit: (formData: FormData) => Promise<boolean>;
+  onSubmit: (payload: MenuItemPayload) => Promise<boolean>;
 }
 
 interface MenuFormContentProps {
@@ -38,7 +39,7 @@ interface MenuFormContentProps {
   item?: MenuItem | null;
   initialCategoryName?: string;
   isSaving: boolean;
-  onSubmit: (formData: FormData) => Promise<boolean>;
+  onSubmit: (payload: MenuItemPayload) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -49,6 +50,7 @@ interface FormState {
   categoryName: string;
   isVeg: boolean;
   tags: string;
+  imageUrl: string;
 }
 
 const emptyForm: FormState = {
@@ -58,6 +60,7 @@ const emptyForm: FormState = {
   categoryName: '',
   isVeg: false,
   tags: '',
+  imageUrl: '',
 };
 
 function buildInitialForm(
@@ -73,6 +76,7 @@ function buildInitialForm(
       categoryName: item.category,
       isVeg: item.isVeg === true,
       tags: (item.tags ?? []).join(', '),
+      imageUrl: item.image ?? '',
     };
   }
 
@@ -93,27 +97,30 @@ function MenuFormContent({
   const [form, setForm] = useState<FormState>(() =>
     buildInitialForm(item, initialCategoryName, categories)
   );
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
-  const previewUrl = useMemo(() => {
-    if (imageFile) return URL.createObjectURL(imageFile);
-    return item?.image || '';
-  }, [imageFile, item]);
-
-  useEffect(() => {
-    if (!imageFile || !previewUrl) return;
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [imageFile, previewUrl]);
+  const previewUrl = useMemo(
+    () => form.imageUrl.trim() || item?.image || '',
+    [form.imageUrl, item]
+  );
+  const imageUrlError =
+    form.imageUrl.trim() && !isValidHttpUrl(form.imageUrl.trim())
+      ? 'Enter a valid http(s) image URL.'
+      : '';
 
   const canSubmit =
     form.name.trim().length > 0 &&
     Number(form.price) > 0 &&
-    form.categoryName.trim().length > 0;
+    form.categoryName.trim().length > 0 &&
+    !imageUrlError;
 
   const handleSubmit = async () => {
     if (!canSubmit) {
-      setError('Name, a valid price and a category are required.');
+      setError(
+        imageUrlError
+          ? imageUrlError
+          : 'Name, a valid price and a category are required.'
+      );
       return;
     }
 
@@ -131,18 +138,21 @@ function MenuFormContent({
       return;
     }
 
-    const formData = new FormData();
-    formData.append('name', form.name.trim());
-    formData.append('price', form.price);
-    formData.append('description', form.description.trim());
-    formData.append('category', form.categoryName);
-    formData.append('isVeg', form.isVeg ? 'true' : 'false');
-    formData.append('tags', JSON.stringify(tags));
-    if (imageFile) {
-      formData.append('image', imageFile);
+    const payload: MenuItemPayload = {
+      name: form.name.trim(),
+      price: Number(form.price),
+      description: form.description.trim(),
+      category: form.categoryName,
+      isVeg: form.isVeg,
+      tags,
+    };
+
+    const image = form.imageUrl.trim();
+    if (image) {
+      payload.image = image;
     }
 
-    const success = await onSubmit(formData);
+    const success = await onSubmit(payload);
     if (success) {
       onClose();
     }
@@ -160,35 +170,45 @@ function MenuFormContent({
       </DialogHeader>
 
       <div className="grid gap-4 py-2">
-        <div className="flex justify-center">
-          <label
-            htmlFor="menu-item-image"
-            className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-border transition-colors hover:border-primary/40 hover:bg-muted/50"
-          >
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt="Menu item preview"
-                className="size-full object-cover"
-              />
-            ) : (
-              <>
+        <div className="grid gap-2">
+          <Label htmlFor="menu-item-image-url">Image URL</Label>
+          <div className="flex gap-3">
+            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="Menu item preview"
+                  className="size-full object-cover"
+                />
+              ) : (
                 <ImagePlusIcon className="size-6 text-muted-foreground/60" />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60">
-                  Photo
-                </span>
-              </>
-            )}
-          </label>
-          <input
-            id="menu-item-image"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) =>
-              setImageFile(event.target.files?.[0] || null)
-            }
-          />
+              )}
+            </div>
+            <div className="grid flex-1 gap-1.5">
+              <Input
+                id="menu-item-image-url"
+                type="url"
+                value={form.imageUrl}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    imageUrl: event.target.value,
+                  }))
+                }
+                placeholder="https://images.example.com/dish.jpg"
+                aria-invalid={Boolean(imageUrlError)}
+                className="bg-muted/40"
+              />
+              {imageUrlError ? (
+                <p className="text-xs text-destructive">{imageUrlError}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Paste an https image URL. Leave empty to keep the current
+                  image.
+                </p>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">

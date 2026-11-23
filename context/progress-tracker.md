@@ -9,10 +9,21 @@ change.
 
 ## Current Goal
 
-- No active feature. `29-customer-orders-notifications.md` is complete and
-  verified; awaiting the next feature specification.
+- No active feature. `30-demo-data.md` is complete and verified; awaiting the
+  next feature specification.
 
 ## Completed
+
+- `30-demo-data.md` — Full implementation (backend + frontend):
+  - **Seed CLI:** Added `backend/src/scripts/seed-demo.ts` and `npm run seed:demo`. Default run is a pure upsert by natural keys (user email, restaurant owner, category/menu `{ restaurantId, name }`, address `{ userId, label }`, payment method `{ userId, token }`, fixed ids for orders/payments/notifications) and empties the demo cart without deleting it. `--reset` deletes only demo-scoped records. Passwords use bcrypt cost 10 and are reset on every run; the script prints counts and credentials.
+  - **Dataset:** 3 approved restaurants in pincode `110001` (Spice Route, Bella Napoli, Burger Barn) with 4 categories and 8 menu items each, 9 orders / 8 payments covering every status, 6 notifications covering all 4 types, 2 addresses, 2 payment methods, empty cart and one `PENDING` payment that keeps the cart locked. Images are validated Pexels URLs.
+  - **Caps:** Added `backend/src/utils/demo-limits.ts`: 10 restaurants total, 10 active categories per restaurant, 10 non-deleted menu items per restaurant. Enforced in services on create (and category reactivation) with `409`; env overrides `DEMO_MAX_RESTAURANTS`, `DEMO_MAX_CATEGORIES_PER_RESTAURANT`, `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`. Updates and deletes are not capped.
+  - **Menu images:** `POST /menus` and `PUT /menus/:id` accept JSON with an optional `image` `http(s)` URL; non-http(s) URLs return `400`. Menu file upload and FormData payloads were removed. Profile-image upload remains multipart + Cloudinary; `deleteImage` ignores external URLs.
+  - **Frontend:** Added `utils/url.ts`, `utils/demo-accounts.ts` and `components/demo-credentials.tsx`. Login pages show role-specific copyable credentials. `api/menu.api.ts` / `useMenuEditor` use typed JSON payloads; `MenuFormDialog` has a URL field, preview and inline validation with no file input; `MenuEditor` shows `n/10` counters.
+  - **One-time cleanup:** Removed orphaned `Gordon's Bistro` and `Demo` plus their orphaned categories/items; `The Gourmet Hub` was preserved.
+  - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `context/architecture.md`, `backend-routes.md`, `README.md`, the feature 30 completion record and this tracker.
+  - **Verification:** Backend `npx tsc --noEmit` and `npm run build` clean. Seed run twice left identical counts (5 users, 3 restaurants, 12 categories, 24 menu items, 9 orders, 8 payments, 6 notifications, 2 addresses, 2 payment methods) and preserved non-demo data; `--reset` reinserted only demo records. API smoke passed catalog (3 restaurants / 24 dishes), all logins, owner menu/orders, all order statuses, all notification types, admin revenue, pending checkout resume and cart lock, JSON image create/update, `ftp://` rejection, profile multipart upload and Pexels image content checks. Cap tests passed on the main database and a scratch database with lowered env limits; temporary records were removed. Frontend `npx tsc -b --noEmit`, targeted ESLint and `npm run build` clean. Headless Edge DOM verified the demo cards on all three login pages, guest Home/Menus rendering the demo restaurants/dishes with Pexels images, and the owner menu editor Quick Create dialog showing the URL field, no file input, `n/10` counters and item images.
+  - **Notes:** The seed never deletes non-demo data and no schema field marks demo records. `npm run seed:demo -- --reset` works through the script's `npm_config_reset` fallback on npm versions that do not forward the custom flag. Demo credentials are evaluation-only; remove the card and rotate/delete the accounts before production.
 
 - `29-customer-orders-notifications.md` — Full implementation (backend + frontend):
   - **Endpoint approvals:** Approved as instructed on 2026-11-23, following the feature 27/28 precedent: populated `GET /orders` / `GET /orders/:id` with breakdowns, `PUT /orders/:id/cancel`, `Payment.status = CANCELLED` and automatic customer order notifications.
@@ -289,9 +300,24 @@ change.
 
 ## Open Questions
 
-- None. Feature 29 endpoint scope is approved, implemented and verified.
+- None. Feature 30 scope is implemented and verified.
 
 ## Architecture Decisions
+
+- **Feature 30 demo data (2026-11-23):** Demo data is seed-only and bounded.
+  Caps are 10 restaurants, 10 active categories per restaurant and 10
+  non-deleted menu items per restaurant; they are enforced in backend services
+  on create/reactivation and return `409`. No schema flag marks demo records.
+- **Seed ownership:** `backend/src/scripts/seed-demo.ts` is the only writer of
+  demo records. The default run upserts by natural keys; `--reset` deletes only
+  demo-scoped records. Non-demo data is never deleted.
+- **Menu images are URLs:** `POST /menus` / `PUT /menus/:id` accept JSON with an
+  optional `http(s)` image URL; menu file upload was removed. Cloudinary remains
+  only for profile-image uploads.
+- **Demo credentials:** Shown on the three login pages through
+  `utils/demo-accounts.ts` and `components/demo-credentials.tsx`, with no
+  autofill or browser storage. They are evaluation-only and must be removed or
+  rotated before production.
 
 - **Feature 29 endpoint approvals (2026-11-23):** Approved as instructed
   following the feature 27/28 precedent: populated customer order reads,
@@ -344,7 +370,7 @@ change.
 - **JWT Storage**: JWTs are now stored in **HTTP-only cookies** for better security against XSS, as per the project architecture guidelines.
 - **Zod Validation**: Standardized validation at the route level using a reusable `validate` middleware, ensuring all inputs are checked before reaching services.
 - **Address Ownership**: Implemented user-scoped logic in `address.service.ts` to ensure users can only manage their own addresses.
-- **Cloudinary Integration**: Used Cloudinary and Multer for uploading and managing menu item images.
+- **Cloudinary Integration**: Used Cloudinary and Multer for profile-image uploads. Menu item images are URL-only as of feature 30.
 - **Public Catalog Envelopes**: `GET /restaurants` and `GET /menus` now return
   paginated envelopes with facets instead of plain arrays. Public responses
   select an explicit field allow-list, never expose `ownerId`, and normalize

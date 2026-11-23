@@ -8,7 +8,6 @@ import {
   deleteMenuItemById,
 } from '../controllers/menu.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { upload } from '../middleware/upload.middleware.js';
 import { menuCreateSchema, menuUpdateSchema, publicMenuQuerySchema } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 
@@ -23,8 +22,8 @@ router.get('/', validate(publicMenuQuerySchema), fetchAllMenuItems);
 router.get('/:id', fetchMenuItemById);
 
 // protected routes
-router.post('/', authenticate, authorize('restaurantOwner'), upload.single('image'), validate(menuCreateSchema), addMenuItem);
-router.put('/:id', authenticate, authorize('restaurantOwner'), upload.single('image'), validate(menuUpdateSchema), updateMenuItemById);
+router.post('/', authenticate, authorize('restaurantOwner'), validate(menuCreateSchema), addMenuItem);
+router.put('/:id', authenticate, authorize('restaurantOwner'), validate(menuUpdateSchema), updateMenuItemById);
 router.delete('/:id', authenticate, authorize('restaurantOwner'), deleteMenuItemById);
 
 export default router;

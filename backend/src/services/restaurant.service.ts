@@ -13,6 +13,11 @@ import {
   toPublicRestaurant,
 } from '../utils/catalog.js';
 import { notifyOrderEvent } from './order-notification.service.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  restaurantLimitMessage,
+} from '../utils/demo-limits.js';
 
 /**
  * Create a new restaurant for an owner.
@@ -29,6 +34,13 @@ export const createRestaurant = async (ownerId: string, data: Partial<IRestauran
   if (!user || user.role !== 'restaurantOwner') {
     throw new AppError('Only restaurant owners can create restaurants', 403);
   }
+
+  const restaurantCount = await Restaurant.countDocuments({});
+  assertWithinDemoLimit(
+    restaurantCount,
+    DEMO_LIMITS.restaurants,
+    restaurantLimitMessage()
+  );
 
   const restaurant = new Restaurant({ ...data, ownerId });
   await restaurant.save();

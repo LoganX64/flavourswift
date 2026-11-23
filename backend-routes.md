@@ -17,7 +17,7 @@ This document provides a comprehensive list of all API endpoints available in th
 | :--- | :--- | :--- | :---: |
 | GET | `/users/me` | Fetch profile of current user | Yes |
 | PUT | `/users/me` | Update profile of current user | Yes |
-| POST | `/users/profile-image` | Upload/Update profile image | Yes |
+| POST | `/users/profile-image` | Upload/Update profile image (multipart `image`, Cloudinary; unchanged by demo limits) | Yes |
 | POST | `/users` | Create a new user (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users` | Fetch all users (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users/:id` | Fetch user by ID (Admin) | Yes(to check whether user is admin or not) |
@@ -43,7 +43,7 @@ This document provides a comprehensive list of all API endpoints available in th
 | PUT | `/restaurant/orders/:id/reject` | Reject a `placed` order. Body: `{ "reason": "string", "note": "string (optional)" }` | Yes (Owner) |
 | PUT | `/restaurant/orders/:id/status` | Advance status. Body: `{ "status": "preparing" \| "out_for_delivery" \| "delivered" }` | Yes (Owner) |
 | GET | `/restaurant/earnings` | Fetch restaurant earnings summary (delivered food subtotals, falling back to `totalAmount` for legacy orders) | Yes (Owner) |
-| POST | `/restaurant` | Register a new restaurant | Yes (Owner) |
+| POST | `/restaurant` | Register a new restaurant; `409` when the demo restaurant cap is reached | Yes (Owner) |
 | GET | `/restaurant` | Fetch all restaurants | No |
 | GET | `/restaurant/:id` | Fetch restaurant by ID | No |
 | PUT | `/restaurant/:id` | Update restaurant by ID | Yes(to check admin is updating restaurant or not) |
@@ -60,7 +60,7 @@ This document provides a comprehensive list of all API endpoints available in th
 **`GET /restaurants` query params:**
 `pincode`, `search`, `cuisine` (repeatable), `minRating` (0–5), `maxDeliveryFee`,
 `maxDeliveryTime`, `sort` (`rating` | `delivery_time` | `name` | `newest`),
-`page` (default 1), `limit` (default 10, max 100). All params are validated with
+`page` (default 1), `limit` (default 12, max 50). All params are validated with
 Zod; unknown params are rejected.
 
 **Response envelope:**
@@ -104,18 +104,38 @@ shapes described above; menu items only come from public restaurants.
 ## 🍕 Menu Management (`/menus`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/menus` | Add a new menu item (multipart `image`, `isVeg`, `tags`) | Yes (Owner) |
+| POST | `/menus` | Add a menu item from a JSON body (optional `image` URL); `409` at the menu-item cap | Yes (Owner) |
 | GET | `/menus` | Public menu catalog with filters, sorting, pagination and facets | No |
 | GET | `/menus/me` | Fetch all of the owner's menu items, including sold-out items | Yes (Owner) |
 | GET | `/menus/:id` | Fetch menu item by ID | No |
-| PUT | `/menus/:id` | Update menu item by ID (multipart `image`, `isVeg`, `tags`) | Yes (Owner) |
+| PUT | `/menus/:id` | Update a menu item from a JSON body (optional `image` URL); updates are not capped | Yes (Owner) |
 | DELETE | `/menus/:id` | Soft-delete menu item by ID | Yes (Owner) |
 
 **`GET /menus` query params:**
 `search`, `category`, `isVeg` (`true` | `false`), `minPrice`, `maxPrice`,
 `restaurantId`, `sort` (`newest` | `price_asc` | `price_desc` | `name`),
-`page` (default 1), `limit` (default 10, max 100). `minPrice`/`maxPrice` must be
+`page` (default 1), `limit` (default 12, max 50). `minPrice`/`maxPrice` must be
 non-negative and ordered. Unknown params are rejected.
+
+**`POST /menus` request body (JSON):**
+```json
+{
+  "name": "Paneer Tikka",
+  "price": 8.99,
+  "description": "Chargrilled cottage cheese",
+  "category": "Starters",
+  "isVeg": true,
+  "tags": ["Popular", "Mild"],
+  "image": "https://images.pexels.com/photos/.../pexels-photo-....jpeg"
+}
+```
+
+- `image` is optional and must start with `http://` or `https://`. There is no
+  multipart menu upload.
+- `PUT /menus/:id` accepts the same fields, all optional. An omitted or empty
+  `image` keeps the current image.
+- Invalid image URL → `400 Image URL must start with http:// or https://`.
+- Menu item cap reached → `409 Demo limit reached: at most 10 menu items per restaurant.`
 
 **Response envelope:**
 ```json
@@ -157,10 +177,17 @@ array of the same item shape (including `isAvailable`).
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
 | GET | `/categories/me` | Fetch categories for the owner's restaurant | Yes (Owner) |
-| POST | `/categories` | Create a category for the owner's restaurant | Yes (Owner) |
+| POST | `/categories` | Create a category for the owner's restaurant; `409` at the active-category cap | Yes (Owner) |
 | PUT | `/categories/:id` | Update an owner category | Yes (Owner) |
 | DELETE | `/categories/:id` | Soft-delete an owner category | Yes (Owner) |
 | GET | `/categories/restaurant/:restaurantId` | Fetch public categories for a restaurant | No |
+
+**Demo caps:** 10 restaurants in total, 10 active categories per restaurant and
+10 non-deleted menu items per restaurant. Override with
+`DEMO_MAX_RESTAURANTS`, `DEMO_MAX_CATEGORIES_PER_RESTAURANT` and
+`DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`. Exceeding a cap on create/reactivate
+returns `409` with a `Demo limit reached:...` message. Updates and deletes are
+not capped.
 
 ## 🛒 Cart Management (`/cart`)
 All routes require an authenticated customer. Mutations return the same
@@ -273,6 +300,13 @@ Add Restaurant action.
   the requested range.
 - `series` is zero-filled daily and sorted ascending.
 - Revenue only counts `delivered` orders; top restaurants use delivered revenue.
+
+## 🧪 Demo Data Seed
+
+The demo dataset is CLI-only: `cd backend && npm run seed:demo`. It is
+idempotent and preserves non-demo records. `npm run seed:demo -- --reset`
+deletes demo-scoped records only before reinserting. See `README.md` for the
+credentials, seeded entities, caps and production cleanup note.
 
 ## 🏥 Health Check
 | Method | Endpoint | Description | Auth Required |

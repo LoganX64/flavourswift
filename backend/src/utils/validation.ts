@@ -249,6 +249,7 @@ export const menuCreateSchema = z.object({
     isVeg: formDataBoolean.default(false),
     tags: formDataTags,
     isAvailable: formDataBoolean.default(true),
+    image: optionalHttpUrlSchema,
   }),
 });
 
@@ -261,6 +262,7 @@ export const menuUpdateSchema = z.object({
     isVeg: formDataBoolean.optional(),
     tags: formDataTags.optional(),
     isAvailable: formDataBoolean.optional(),
+    image: optionalHttpUrlSchema,
   }),
 });
 export const orderUpdateSchema = z.object({

@@ -14,7 +14,7 @@ export const addMenuItem = async (req: Request, res: Response, next: NextFunctio
     const ownerId = (req as any).user?.userId;
     if (!ownerId) throw new AppError('Authentication required', 401);
 
-    const menuItem = await createMenuItem(ownerId, req.body, req.file);
+    const menuItem = await createMenuItem(ownerId, req.body);
     res.status(201).json({ success: true, data: menuItem });
   } catch (error) {
     next(error);
@@ -60,7 +60,7 @@ export const updateMenuItemById = async (req: Request, res: Response, next: Next
     const ownerId = (req as any).user?.userId;
     if (!ownerId) throw new AppError('Authentication required', 401);
 
-    const menuItem = await updateMenuItem(ownerId, req.params.id as string, req.body, req.file);
+    const menuItem = await updateMenuItem(ownerId, req.params.id as string, req.body);
     res.status(200).json({ success: true, data: menuItem });
   } catch (error) {
     next(error);
