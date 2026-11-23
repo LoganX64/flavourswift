@@ -9,9 +9,23 @@ change.
 
 ## Current Goal
 
-- Feature 28 complete. Next: `29-customer-orders-notifications.md` (not started).
+- No active feature. `29-customer-orders-notifications.md` is complete and
+  verified; awaiting the next feature specification.
 
 ## Completed
+
+- `29-customer-orders-notifications.md` — Full implementation (backend + frontend):
+  - **Endpoint approvals:** Approved as instructed on 2026-11-23, following the feature 27/28 precedent: populated `GET /orders` / `GET /orders/:id` with breakdowns, `PUT /orders/:id/cancel`, `Payment.status = CANCELLED` and automatic customer order notifications.
+  - **Order reads:** Customer order reads are owner-scoped, newest first, populate restaurant `name`/`imageUrl` and return legacy fallbacks (`subtotal ?? totalAmount`, `deliveryFee: 0`, `taxAmount: 0`). Malformed ids return `400`; foreign/missing orders return `404`.
+  - **Cancellation:** `PUT /orders/:id/cancel` allows only `created` orders, cancels every still-`created` order in the linked payment group, sets the payment to `CANCELLED`, keeps the cart and returns `409 Order can no longer be cancelled.` after placement. Repeats return `alreadyCancelled: true` without duplicate notifications.
+  - **Notifications:** Added `order-notification.service.ts` for `placed`, `accepted`, `rejected`, `preparing`, `out_for_delivery`, `delivered`, `cancelled` and `payment_failed`. Wiring runs after commits; failures are logged and never roll back or change HTTP responses. Success notifies once per restaurant order; failure once per payment group; idempotent repeats add nothing.
+  - **Earnings:** Delivered restaurant earnings use `subtotal ?? totalAmount`; admin platform revenue remains gross `totalAmount`.
+  - **Frontend data layer:** Extended `api/order.api.ts`; added `useCustomerOrders` (25 s visible-tab polling, optimistic cancellation with rollback, refresh/retry) and `useReorder` (sequential `CartContext` adds with skipped-item reporting).
+  - **Shared order UI:** Added `components/user/orders/` card, status badge, timeline, details dialog, cancel dialog and payment banner; extended `utils/order-status.ts` with customer labels/groups/guards.
+  - **Screens:** `/orders` is fully API-backed with desktop filters, mobile tabs, 5-per-page pagination, skeletons/empty/error states, details, cancellation, reorder and payment banners with URL cleanup. Dashboard `OrderHistory`/`DashboardOverview` reuse the shared hook/components, and Restaurant Public shows real latest-three previous orders for customers plus a guest sign-in prompt. Checkout now hands payment outcomes to `/orders` and the inline result screens were removed.
+  - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `context/architecture.md`, `backend-routes.md`, the feature 29 completion record and this tracker.
+  - **Verification:** Backend `npx tsc --noEmit` clean; API smoke passed ownership/auth/validation, populated and legacy orders, split-group cancellation/idempotency, failed/success demo payments, notification counts, `409` after placement, owner lifecycle notifications and subtotal earnings. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Static review confirmed no static orders, fake previous orders or direct `fetch` in the customer order surfaces. Headless Edge browser smoke passed 72/72 assertions (real list/pagination, filters, banners/URL cleanup, details, cancellation + exactly one notification, reorder, dashboard, previous orders/guest prompt, mobile tabs). The browser pass caught and fixed a filter defect: `Cancelled / Rejected` had included delivered orders; shared `CUSTOMER_CLOSED_ORDER_STATUSES` now scopes both Cancelled filters. Typecheck, ESLint and build were re-run clean after the fix. Temporary smoke data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments, carts or notifications.
+  - **Notes:** The optional unread notification badge was skipped. Guests see a sign-in prompt instead of a hidden previous-orders panel. No new Notification fields, unapproved endpoints, refunds, pushed notifications or post-placement cancellation were added.
 
 - `28-cart-checkout-payment.md` — Full implementation (backend + frontend):
   - **Endpoint approvals:** All proposed changes were approved as instructed on 2026-11-23 (following the feature 27 precedent): enriched `GET /cart`, cart mutation guard while a payment is pending, server-revalidated `POST /checkout`, idempotent checkout resume, `Order` breakdown fields, `GET /payments/:id`, `POST /payments/:id/demo-confirm`, secret-verified `POST /payments/webhook` and the protected `/cart` route.
@@ -26,7 +40,7 @@ change.
   - **Add-to-cart and nav:** Added `AddToCartButton` with a guest sign-in/register dialog and return path; `DishCard` uses it (Menus catalog and Restaurant Public). Removed the transitional `order-cta.tsx`. Navbar and bottom nav read `CartContext.itemCount` and send guests to `/login`; `/cart` is protected for customers. Deleted `utils/cart-storage.ts`, `utils/dishes.ts` and all `foodieflow_cart` writes. Signup preserves `location.state`; customer `401`s redirect to `/login` without changing owner/admin portals.
   - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `context/architecture.md`, `backend-routes.md`, `backend/.env.example` and the feature 28 completion record.
   - **Verification:** Backend `npx tsc --noEmit` clean; 106 API smoke assertions passed (cart math/grouping, unavailable handling, validation, split checkout, resume/idempotency, demo success/failure/idempotency, cart clearing/retention, webhook secrets, ownership, 400/401/404). Demo-disabled endpoint returned `404`. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Headless Edge browser smoke passed 73 assertions (guest prompt, protection, cart/totals, unavailable, profile gate, addresses/instructions, demo failure/success, pending lock/resume, badge, order history, logout). Integration smoke passed 25 assertions (owner sees the paid split order and completes the lifecycle; admin orders/stats include it). Temporary data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments or carts.
-  - **Notes:** Endpoint approvals are recorded in Architecture Decisions below. Demo payments are enabled locally via the gitignored `backend/.env`; `.env.example` documents safe defaults. Cancellation and notifications remain deferred to feature 29. No optimistic quantity updates are used so the client never duplicates pricing rules.
+  - **Notes:** Endpoint approvals are recorded in Architecture Decisions below. Demo payments are enabled locally via the gitignored `backend/.env`; `.env.example` documents safe defaults. Unpaid-order cancellation and automatic notifications were subsequently delivered by feature 29. No optimistic quantity updates are used so the client never duplicates pricing rules.
 
 - `27-public-catalog.md` — Full implementation (backend + frontend):
   - **Endpoint approvals:** The specification's proposed changes are approved for implementation as instructed: `GET /restaurants` filters/sort/pagination/facets + response envelope, `GET /restaurants/search`, public guards on `GET /restaurants/:id`, category filter on `GET /restaurants/:id/menu`, `GET /menus` catalog envelope, owner restaurant fields and menu editor fields.
@@ -270,15 +284,33 @@ change.
 
 ## Next Up
 
-- `29-customer-orders-notifications.md` — customer order views,
-  unpaid-order cancellation and notifications.
+- Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
 ## Open Questions
 
-- None. Feature 28 endpoint scope is approved, implemented and verified.
+- None. Feature 29 endpoint scope is approved, implemented and verified.
 
 ## Architecture Decisions
+
+- **Feature 29 endpoint approvals (2026-11-23):** Approved as instructed
+  following the feature 27/28 precedent: populated customer order reads,
+  `PUT /orders/:id/cancel`, `Payment.status = CANCELLED` and automatic customer
+  order notifications. No additional endpoints or Notification fields were
+  added.
+- **Unpaid cancellation:** Only `created` orders can be cancelled. Cancelling
+  one order cancels every still-`created` order in its payment group, marks the
+  payment `CANCELLED`, keeps the cart and is idempotent. `placed` and later
+  statuses return `409`. Ownership is always derived from the session.
+- **Order notifications:** Created after the order/payment transition commits,
+  scoped to the customer and best-effort. Failures are logged and never roll
+  back state or alter the API response. Idempotent repeats do not duplicate.
+- **Earnings vs gross revenue:** Restaurant earnings count delivered food
+  subtotals (`subtotal ?? totalAmount`); admin platform revenue continues to
+  count gross `totalAmount`.
+- **Order polling:** `useCustomerOrders` polls active orders every 25 seconds
+  only while the document is visible, pauses in hidden tabs and stops once every
+  order is terminal. Dashboard consumers disable polling.
 
 - **Feature 28 endpoint approvals (2026-11-23):** Approved as instructed
   following the feature 27 precedent: enriched `GET /cart`, the pending-payment

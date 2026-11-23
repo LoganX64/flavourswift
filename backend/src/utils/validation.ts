@@ -576,3 +576,9 @@ export const paymentIdParamSchema = z.object({
     id: objectIdSchema,
   }),
 });
+
+export const orderIdParamSchema = z.object({
+  params: z.object({
+    id: objectIdSchema,
+  }),
+});

@@ -176,7 +176,9 @@ are always derived on read, never stored.
 - userId
 - orderIds[]
 - amount
-- status (PENDING | SUCCESS | FAILED)
+- status (PENDING | SUCCESS | FAILED | CANCELLED)
+  - `CANCELLED` means the customer cancelled the unpaid order group through
+    `PUT /orders/:id/cancel`; `FAILED` remains a gateway/demo payment failure.
 - method (MOCK)
 - createdAt
 - updatedAt
@@ -360,8 +362,30 @@ All mutations return the updated `GET /cart` envelope. While a payment is
 Customer-only (`authenticate` + `authorize('customer')`).
 
 - POST `/orders` — same handler as `POST /checkout`
-- GET `/orders` — the authenticated customer's own orders
-- GET `/orders/:id` — one customer-owned order
+- GET `/orders` — the authenticated customer's own orders, newest first.
+  - `restaurantId` is populated with `name imageUrl`.
+  - Includes every status, including unpaid `created` and `cancelled` orders.
+  - Legacy orders return safe fallbacks: `subtotal ?? totalAmount`,
+    `deliveryFee: 0`, `taxAmount: 0`.
+- GET `/orders/:id` — one customer-owned order with the same populated shape.
+  - `400 Invalid order ID` for malformed ids; `404` for missing or another
+    customer's order.
+- PUT `/orders/:id/cancel` — cancel an unpaid customer order.
+  - Ownership is derived from the session and enforced in the query.
+  - Allowed only while the target order is `created`; any later status returns
+    `409 Order can no longer be cancelled.`
+  - When `paymentId` exists, every order in that payment group that is still
+    `created` is cancelled and the payment becomes `CANCELLED`. A `SUCCESS`
+    payment blocks cancellation.
+  - Without a payment, only the single order is cancelled.
+  - Repeats on an already-cancelled order with a `CANCELLED` payment return the
+    current state with `alreadyCancelled: true` and create no duplicate
+    notifications.
+  - The cart is never touched.
+
+Order transitions and payment finalization send best-effort customer
+notifications after commit. Failures are caught and logged; they never roll back
+the transition or alter the HTTP response.
 
 ---
 
@@ -371,6 +395,14 @@ Customer-only (`authenticate` + `authorize('customer')`).
 - PUT `/restaurant/orders/:id/accept` (`placed` → `accepted`)
 - PUT `/restaurant/orders/:id/reject` (body: `{ reason, note? }`; `placed` → `rejected`)
 - PUT `/restaurant/orders/:id/status` (body: `{ status }`; `accepted` → `preparing` → `out_for_delivery` → `delivered`)
+- GET `/restaurant/earnings` — delivered earnings use the food subtotal
+  (`order.subtotal ?? order.totalAmount`) and never include tax or delivery fees.
+  Admin platform revenue continues to use gross `totalAmount`.
+
+Owner transitions keep their existing HTTP contracts. After a successful
+accept/reject/status transition, the customer receives one notification
+(`Order accepted`, `Order rejected`, `Preparing your order`, `On the way`,
+`Order delivered`).
 
 ---
 
@@ -443,6 +475,19 @@ not expose an Add Restaurant action.
 - PUT    `/notifications/:id/read`
 - DELETE `/notifications/:id`
 
+Order lifecycle services create customer notifications automatically through
+`order-notification.service.ts`:
+
+- `placed` (one per restaurant order after a successful payment)
+- `accepted`, `rejected` (with reason), `preparing`, `out_for_delivery`,
+  `delivered`
+- `cancelled` (one per order that actually transitioned from `created`)
+- `payment_failed` (one per failed payment group)
+
+Messages use the restaurant name, are scoped to the order owner, and are
+created after the transaction commits. The helper catches and logs failures, so
+notifications are best-effort and idempotent repeats never duplicate them.
+
 ---
 
 ## Payment
@@ -477,7 +522,10 @@ not expose an Add Restaurant action.
 - Demo-confirm or the secret-verified webhook finalizes it
 - `SUCCESS` → payment `SUCCESS`, `created` orders become `placed`, cart cleared
 - `FAILED` → payment `FAILED`, `created` orders become `cancelled`, cart kept
-- Finalization is server-side only and idempotent
+- Customer cancellation of an unpaid order → payment `CANCELLED`, every
+  still-`created` order in the group becomes `cancelled`, cart kept
+- Finalization and cancellation are server-side only and idempotent
+- Customer notifications are created after commit and are best-effort
 
 ---
 
@@ -489,6 +537,8 @@ not expose an Add Restaurant action.
 - Create one immutable order per restaurant with price/address snapshots
 - Create/link the `PENDING` payment (transactional where supported)
 - Clear the cart only after payment success
+- Cancellation is a status-only transition before placement; it never mutates
+  order items, prices or the cart
 
 ---
 
@@ -499,6 +549,8 @@ not expose an Add Restaurant action.
 - Payment verified server-side only
 - Pricing is backend-authoritative; the frontend never computes money
 - Cart clears only after payment success
+- Customers can cancel only their own `created` orders; `placed` and later
+  statuses are immutable to customers
 - Ownership must always be enforced
 - Role checks enforced in middleware
 - Price frozen at order creation

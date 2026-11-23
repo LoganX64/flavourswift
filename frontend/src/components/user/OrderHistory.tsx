@@ -1,104 +1,118 @@
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { SearchIcon, FilterIcon, EyeIcon, ShoppingBagIcon } from "lucide-react"
-import { orderApi, type Order } from "@/api/order.api"
-import { toast } from "sonner"
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { SearchIcon, ShoppingBagIcon } from 'lucide-react';
+import type { Order } from '@/api/order.api';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CancelOrderDialog } from '@/components/user/orders/CancelOrderDialog';
+import { CustomerOrderCard } from '@/components/user/orders/CustomerOrderCard';
+import { OrderDetailsDialog } from '@/components/user/orders/OrderDetailsDialog';
+import { useCustomerOrders } from '@/hooks/useCustomerOrders';
+import {
+  CUSTOMER_ACTIVE_ORDER_STATUSES,
+  CUSTOMER_CLOSED_ORDER_STATUSES,
+  getOrderRestaurantName,
+} from '@/utils/order-status';
 
-const STATUS_MAP: Record<Order["status"], { label: string; className: string }> = {
-  created:          { label: "Created",          className: "bg-muted text-muted-foreground" },
-  placed:           { label: "Placed",            className: "bg-blue-100 text-blue-700" },
-  accepted:         { label: "Accepted",          className: "bg-indigo-100 text-indigo-700" },
-  preparing:        { label: "Preparing",         className: "bg-yellow-100 text-yellow-700" },
-  out_for_delivery: { label: "Out for Delivery",  className: "bg-orange-100 text-orange-700" },
-  delivered:        { label: "Delivered",         className: "bg-green-100 text-green-700" },
-  rejected:         { label: "Rejected",          className: "bg-red-100 text-red-700" },
-  cancelled:        { label: "Cancelled",         className: "bg-destructive/10 text-destructive" },
-}
-
-function StatusBadge({ status }: { status: Order["status"] }) {
-  const s = STATUS_MAP[status] ?? { label: status, className: "" }
-  return <Badge variant="secondary" className={s.className}>{s.label}</Badge>
-}
+type OrderFilter = 'All' | 'Active' | 'Delivered' | 'Cancelled';
 
 export function OrderHistory() {
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState("All")
-  const [search, setSearch] = useState("")
+  const navigate = useNavigate();
+  const {
+    orders,
+    isLoading,
+    error,
+    cancellingId,
+    reorderingId,
+    retry,
+    cancelOrder,
+    reorder,
+  } = useCustomerOrders();
 
-  useEffect(() => {
-    orderApi
-      .getMyOrders()
-      .then(setOrders)
-      .catch((err) => {
-        toast.error(err?.message || "Failed to load orders")
-      })
-      .finally(() => setLoading(false))
-  }, [])
+  const [filter, setFilter] = useState<OrderFilter>('All');
+  const [search, setSearch] = useState('');
+  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
 
-  const filtered = orders.filter((o) => {
-    const matchesTab =
-      filter === "All"
-        ? true
-        : filter === "Active"
-        ? ["placed", "accepted", "preparing", "out_for_delivery"].includes(o.status)
-        : filter === "Delivered"
-        ? o.status === "delivered"
-        : ["rejected", "cancelled"].includes(o.status)
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    const restaurant =
-      typeof o.restaurantId === "object" ? o.restaurantId.name : o.restaurantId
+    return orders.filter((order) => {
+      const matchesTab =
+        filter === 'All'
+          ? true
+          : filter === 'Active'
+            ? CUSTOMER_ACTIVE_ORDER_STATUSES.includes(order.status)
+            : filter === 'Delivered'
+              ? order.status === 'delivered'
+              : CUSTOMER_CLOSED_ORDER_STATUSES.includes(order.status);
 
-    const matchesSearch =
-      !search ||
-      restaurant.toLowerCase().includes(search.toLowerCase()) ||
-      o._id.includes(search)
+      if (!matchesTab) return false;
+      if (!query) return true;
 
-    return matchesTab && matchesSearch
-  })
+      return (
+        getOrderRestaurantName(order).toLowerCase().includes(query) ||
+        order._id.toLowerCase().includes(query)
+      );
+    });
+  }, [filter, orders, search]);
 
-  const restaurantName = (o: Order) =>
-    typeof o.restaurantId === "object" ? o.restaurantId.name : "Restaurant"
+  const detailsOrder = detailsOrderId
+    ? orders.find((order) => order._id === detailsOrderId) ?? null
+    : null;
 
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    })
+  const handleReorder = async (order: Order) => {
+    const result = await reorder(order);
+    if (result.addedCount > 0) {
+      navigate('/cart');
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    await cancelOrder(cancelTarget._id);
+    setCancelTarget(null);
+  };
 
   return (
     <Card className="w-full">
       <CardHeader>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <CardTitle className="text-2xl font-bold">Order History</CardTitle>
             <CardDescription>Track and manage your previous orders</CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative">
               <SearchIcon className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
               <Input
                 type="search"
                 placeholder="Search orders…"
-                className="pl-8 w-[200px] lg:w-[280px]"
+                className="w-full pl-8 sm:w-[200px] lg:w-[260px]"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
-            <Button variant="outline" size="icon">
-              <FilterIcon className="size-4" />
+            <Button variant="outline" asChild>
+              <Link to="/orders">View all orders</Link>
             </Button>
           </div>
         </div>
         <div className="mt-4">
-          <Tabs defaultValue="All" onValueChange={setFilter} className="w-full">
+          <Tabs
+            value={filter}
+            onValueChange={(value) => setFilter(value as OrderFilter)}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-4 lg:w-[420px]">
               <TabsTrigger value="All">All</TabsTrigger>
               <TabsTrigger value="Active">Active</TabsTrigger>
@@ -110,93 +124,96 @@ export function OrderHistory() {
       </CardHeader>
 
       <CardContent>
-        {loading ? (
+        {error && orders.length > 0 ? (
+          <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-destructive">{error}</span>
+            <Button variant="outline" size="sm" onClick={() => void retry()}>
+              Retry
+            </Button>
+          </div>
+        ) : null}
+
+        {isLoading && orders.length === 0 ? (
           <div className="flex flex-col gap-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-14 w-full rounded-lg" />
+            {[1, 2, 3].map((index) => (
+              <Skeleton key={index} className="h-28 w-full rounded-2xl" />
             ))}
           </div>
+        ) : error && orders.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="font-semibold text-destructive">{error}</p>
+            <Button onClick={() => void retry()}>Try again</Button>
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="py-20 flex flex-col items-center gap-4 text-muted-foreground">
-            <div className="bg-muted size-16 rounded-full flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4 py-20 text-center text-muted-foreground">
+            <div className="flex size-16 items-center justify-center rounded-full bg-muted">
               <ShoppingBagIcon className="size-8" />
             </div>
-            <p className="font-medium">No orders yet</p>
-            <p className="text-sm">Your order history will appear here.</p>
+            <div>
+              <p className="font-medium">
+                {orders.length === 0 ? 'No orders yet' : 'No orders found'}
+              </p>
+              <p className="mt-1 text-sm">
+                {orders.length === 0
+                  ? 'Your order history will appear here once you place an order.'
+                  : 'Try a different tab or clear your search.'}
+              </p>
+            </div>
+            {orders.length === 0 ? (
+              <Button asChild>
+                <Link to="/restaurants">Browse restaurants</Link>
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setFilter('All');
+                  setSearch('');
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
           </div>
         ) : (
-          <>
-            {/* Desktop */}
-            <div className="hidden md:block rounded-md border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[120px]">Order ID</TableHead>
-                    <TableHead>Restaurant</TableHead>
-                    <TableHead>Items</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((order) => (
-                    <TableRow key={order._id}>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        #{order._id.slice(-6).toUpperCase()}
-                      </TableCell>
-                      <TableCell className="font-medium">{restaurantName(order)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-[250px] truncate">
-                        {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
-                      </TableCell>
-                      <TableCell className="text-sm">{formatDate(order.createdAt)}</TableCell>
-                      <TableCell className="font-semibold">
-                        ₹{order.totalAmount.toFixed(2)}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={order.status} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="size-8 p-0">
-                          <EyeIcon className="size-4 text-primary" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mobile */}
-            <div className="md:hidden flex flex-col gap-4">
-              {filtered.map((order) => (
-                <div key={order._id} className="p-4 rounded-xl border bg-card shadow-sm flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-primary font-mono text-sm">
-                      #{order._id.slice(-6).toUpperCase()}
-                    </span>
-                    <StatusBadge status={order.status} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold">{restaurantName(order)}</h4>
-                    <p className="text-xs text-muted-foreground">
-                      {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t text-sm">
-                    <span className="text-muted-foreground">{formatDate(order.createdAt)}</span>
-                    <span className="font-bold text-lg">₹{order.totalAmount.toFixed(2)}</span>
-                  </div>
-                  <Button variant="outline" className="w-full text-xs" size="sm">
-                    <EyeIcon className="size-3 mr-2" /> View Details
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </>
+          <div className="flex flex-col gap-4">
+            {filtered.map((order) => (
+              <CustomerOrderCard
+                key={order._id}
+                order={order}
+                onViewDetails={(selected) => setDetailsOrderId(selected._id)}
+                onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
+                onCancel={setCancelTarget}
+                onReorder={(selected) => void handleReorder(selected)}
+                isCancelling={cancellingId === order._id}
+                isReordering={reorderingId === order._id}
+              />
+            ))}
+          </div>
         )}
       </CardContent>
+
+      <OrderDetailsDialog
+        order={detailsOrder}
+        open={Boolean(detailsOrder)}
+        onOpenChange={(open) => {
+          if (!open) setDetailsOrderId(null);
+        }}
+        onCancel={(order) => setCancelTarget(order)}
+        onReorder={(order) => void handleReorder(order)}
+        isCancelling={Boolean(detailsOrder && cancellingId === detailsOrder._id)}
+        isReordering={Boolean(detailsOrder && reorderingId === detailsOrder._id)}
+      />
+
+      <CancelOrderDialog
+        order={cancelTarget}
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        onConfirm={() => void handleConfirmCancel()}
+        isCancelling={Boolean(cancelTarget && cancellingId === cancelTarget._id)}
+      />
     </Card>
-  )
+  );
 }

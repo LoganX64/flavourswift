@@ -13,8 +13,10 @@ import {
   endOptionalTransaction,
   startOptionalTransaction,
 } from '../utils/transactions.js';
+import { notifyOrderEvent } from './order-notification.service.js';
 
 const MAX_DELIVERY_INSTRUCTIONS_LENGTH = 300;
+const CUSTOMER_ORDER_RESTAURANT_FIELDS = 'name imageUrl';
 
 interface ValidatedCartLine {
   menuItemId: mongoose.Types.ObjectId;
@@ -284,19 +286,211 @@ export const placeOrderFromCart = async (
 };
 
 /**
- * Get all orders for a customer.
+ * Normalise a customer order so the list and detail endpoints always return
+ * a populated restaurant and the breakdown fields. Orders created before the
+ * breakdown fields existed fall back to safe values.
  */
-export const getCustomerOrders = async (userId: string) => {
-  return Order.find({ userId }).sort({ createdAt: -1 }).lean();
+const toCustomerOrder = (order: any) => {
+  const restaurant = order.restaurantId;
+  const populated =
+    restaurant && typeof restaurant === 'object' && 'name' in restaurant;
+
+  return {
+    _id: String(order._id),
+    userId: order.userId ? String(order.userId) : undefined,
+    restaurantId: {
+      _id: populated ? String(restaurant._id) : String(restaurant ?? ''),
+      name: populated ? restaurant.name : 'Restaurant',
+      imageUrl: populated ? restaurant.imageUrl ?? null : null,
+    },
+    items: (order.items ?? []).map((item: any) => ({
+      menuItemId: String(item.menuItemId),
+      name: item.name,
+      priceAtOrder: roundCurrency(item.priceAtOrder ?? 0),
+      quantity: item.quantity,
+    })),
+    subtotal: roundCurrency(order.subtotal ?? order.totalAmount ?? 0),
+    deliveryFee: roundCurrency(order.deliveryFee ?? 0),
+    taxAmount: roundCurrency(order.taxAmount ?? 0),
+    totalAmount: roundCurrency(order.totalAmount ?? 0),
+    deliveryInstructions: order.deliveryInstructions,
+    status: order.status,
+    rejectionReason: order.rejectionReason,
+    rejectionNote: order.rejectionNote,
+    addressSnapshot: order.addressSnapshot,
+    paymentId: order.paymentId ? String(order.paymentId) : undefined,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  };
+};
+
+const loadCustomerOrders = async (
+  filter: Record<string, unknown>
+): Promise<ReturnType<typeof toCustomerOrder>[]> => {
+  const orders = await Order.find(filter)
+    .populate('restaurantId', CUSTOMER_ORDER_RESTAURANT_FIELDS)
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return orders.map(toCustomerOrder);
+};
+
+const loadCancellationOrders = async (
+  userId: string,
+  orderIds: mongoose.Types.ObjectId[]
+): Promise<ReturnType<typeof toCustomerOrder>[]> => {
+  const orders = await Order.find({ _id: { $in: orderIds }, userId })
+    .populate('restaurantId', CUSTOMER_ORDER_RESTAURANT_FIELDS)
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return orders.map(toCustomerOrder);
 };
 
 /**
- * Get a single order for a customer.
+ * Get all orders for a customer, newest first, with the restaurant populated.
+ */
+export const getCustomerOrders = async (userId: string) => {
+  return loadCustomerOrders({ userId });
+};
+
+/**
+ * Get a single order for a customer. Orders owned by another customer are
+ * indistinguishable from missing orders.
  */
 export const getOrderDetails = async (userId: string, orderId: string) => {
+  if (!mongoose.Types.ObjectId.isValid(orderId)) {
+    throw new AppError('Invalid order ID', 400);
+  }
+
+  const order = await Order.findOne({ _id: orderId, userId })
+    .populate('restaurantId', CUSTOMER_ORDER_RESTAURANT_FIELDS)
+    .lean();
+
+  if (!order) {
+    throw new AppError('Order not found', 404);
+  }
+
+  return toCustomerOrder(order);
+};
+
+/**
+ * Cancel an unpaid (`created`) customer order.
+ *
+ * - Only the owner can cancel.
+ * - Cancelling one order in a split payment group cancels every order in that
+ *   group that is still `created` and marks the payment `CANCELLED`.
+ * - Paid or in-progress orders are rejected with `409`.
+ * - Repeating the request for an already-cancelled order is idempotent and
+ *   never duplicates notifications.
+ */
+export const cancelCustomerOrder = async (userId: string, orderId: string) => {
+  if (!mongoose.Types.ObjectId.isValid(orderId)) {
+    throw new AppError('Invalid order ID', 400);
+  }
+
   const order = await Order.findOne({ _id: orderId, userId }).lean();
   if (!order) {
     throw new AppError('Order not found', 404);
   }
-  return order;
+
+  const payment = order.paymentId
+    ? await Payment.findOne({ _id: order.paymentId, userId }).lean()
+    : null;
+
+  if (order.status !== 'created') {
+    const idempotent =
+      order.status === 'cancelled' &&
+      (!payment || payment.status === 'CANCELLED');
+
+    if (!idempotent) {
+      throw new AppError('Order can no longer be cancelled.', 409);
+    }
+
+    const currentOrders = await loadCancellationOrders(
+      userId,
+      payment ? payment.orderIds : [order._id]
+    );
+
+    return {
+      orders: currentOrders,
+      payment: payment
+        ? { _id: String(payment._id), status: payment.status }
+        : null,
+      alreadyCancelled: true,
+    };
+  }
+
+  if (payment?.status === 'SUCCESS') {
+    throw new AppError('Order can no longer be cancelled.', 409);
+  }
+
+  const groupOrders = payment
+    ? await Order.find({ _id: { $in: payment.orderIds }, userId }).lean()
+    : [order];
+
+  const cancellableIds = groupOrders
+    .filter((candidate) => candidate.status === 'created')
+    .map((candidate) => candidate._id);
+
+  // The target was read as `created`; keep it in the set even if a concurrent
+  // change made the group read stale.
+  if (!cancellableIds.some((id) => String(id) === String(order._id))) {
+    cancellableIds.push(order._id);
+  }
+
+  const session = await startOptionalTransaction();
+  const sessionOptions = session ? { session } : {};
+
+  try {
+    if (payment) {
+      await Payment.updateOne(
+        { _id: payment._id, userId },
+        { $set: { status: 'CANCELLED' } },
+        sessionOptions
+      );
+    }
+
+    await Order.updateMany(
+      { _id: { $in: cancellableIds }, userId, status: 'created' },
+      { $set: { status: 'cancelled' } },
+      sessionOptions
+    );
+
+    if (session) {
+      await session.commitTransaction();
+    }
+  } catch (error) {
+    if (session?.inTransaction()) {
+      await session.abortTransaction();
+    }
+    throw error;
+  } finally {
+    endOptionalTransaction(session);
+  }
+
+  const updatedOrders = await loadCancellationOrders(
+    userId,
+    payment ? payment.orderIds : [order._id]
+  );
+  const updatedPayment = payment
+    ? await Payment.findById(payment._id).lean()
+    : null;
+
+  // Notifications run after the transition commits and are best-effort. The
+  // idempotent path above returns early, so repeats never duplicate them.
+  const cancelledSet = new Set(cancellableIds.map((id) => String(id)));
+  await Promise.allSettled(
+    updatedOrders
+      .filter((candidate) => cancelledSet.has(candidate._id))
+      .map((candidate) => notifyOrderEvent(userId, candidate, 'cancelled'))
+  );
+
+  return {
+    orders: updatedOrders,
+    payment: updatedPayment
+      ? { _id: String(updatedPayment._id), status: updatedPayment.status }
+      : null,
+    alreadyCancelled: false,
+  };
 };

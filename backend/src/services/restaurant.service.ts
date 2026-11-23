@@ -8,9 +8,11 @@ import {
   DEFAULT_DELIVERY_TIME,
   PUBLIC_RESTAURANT_FIELDS,
   escapeRegex,
+  roundCurrency,
   toPublicMenuItem,
   toPublicRestaurant,
 } from '../utils/catalog.js';
+import { notifyOrderEvent } from './order-notification.service.js';
 
 /**
  * Create a new restaurant for an owner.
@@ -110,6 +112,8 @@ export const acceptOrder = async (orderId: string, restaurantId: string) => {
     .populate('userId', 'name email phone')
     .lean();
   if (!order) throw new AppError('Order not found or cannot be accepted', 404);
+
+  await notifyOrderEvent(order.userId, order, 'accepted');
   return order;
 };
 
@@ -130,6 +134,8 @@ export const rejectOrder = async (
     .populate('userId', 'name email phone')
     .lean();
   if (!order) throw new AppError('Order not found or cannot be rejected', 404);
+
+  await notifyOrderEvent(order.userId, order, 'rejected');
   return order;
 };
 
@@ -168,6 +174,18 @@ export const updateOrderStatus = async (orderId: string, restaurantId: string, s
   order.status = status;
   await order.save();
   await order.populate('userId', 'name email phone');
+
+  const notificationEvents = {
+    preparing: 'preparing',
+    out_for_delivery: 'out_for_delivery',
+    delivered: 'delivered',
+  } as const;
+
+  const event = notificationEvents[status as keyof typeof notificationEvents];
+  if (event) {
+    await notifyOrderEvent(order.userId, order, event);
+  }
+
   return order.toObject();
 };
 
@@ -376,7 +394,9 @@ export const searchRestaurantsAndItems = async (q: string) => {
 
 /**
  * Fetch earnings summary for a specific restaurant.
- * Sum of totalAmount for all 'delivered' orders.
+ * Earnings use the food subtotal for delivered orders, never the gross total
+ * that includes platform tax and delivery fees. Legacy orders without a
+ * subtotal fall back to their stored total.
  */
 export const getEarningsSummary = async (restaurantId: string) => {
   const deliveredOrders = await Order.find({
@@ -384,7 +404,12 @@ export const getEarningsSummary = async (restaurantId: string) => {
     status: 'delivered',
   }).lean();
 
-  const totalEarnings = deliveredOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+  const totalEarnings = roundCurrency(
+    deliveredOrders.reduce(
+      (sum, order) => sum + (order.subtotal ?? order.totalAmount),
+      0
+    )
+  );
 
   return {
     restaurantId,

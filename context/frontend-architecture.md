@@ -37,7 +37,7 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 
 | Folder                  | Owner Role         | Key Components                                              |
 | ----------------------- | ------------------ | ----------------------------------------------------------- |
-| `components/user/`      | Customer           | `UserNav`, `PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications` |
+| `components/user/`      | Customer           | `UserNav`, `PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications`, `orders/*` shared customer-order components |
 | `components/admin/`     | Admin              | `AdminSidebar`, `DashboardOverview`, `RestaurantManagement`, `OrderManagement`, `UserManagement`, `AnalyticsView`, `SettingsView`, `AdminFeedback`, `AdminPagination`, `AdminStatusBadge`, `ConfirmActionDialog`, `OrderDetailDialog`, `RestaurantDetailDialog`, `UserEditDialog` |
 | `components/restaurant/`| Restaurant Owner   | `RestaurantSidebar`, `DashboardOverview`, `LiveOrders`, `MenuEditor`, `OrderHistory`, `Settings` |
 | `components/ui/`        | Shared (shadcn/ui) | Primitive components only — no business logic              |
@@ -77,13 +77,21 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 - `/menus` → Global menus catalog
 - `/cart` → Authenticated MongoDB cart (protected)
 - `/checkout` → Profile gate, address selection and demo payment (protected)
-- `/orders`
+- `/orders` → API-backed customer order history, details, cancellation, reorder and payment result banners (protected)
 - `/user-dashboard` → Profile, addresses, payment methods, notifications
 
 `/cart` and `/checkout` require a customer session. Guests who try to open the
 cart are redirected to `/login` with a return path; signup preserves the same
 return path. Add-to-cart is available on the Menus catalog and Restaurant Public
 menu through `AddToCartButton`, which prompts guests to sign in first.
+
+`/orders` is customer-only and reads `GET /orders`. Checkout hands payment
+results over as `/orders?payment=<id>&status=success|failed`; the page shows the
+banner once, refreshes on success and removes those params. The dashboard
+`OrderHistory` tab and `DashboardOverview` recent orders reuse the same hook and
+components. Restaurant Public shows the signed-in customer's latest three
+orders for that restaurant and a sign-in prompt for guests; no fake previous
+orders or reviews exist.
 
 ---
 
@@ -139,6 +147,17 @@ mobile bottom nav mirrors the primary sections.
 - Cart data and mutations are owned by `useCart` over `api/cart.api.ts`;
   checkout and the demo payment flow are owned by `useCheckout` over
   `api/checkout.api.ts` and `api/payment.api.ts`
+- Customer orders are owned by `useCustomerOrders` over `api/order.api.ts`.
+  It fetches the list, exposes `refresh`/`retry`/`cancelOrder`/`reorder`, and
+  polls every 25 seconds only while at least one order is active and the
+  document is visible. Polling stops in hidden tabs and terminal states.
+  `useReorder` adds items sequentially through `CartContext`, reports skipped
+  unavailable items and never copies old prices.
+- Shared customer order UI lives in `components/user/orders/`
+  (`CustomerOrderCard`, `CustomerOrderStatusBadge`, `OrderStatusTimeline`,
+  `OrderDetailsDialog`, `CancelOrderDialog`, `OrderPaymentBanner`). Status
+  labels/groups/timeline helpers live in `utils/order-status.ts`; the `/orders`
+  page and dashboard do not duplicate them.
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
 - Public catalog data is owned by `usePublicRestaurants`, `usePublicRestaurant`,
   `useMenuCatalog` and `useRestaurantSearch`; shared request lifecycle

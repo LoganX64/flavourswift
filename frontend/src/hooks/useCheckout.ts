@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { addressApi, type Address } from '../api/address.api';
 import { checkoutApi } from '../api/checkout.api';
 import {
@@ -19,12 +20,6 @@ export interface PaymentSession {
   status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 }
 
-export interface PaymentResultState {
-  paymentId: string;
-  amount: number;
-  orderCount: number;
-}
-
 const toSession = (details: PaymentDetails): PaymentSession => ({
   paymentId: details.payment._id,
   amount: details.payment.amount,
@@ -37,6 +32,7 @@ const toSession = (details: PaymentDetails): PaymentSession => ({
  * state machine. Components stay presentational and never call the API.
  */
 export function useCheckout() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const {
     groups,
@@ -58,8 +54,6 @@ export function useCheckout() {
   const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [payingOutcome, setPayingOutcome] = useState<PaymentOutcome | null>(null);
-  const [successState, setSuccessState] = useState<PaymentResultState | null>(null);
-  const [failureState, setFailureState] = useState<PaymentResultState | null>(null);
 
   const effectiveUser = profile ?? user;
 
@@ -139,39 +133,31 @@ export function useCheckout() {
 
   const finishPayment = useCallback(
     (details: PaymentDetails) => {
-      const result: PaymentResultState = {
-        paymentId: details.payment._id,
-        amount: details.payment.amount,
-        orderCount: details.orders.length,
-      };
-
       setIsPaymentOpen(false);
       setPaymentSession(null);
 
+      const paymentId = encodeURIComponent(details.payment._id);
+
       if (details.payment.status === 'SUCCESS') {
-        setFailureState(null);
-        setSuccessState(result);
         clearLocalState();
         void refreshCart();
-        toast.success('Demo payment successful', {
-          description: 'Your order has been placed and sent to the restaurant.',
+        navigate(`/orders?payment=${paymentId}&status=success`, {
+          replace: true,
         });
         return;
       }
 
       if (details.payment.status === 'FAILED') {
-        setSuccessState(null);
-        setFailureState(result);
         void refreshCart();
-        toast.error('Demo payment failed', {
-          description: 'Your cart is unchanged. You can try again.',
+        navigate(`/orders?payment=${paymentId}&status=failed`, {
+          replace: true,
         });
         return;
       }
 
       setPaymentSession(toSession(details));
     },
-    [clearLocalState, refreshCart]
+    [clearLocalState, navigate, refreshCart]
   );
 
   const loadPayment = useCallback(
@@ -195,7 +181,7 @@ export function useCheckout() {
   );
 
   useEffect(() => {
-    if (!pendingPayment || paymentSession || successState || failureState) return;
+    if (!pendingPayment || paymentSession) return;
 
     let ignore = false;
     const paymentId = pendingPayment._id;
@@ -222,7 +208,7 @@ export function useCheckout() {
     return () => {
       ignore = true;
     };
-  }, [failureState, finishPayment, paymentSession, pendingPayment, successState]);
+  }, [finishPayment, paymentSession, pendingPayment]);
 
   const placeOrder = useCallback(async () => {
     if (!activeAddressId) {
@@ -236,8 +222,6 @@ export function useCheckout() {
     }
 
     setIsSubmitting(true);
-    setFailureState(null);
-    setSuccessState(null);
 
     try {
       const result = await checkoutApi.checkout({
@@ -296,11 +280,6 @@ export function useCheckout() {
     void loadPayment(pendingPayment._id);
   }, [loadPayment, pendingPayment]);
 
-  const retryPayment = useCallback(async () => {
-    setFailureState(null);
-    await placeOrder();
-  }, [placeOrder]);
-
   return {
     user: effectiveUser,
     profileComplete,
@@ -327,12 +306,9 @@ export function useCheckout() {
     isPaymentOpen,
     setIsPaymentOpen,
     payingOutcome,
-    successState,
-    failureState,
     placeOrder,
     confirmPayment,
     resumePendingPayment,
-    retryPayment,
     refreshCart,
   };
 }

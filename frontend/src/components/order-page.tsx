@@ -1,238 +1,420 @@
-import { useState } from "react"
-import { Filter, Clock, CheckCircle2, XCircle, ChevronLeft, ChevronRight, PackageSearch } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  PackageSearch,
+  RotateCw,
+  ShoppingBag,
+} from 'lucide-react';
+import type { Order } from '@/api/order.api';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { CancelOrderDialog } from '@/components/user/orders/CancelOrderDialog';
+import { CustomerOrderCard } from '@/components/user/orders/CustomerOrderCard';
+import { OrderDetailsDialog } from '@/components/user/orders/OrderDetailsDialog';
+import {
+  OrderPaymentBanner,
+  type PaymentBannerStatus,
+} from '@/components/user/orders/OrderPaymentBanner';
+import { useCustomerOrders } from '@/hooks/useCustomerOrders';
+import { cn } from '@/lib/utils';
+import {
+  CUSTOMER_ACTIVE_ORDER_STATUSES,
+  CUSTOMER_CLOSED_ORDER_STATUSES,
+  CUSTOMER_PAST_ORDER_STATUSES,
+} from '@/utils/order-status';
 
-// Dummy data for orders
-const ORDERS = [
-  {
-    id: "ORD-98234",
-    restaurant: "Domino's Pizza",
-    date: "May 14, 2026, 7:30 PM",
-    total: 24.99,
-    status: "in_progress",
-    items: "1x Margherita Pizza, 1x Garlic Bread, 2x Coke",
-    image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800&auto=format&fit=crop"
-  },
-  {
-    id: "ORD-98230",
-    restaurant: "Spice Route",
-    date: "May 12, 2026, 1:15 PM",
-    total: 35.50,
-    status: "delivered",
-    items: "2x Chicken Tikka Masala, 2x Garlic Naan",
-    image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?q=80&w=800&auto=format&fit=crop"
-  },
-  {
-    id: "ORD-98190",
-    restaurant: "Burger King",
-    date: "May 08, 2026, 8:45 PM",
-    total: 18.99,
-    status: "delivered",
-    items: "2x Whopper Meal, 1x Onion Rings",
-    image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?q=80&w=800&auto=format&fit=crop"
-  },
-  {
-    id: "ORD-98145",
-    restaurant: "Sushi Master",
-    date: "May 01, 2026, 6:20 PM",
-    total: 45.00,
-    status: "cancelled",
-    items: "1x Spicy Tuna Roll, 1x Dragon Roll, 2x Miso Soup",
-    image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?q=80&w=800&auto=format&fit=crop"
-  },
-  {
-    id: "ORD-98102",
-    restaurant: "Green Leaf",
-    date: "Apr 25, 2026, 12:00 PM",
-    total: 15.50,
-    status: "delivered",
-    items: "1x Caesar Salad, 1x Green Smoothie",
-    image: "https://images.unsplash.com/photo-1550304943-4f24f54ddde9?q=80&w=800&auto=format&fit=crop"
-  }
-]
+type DesktopFilter = 'all' | 'active' | 'delivered' | 'closed';
+type MobileTab = 'active' | 'past';
+
+const PAGE_SIZE = 5;
+
+const DESKTOP_FILTERS: { value: DesktopFilter; label: string }[] = [
+  { value: 'all', label: 'All Orders' },
+  { value: 'active', label: 'Orders in Progress' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'closed', label: 'Cancelled / Rejected' },
+];
+
+function OrderCardSkeleton() {
+  return (
+    <div className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <div className="flex items-start gap-4">
+        <Skeleton className="size-16 shrink-0 rounded-2xl sm:size-20" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-3 w-64" />
+          <Skeleton className="h-4 w-full max-w-sm" />
+        </div>
+      </div>
+      <div className="mt-4 flex justify-end gap-2 border-t border-dashed border-border pt-4">
+        <Skeleton className="h-9 w-28 rounded-full" />
+        <Skeleton className="h-9 w-28 rounded-full" />
+      </div>
+    </div>
+  );
+}
 
 export function OrderPage() {
-  const [desktopFilter, setDesktopFilter] = useState("all")
-  const [mobileTab, setMobileTab] = useState("active")
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Filter logic
-  const filteredOrders = ORDERS.filter(order => {
-    // Desktop filtering
-    if (window.innerWidth >= 768) {
-      if (desktopFilter === "all") return true
-      if (desktopFilter === "in_progress") return order.status === "in_progress"
-      if (desktopFilter === "delivered") return order.status === "delivered"
-      if (desktopFilter === "cancelled") return order.status === "cancelled"
-    } 
-    // Mobile filtering (Active vs Past)
-    else {
-      if (mobileTab === "active") return order.status === "in_progress"
-      if (mobileTab === "past") return order.status === "delivered" || order.status === "cancelled"
+  const {
+    orders,
+    isLoading,
+    isRefreshing,
+    error,
+    cancellingId,
+    reorderingId,
+    refresh,
+    retry,
+    cancelOrder,
+    reorder,
+  } = useCustomerOrders();
+
+  const [desktopFilter, setDesktopFilter] = useState<DesktopFilter>('all');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('active');
+  const [page, setPage] = useState(1);
+  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  // Checkout hands the payment outcome over in the URL. Capture it once during
+  // the first render so the banner survives the clean-up of those params.
+  const [paymentBanner, setPaymentBanner] =
+    useState<PaymentBannerStatus | null>(() => {
+      const params = new URLSearchParams(window.location.search);
+      const paymentId = params.get('payment');
+      const status = params.get('status');
+
+      return paymentId && (status === 'success' || status === 'failed')
+        ? status
+        : null;
+    });
+
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window === 'undefined'
+      ? false
+      : window.matchMedia('(max-width: 767px)').matches
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsMobileView(event.matches);
+      setPage(1);
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    const paymentId = searchParams.get('payment');
+    const status = searchParams.get('status');
+
+    if (!paymentId || (status !== 'success' && status !== 'failed')) {
+      return;
     }
-    return true
-  })
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "in_progress":
-        return <Badge variant="default" className="bg-blue-500 hover:bg-blue-600 flex items-center gap-1.5"><Clock className="size-3.5" /> In Progress</Badge>
-      case "delivered":
-        return <Badge variant="default" className="bg-green-600 hover:bg-green-700 flex items-center gap-1.5"><CheckCircle2 className="size-3.5" /> Delivered</Badge>
-      case "cancelled":
-        return <Badge variant="destructive" className="flex items-center gap-1.5"><XCircle className="size-3.5" /> Cancelled</Badge>
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('payment');
+    nextParams.delete('status');
+    setSearchParams(nextParams, { replace: true });
+
+    if (status === 'success') {
+      void refresh();
+    }
+  }, [refresh, searchParams, setSearchParams]);
+
+  const filteredOrders = useMemo(() => {
+    if (isMobileView) {
+      const statuses =
+        mobileTab === 'active'
+          ? CUSTOMER_ACTIVE_ORDER_STATUSES
+          : CUSTOMER_PAST_ORDER_STATUSES;
+      return orders.filter((order) => statuses.includes(order.status));
+    }
+
+    switch (desktopFilter) {
+      case 'active':
+        return orders.filter((order) =>
+          CUSTOMER_ACTIVE_ORDER_STATUSES.includes(order.status)
+        );
+      case 'delivered':
+        return orders.filter((order) => order.status === 'delivered');
+      case 'closed':
+        return orders.filter((order) =>
+          CUSTOMER_CLOSED_ORDER_STATUSES.includes(order.status)
+        );
+      case 'all':
       default:
-        return <Badge variant="secondary">{status}</Badge>
+        return orders;
     }
-  }
+  }, [desktopFilter, isMobileView, mobileTab, orders]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visibleOrders = filteredOrders.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [currentPage, totalPages]);
+
+  const detailsOrder = detailsOrderId
+    ? orders.find((order) => order._id === detailsOrderId) ?? null
+    : null;
+
+  const handleReorder = async (order: Order) => {
+    const result = await reorder(order);
+    if (result.addedCount > 0) {
+      navigate('/cart');
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTarget) return;
+    await cancelOrder(cancelTarget._id);
+    setCancelTarget(null);
+  };
+
+  const resetEmptyFilter = () => {
+    if (isMobileView) {
+      setMobileTab((current) => (current === 'active' ? 'past' : 'active'));
+    } else {
+      setDesktopFilter('all');
+    }
+    setPage(1);
+  };
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 md:px-8 py-8 max-w-7xl">
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-black text-foreground mb-2">My Orders</h1>
-          <p className="text-muted-foreground">Track, manage and view your order history.</p>
+      <div className="container mx-auto max-w-7xl px-4 py-8 md:px-8">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="mb-2 text-3xl font-black text-foreground md:text-4xl">
+              My Orders
+            </h1>
+            <p className="text-muted-foreground">
+              Track, manage and view your order history.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="w-fit rounded-full font-bold"
+            onClick={() => void refresh()}
+            disabled={isRefreshing || isLoading}
+          >
+            <RotateCw
+              className={cn('size-4', (isRefreshing || isLoading) && 'animate-spin')}
+            />
+            {isRefreshing ? 'Refreshing…' : 'Refresh'}
+          </Button>
         </div>
 
-        {/* Mobile Toggle (Visible only on small screens) */}
-        <div className="md:hidden flex bg-muted p-1 rounded-xl mb-6">
-          <Button 
-            variant={mobileTab === "active" ? "default" : "ghost"} 
-            className={`flex-1 rounded-lg font-bold ${mobileTab === "active" ? "shadow-sm" : ""}`}
-            onClick={() => setMobileTab("active")}
+        {paymentBanner ? (
+          <OrderPaymentBanner
+            status={paymentBanner}
+            onDismiss={() => setPaymentBanner(null)}
+          />
+        ) : null}
+
+        <div className="mb-6 flex rounded-xl bg-muted p-1 md:hidden">
+          <Button
+            variant={mobileTab === 'active' ? 'default' : 'ghost'}
+            className={cn(
+              'flex-1 rounded-lg font-bold',
+              mobileTab === 'active' && 'shadow-sm'
+            )}
+            onClick={() => {
+              setMobileTab('active');
+              setPage(1);
+            }}
           >
             Active Orders
           </Button>
-          <Button 
-            variant={mobileTab === "past" ? "default" : "ghost"} 
-            className={`flex-1 rounded-lg font-bold ${mobileTab === "past" ? "shadow-sm" : ""}`}
-            onClick={() => setMobileTab("past")}
+          <Button
+            variant={mobileTab === 'past' ? 'default' : 'ghost'}
+            className={cn(
+              'flex-1 rounded-lg font-bold',
+              mobileTab === 'past' && 'shadow-sm'
+            )}
+            onClick={() => {
+              setMobileTab('past');
+              setPage(1);
+            }}
           >
             Past Orders
           </Button>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-8 items-start">
-          
-          {/* Desktop Filters Sidebar */}
-          <div className="hidden md:flex flex-col w-64 shrink-0 sticky top-24">
-            <div className="bg-card p-5 rounded-xl border shadow-sm flex flex-col gap-2">
-              <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                <Filter className="size-5 text-muted-foreground" /> Filters
-              </h3>
-              
-              <Button 
-                variant={desktopFilter === "all" ? "default" : "ghost"} 
-                className={`justify-start font-medium text-sm w-full ${desktopFilter === "all" ? "" : "text-muted-foreground hover:bg-muted/50"}`}
-                onClick={() => setDesktopFilter("all")}
-              >
-                All Orders
-              </Button>
-              <Button 
-                variant={desktopFilter === "in_progress" ? "default" : "ghost"} 
-                className={`justify-start font-medium text-sm w-full ${desktopFilter === "in_progress" ? "" : "text-muted-foreground hover:bg-muted/50"}`}
-                onClick={() => setDesktopFilter("in_progress")}
-              >
-                Orders in Progress
-              </Button>
-              <Button 
-                variant={desktopFilter === "delivered" ? "default" : "ghost"} 
-                className={`justify-start font-medium text-sm w-full ${desktopFilter === "delivered" ? "" : "text-muted-foreground hover:bg-muted/50"}`}
-                onClick={() => setDesktopFilter("delivered")}
-              >
-                Delivered
-              </Button>
-              <Button 
-                variant={desktopFilter === "cancelled" ? "default" : "ghost"} 
-                className={`justify-start font-medium text-sm w-full ${desktopFilter === "cancelled" ? "" : "text-muted-foreground hover:bg-muted/50"}`}
-                onClick={() => setDesktopFilter("cancelled")}
-              >
-                Cancelled
-              </Button>
-            </div>
-          </div>
+        <div className="flex flex-col items-start gap-8 md:flex-row">
+          <aside className="sticky top-24 hidden w-64 shrink-0 flex-col md:flex">
+            <div className="flex flex-col gap-2 rounded-xl border bg-card p-5 shadow-sm">
+              <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+                <Filter className="size-5 text-muted-foreground" />
+                Filters
+              </h2>
 
-          {/* Orders List */}
-          <div className="flex-1 w-full flex flex-col gap-4 sm:gap-6">
-            {filteredOrders.length === 0 ? (
-              <div className="bg-card border border-dashed border-muted-foreground/30 rounded-3xl p-12 flex flex-col items-center justify-center text-center">
-                <div className="bg-muted p-4 rounded-full mb-4">
-                  <PackageSearch className="size-10 text-muted-foreground" />
+              {DESKTOP_FILTERS.map((filter) => (
+                <Button
+                  key={filter.value}
+                  variant={desktopFilter === filter.value ? 'default' : 'ghost'}
+                  className={cn(
+                    'w-full justify-start text-sm font-medium',
+                    desktopFilter !== filter.value &&
+                      'text-muted-foreground hover:bg-muted/50'
+                  )}
+                  onClick={() => {
+                    setDesktopFilter(filter.value);
+                    setPage(1);
+                  }}
+                >
+                  {filter.label}
+                </Button>
+              ))}
+            </div>
+          </aside>
+
+          <div className="flex w-full flex-1 flex-col gap-4 sm:gap-6">
+            {error && orders.length > 0 ? (
+              <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <span className="font-medium text-destructive">{error}</span>
+                <Button variant="outline" size="sm" onClick={() => void retry()}>
+                  Retry
+                </Button>
+              </div>
+            ) : null}
+
+            {isLoading && orders.length === 0 ? (
+              <>
+                <OrderCardSkeleton />
+                <OrderCardSkeleton />
+                <OrderCardSkeleton />
+              </>
+            ) : error && orders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-destructive/30 bg-destructive/5 p-12 text-center">
+                <h2 className="mb-2 text-xl font-bold">Could not load your orders</h2>
+                <p className="mb-6 max-w-md text-muted-foreground">{error}</p>
+                <Button onClick={() => void retry()}>Try again</Button>
+              </div>
+            ) : filteredOrders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-muted-foreground/30 bg-card p-12 text-center">
+                <div className="mb-4 rounded-full bg-muted p-4">
+                  {orders.length === 0 ? (
+                    <ShoppingBag className="size-10 text-muted-foreground" />
+                  ) : (
+                    <PackageSearch className="size-10 text-muted-foreground" />
+                  )}
                 </div>
-                <h3 className="text-xl font-bold mb-2">No orders found</h3>
-                <p className="text-muted-foreground max-w-md">You don't have any orders matching the selected filter.</p>
+                <h2 className="mb-2 text-xl font-bold">
+                  {orders.length === 0 ? 'No orders yet' : 'No orders found'}
+                </h2>
+                <p className="mb-6 max-w-md text-muted-foreground">
+                  {orders.length === 0
+                    ? 'Your order history will appear here once you place an order.'
+                    : 'You do not have any orders matching the selected filter.'}
+                </p>
+                {orders.length === 0 ? (
+                  <Button asChild>
+                    <Link to="/restaurants">Browse restaurants</Link>
+                  </Button>
+                ) : (
+                  <Button variant="outline" onClick={resetEmptyFilter}>
+                    {isMobileView
+                      ? mobileTab === 'active'
+                        ? 'View past orders'
+                        : 'View active orders'
+                      : 'Show all orders'}
+                  </Button>
+                )}
               </div>
             ) : (
-              filteredOrders.map(order => (
-                <div key={order.id} className="bg-card rounded-3xl p-5 sm:p-7 shadow-sm border border-border transition-all hover:shadow-md">
-                  <div className="flex items-start sm:items-center justify-between mb-4 pb-4 border-b border-dotted border-border/50">
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2 text-foreground">
-                        <span role="img" aria-label="package">📦</span> {order.restaurant}
-                      </h2>
-                      <p className="text-xs text-muted-foreground font-mono mt-1">{order.id} • {order.date}</p>
-                    </div>
-                    <div className="shrink-0 mt-1 sm:mt-0">
-                      {getStatusBadge(order.status)}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <div className="relative shrink-0">
-                        <img
-                          src={order.image}
-                          alt={order.restaurant}
-                          className="size-16 sm:size-20 rounded-2xl object-cover shadow-sm"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-base sm:text-lg text-foreground line-clamp-1">Order Items</h3>
-                        <p className="text-muted-foreground text-xs sm:text-sm line-clamp-2 mt-0.5">{order.items}</p>
-                        <p className="text-primary font-black mt-1.5 text-sm sm:text-base">${order.total.toFixed(2)}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 sm:gap-3 shrink-0 pt-3 sm:pt-0 border-t border-dotted border-border/50 sm:border-0">
-                      {order.status === "in_progress" && (
-                        <Button className="w-full sm:w-auto rounded-full px-6 h-10 font-bold shadow-sm">
-                          Track Order
-                        </Button>
-                      )}
-                      {order.status === "delivered" && (
-                        <Button variant="outline" className="w-full sm:w-auto rounded-full px-6 h-10 font-bold text-primary border-primary/20 hover:bg-primary/5">
-                          Reorder
-                        </Button>
-                      )}
-                      {order.status === "cancelled" && (
-                        <Button variant="secondary" className="w-full sm:w-auto rounded-full px-6 h-10 font-bold">
-                          View Details
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
+              visibleOrders.map((order) => (
+                <CustomerOrderCard
+                  key={order._id}
+                  order={order}
+                  onViewDetails={(selected) => setDetailsOrderId(selected._id)}
+                  onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
+                  onCancel={setCancelTarget}
+                  onReorder={(selected) => void handleReorder(selected)}
+                  isCancelling={cancellingId === order._id}
+                  isReordering={reorderingId === order._id}
+                />
               ))
             )}
 
-            {/* Pagination */}
-            {filteredOrders.length > 0 && (
-              <div className="flex justify-center items-center gap-2 pt-8 pb-4">
-                <Button variant="outline" size="icon" className="size-10 rounded-xl" disabled>
+            {filteredOrders.length > 0 && totalPages > 1 ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-4 pb-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-10 rounded-xl"
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  disabled={currentPage === 1}
+                  aria-label="Previous page"
+                >
                   <ChevronLeft className="size-5" />
                 </Button>
-                <Button variant="default" size="icon" className="size-10 rounded-xl font-bold">1</Button>
-                <Button variant="ghost" size="icon" className="size-10 rounded-xl font-bold">2</Button>
-                <Button variant="ghost" size="icon" className="size-10 rounded-xl font-bold">3</Button>
-                <Button variant="outline" size="icon" className="size-10 rounded-xl">
+
+                {pageNumbers.map((pageNumber) => (
+                  <Button
+                    key={pageNumber}
+                    variant={currentPage === pageNumber ? 'default' : 'ghost'}
+                    size="icon"
+                    className="size-10 rounded-xl font-bold"
+                    onClick={() => setPage(pageNumber)}
+                    aria-label={`Page ${pageNumber}`}
+                    aria-current={currentPage === pageNumber ? 'page' : undefined}
+                  >
+                    {pageNumber}
+                  </Button>
+                ))}
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-10 rounded-xl"
+                  onClick={() =>
+                    setPage((current) => Math.min(totalPages, current + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                  aria-label="Next page"
+                >
                   <ChevronRight className="size-5" />
                 </Button>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
+
+      <OrderDetailsDialog
+        order={detailsOrder}
+        open={Boolean(detailsOrder)}
+        onOpenChange={(open) => {
+          if (!open) setDetailsOrderId(null);
+        }}
+        onCancel={(order) => setCancelTarget(order)}
+        onReorder={(order) => void handleReorder(order)}
+        isCancelling={Boolean(detailsOrder && cancellingId === detailsOrder._id)}
+        isReordering={Boolean(detailsOrder && reorderingId === detailsOrder._id)}
+      />
+
+      <CancelOrderDialog
+        order={cancelTarget}
+        open={Boolean(cancelTarget)}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        onConfirm={() => void handleConfirmCancel()}
+        isCancelling={Boolean(cancelTarget && cancellingId === cancelTarget._id)}
+      />
     </div>
-  )
+  );
 }

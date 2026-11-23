@@ -1,7 +1,15 @@
 import { Router } from 'express';
-import { checkout, fetchCustomerOrders, fetchOrderById } from '../controllers/order.controller.js';
+import {
+  cancelOrder,
+  checkout,
+  fetchCustomerOrders,
+  fetchOrderById,
+} from '../controllers/order.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { orderFromCartSchema } from '../utils/validation.js';
+import {
+  orderFromCartSchema,
+  orderIdParamSchema,
+} from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 
 const router = Router();
@@ -11,6 +19,7 @@ router.use(authenticate, authorize('customer'));
 
 router.post('/', validate(orderFromCartSchema), checkout);
 router.get('/', fetchCustomerOrders);
-router.get('/:id', fetchOrderById);
+router.get('/:id', validate(orderIdParamSchema), fetchOrderById);
+router.put('/:id/cancel', validate(orderIdParamSchema), cancelOrder);
 
 export default router;

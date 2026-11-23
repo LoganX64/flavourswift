@@ -1,37 +1,25 @@
-import { useState, useEffect, useContext } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MapPinIcon, ShoppingBagIcon, EyeIcon } from "lucide-react"
-import { Link } from "react-router-dom"
-import { orderApi, type Order } from "@/api/order.api"
 import { addressApi, type Address } from "@/api/address.api"
 import { PersonalInfo } from "./PersonalInfo"
-import { toast } from "sonner"
-
-const STATUS_MAP: Record<Order["status"], { label: string; className: string }> = {
-  created:          { label: "Created",          className: "bg-muted text-muted-foreground" },
-  placed:           { label: "Placed",            className: "bg-blue-100 text-blue-700" },
-  accepted:         { label: "Accepted",          className: "bg-indigo-100 text-indigo-700" },
-  preparing:        { label: "Preparing",         className: "bg-yellow-100 text-yellow-700" },
-  out_for_delivery: { label: "Out for Delivery",  className: "bg-orange-100 text-orange-700" },
-  delivered:        { label: "Delivered",         className: "bg-green-100 text-green-700" },
-  rejected:         { label: "Rejected",          className: "bg-red-100 text-red-700" },
-  cancelled:        { label: "Cancelled",         className: "bg-destructive/10 text-destructive" },
-}
-
-function StatusBadge({ status }: { status: Order["status"] }) {
-  const s = STATUS_MAP[status] ?? { label: status, className: "" }
-  return <Badge variant="secondary" className={s.className}>{s.label}</Badge>
-}
+import { CustomerOrderStatusBadge } from "./orders/CustomerOrderStatusBadge"
+import { useCustomerOrders } from "@/hooks/useCustomerOrders"
+import {
+  formatCurrency,
+  formatOrderDate,
+  getOrderRestaurantName,
+} from "@/utils/order-status"
 
 export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) => void }) {
   const [defaultAddress, setDefaultAddress] = useState<Address | null>(null)
   const [loadingAddress, setLoadingAddress] = useState(true)
 
-  const [recentOrders, setRecentOrders] = useState<Order[]>([])
-  const [loadingOrders, setLoadingOrders] = useState(true)
+  const { orders, isLoading: loadingOrders } = useCustomerOrders({ poll: false })
+  const recentOrders = orders.slice(0, 3)
 
   useEffect(() => {
     addressApi.getAll()
@@ -41,24 +29,7 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
       })
       .catch((err) => console.error("Failed to load addresses", err))
       .finally(() => setLoadingAddress(false))
-
-    orderApi.getMyOrders()
-      .then((orders) => {
-        setRecentOrders(orders.slice(0, 3)) // Get top 3 recent orders
-      })
-      .catch((err) => console.error("Failed to load orders", err))
-      .finally(() => setLoadingOrders(false))
   }, [])
-
-  const restaurantName = (o: Order) =>
-    typeof o.restaurantId === "object" ? o.restaurantId.name : "Restaurant"
-
-  const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    })
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -131,16 +102,16 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
                   <div key={order._id} className="flex items-center justify-between p-4 rounded-xl border bg-card hover:bg-muted/30 transition-colors">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold">{restaurantName(order)}</span>
-                        <StatusBadge status={order.status} />
+                        <span className="font-bold">{getOrderRestaurantName(order)}</span>
+                        <CustomerOrderStatusBadge status={order.status} />
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                       </p>
-                      <span className="text-xs text-muted-foreground">{formatDate(order.createdAt)}</span>
+                      <span className="text-xs text-muted-foreground">{formatOrderDate(order.createdAt)}</span>
                     </div>
                     <div className="text-right flex flex-col items-end gap-2">
-                      <span className="font-bold text-lg">₹{order.totalAmount.toFixed(2)}</span>
+                      <span className="font-bold text-lg">{formatCurrency(order.totalAmount)}</span>
                       <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => onTabChange("orders")}>
                         <EyeIcon className="size-3 mr-1" /> View
                       </Button>

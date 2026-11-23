@@ -42,7 +42,7 @@ This document provides a comprehensive list of all API endpoints available in th
 | PUT | `/restaurant/orders/:id/accept` | Accept a `placed` order (`placed` → `accepted`) | Yes (Owner) |
 | PUT | `/restaurant/orders/:id/reject` | Reject a `placed` order. Body: `{ "reason": "string", "note": "string (optional)" }` | Yes (Owner) |
 | PUT | `/restaurant/orders/:id/status` | Advance status. Body: `{ "status": "preparing" \| "out_for_delivery" \| "delivered" }` | Yes (Owner) |
-| GET | `/restaurant/earnings` | Fetch restaurant earnings summary | Yes (Owner) |
+| GET | `/restaurant/earnings` | Fetch restaurant earnings summary (delivered food subtotals, falling back to `totalAmount` for legacy orders) | Yes (Owner) |
 | POST | `/restaurant` | Register a new restaurant | Yes (Owner) |
 | GET | `/restaurant` | Fetch all restaurants | No |
 | GET | `/restaurant/:id` | Fetch restaurant by ID | No |
@@ -184,12 +184,26 @@ All routes require an authenticated customer.
 | :--- | :--- | :--- | :---: |
 | POST | `/checkout` | Revalidate profile/address/cart/restaurants/items; create one order per restaurant plus a `PENDING` payment; `201` new, `200` resumed | Yes (Customer) |
 | POST | `/orders` | Same checkout handler as `/checkout` | Yes (Customer) |
-| GET | `/orders` | Fetch the customer's own order history | Yes (Customer) |
-| GET | `/orders/:id` | Fetch one customer-owned order | Yes (Customer) |
+| GET | `/orders` | Fetch the customer's own orders, newest first, restaurant populated (`name`, `imageUrl`) with breakdown fields and legacy fallbacks | Yes (Customer) |
+| GET | `/orders/:id` | Fetch one customer-owned order; `400` malformed id, `404` not owned/missing | Yes (Customer) |
+| PUT | `/orders/:id/cancel` | Cancel an unpaid (`created`) order and every still-`created` order in its payment group; sets `Payment.status` to `CANCELLED`; idempotent | Yes (Customer) |
 
 Checkout body: `{ addressId, deliveryInstructions? }` (instructions max 300
 characters). Totals are always recalculated server-side. Checkout never clears
 the cart; only a successful payment does.
+
+Customer order rules:
+
+- `GET /orders` includes every status, including `created` and `cancelled`.
+  Orders without feature-28 breakdown fields return `subtotal ?? totalAmount`,
+  `deliveryFee: 0` and `taxAmount: 0`.
+- `PUT /orders/:id/cancel` is allowed only while the target order is `created`.
+  Once the order is `placed` or later it returns `409 Order can no longer be
+  cancelled.`
+- Repeating the cancellation of an already-cancelled order with a `CANCELLED`
+  payment returns `alreadyCancelled: true` and creates no duplicate
+  notifications. The cart is never changed by cancellation.
+
 
 ## 💰 Payments (`/payments`)
 | Method | Endpoint | Description | Auth Required |
@@ -200,7 +214,13 @@ the cart; only a successful payment does.
 
 Demo-confirm and the webhook share the same idempotent finalization. `SUCCESS`
 marks orders `placed` and clears the cart; `FAILED` cancels `created` orders and
-keeps the cart.
+keeps the cart. `CANCELLED` is set only by the customer unpaid-order
+cancellation endpoint.
+
+Payment/navigation notifications are best-effort and created after the
+transition commits. A successful payment creates one `Order placed`
+notification per restaurant order; a failed payment creates one `Payment
+failed` notification per payment group.
 
 ## 💳 Payment Methods (`/payment-methods`)
 | Method | Endpoint | Description | Auth Required |
@@ -218,6 +238,12 @@ keeps the cart.
 | PUT | `/notifications/read-all` | Mark all notifications as read | Yes |
 | PUT | `/notifications/:id/read` | Mark specific notification as read | Yes |
 | DELETE | `/notifications/:id` | Delete a notification | Yes |
+
+Order lifecycle services create customer notifications automatically for
+`placed`, `accepted`, `rejected`, `preparing`, `out_for_delivery`, `delivered`,
+`cancelled` and `payment_failed`. Notification failures are logged and never
+change the order/payment response. Clients do not create order notifications
+through `POST /notifications`.
 
 ## 🛡️ Admin Dashboard (`/admin`)
 | Method | Endpoint | Description | Auth Required |

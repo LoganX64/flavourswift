@@ -4,8 +4,11 @@ import {
   AlertCircle,
   ChevronLeft,
   Clock,
+  Loader2,
   MapPin,
+  RotateCcw,
   Search,
+  ShoppingBag,
   Star,
   Store,
   Truck,
@@ -27,12 +30,23 @@ import {
   CatalogErrorState,
   CatalogGridSkeleton,
 } from '@/components/catalog/catalog-states';
+import { CustomerOrderStatusBadge } from '@/components/user/orders/CustomerOrderStatusBadge';
+import { useAuth } from '@/hooks/useAuth';
+import { useCustomerOrders } from '@/hooks/useCustomerOrders';
 import { usePublicRestaurant } from '@/hooks/usePublicRestaurant';
+import { useReorder } from '@/hooks/useReorder';
+import type { Order } from '@/api/order.api';
 import {
   formatCurrency,
   formatDeliveryTime,
   restaurantPlaceholder,
 } from '@/utils/catalog';
+import {
+  canReorderCustomerOrder,
+  formatOrderDate,
+  formatOrderId,
+  getOrderRestaurantId,
+} from '@/utils/order-status';
 
 function RestaurantNotFound() {
   return (
@@ -89,8 +103,28 @@ export default function RestaurantPublic() {
   const { restaurant, menu, isLoading, error, notFound, retry } =
     usePublicRestaurant(id);
 
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const isCustomer = user?.role === 'customer';
+  const {
+    orders: customerOrders,
+    isLoading: isLoadingPreviousOrders,
+    error: previousOrdersError,
+  } = useCustomerOrders({
+    enabled: !isAuthLoading && isCustomer,
+    poll: false,
+  });
+  const { reorder, reorderingId } = useReorder();
+
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const previousOrders = useMemo(() => {
+    if (!restaurant) return [];
+
+    return customerOrders
+      .filter((order) => getOrderRestaurantId(order) === restaurant._id)
+      .slice(0, 3);
+  }, [customerOrders, restaurant]);
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -143,6 +177,13 @@ export default function RestaurantPublic() {
   const clearMenuFilters = () => {
     setSearchQuery('');
     setActiveCategory('all');
+  };
+
+  const handlePreviousOrderReorder = async (order: Order) => {
+    const result = await reorder(order);
+    if (result.addedCount > 0) {
+      navigate('/cart');
+    }
   };
 
   return (
@@ -411,6 +452,87 @@ export default function RestaurantPublic() {
                 <Button asChild className="w-full font-bold">
                   <Link to="/cart">View cart</Link>
                 </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-2xl border border-muted/50 bg-card py-0 shadow-sm">
+              <CardContent className="flex flex-col gap-3 p-5">
+                <h3 className="flex items-center gap-2 border-b pb-3 text-base font-extrabold text-foreground">
+                  <ShoppingBag className="size-5 text-primary" />
+                  Previous orders
+                </h3>
+
+                {isAuthLoading ||
+                (isCustomer && isLoadingPreviousOrders) ? (
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-20 w-full rounded-xl" />
+                    <Skeleton className="h-20 w-full rounded-xl" />
+                  </div>
+                ) : !isCustomer ? (
+                  <>
+                    <p className="text-xs font-semibold leading-relaxed text-muted-foreground">
+                      Sign in to see your previous orders from this restaurant
+                      and reorder your favourites.
+                    </p>
+                    <Button asChild variant="outline" className="w-full font-bold">
+                      <Link to="/login">Sign in</Link>
+                    </Button>
+                  </>
+                ) : previousOrdersError ? (
+                  <p className="text-xs font-semibold text-destructive">
+                    {previousOrdersError}
+                  </p>
+                ) : previousOrders.length === 0 ? (
+                  <p className="text-xs font-semibold leading-relaxed text-muted-foreground">
+                    You have not ordered from this restaurant yet. Your previous
+                    orders will appear here.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {previousOrders.map((order) => (
+                      <div
+                        key={order._id}
+                        className="rounded-xl border border-border bg-background p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] text-muted-foreground">
+                            {formatOrderId(order._id)}
+                          </span>
+                          <CustomerOrderStatusBadge status={order.status} />
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs font-semibold text-foreground">
+                          {order.items
+                            .map((item) => `${item.quantity}× ${item.name}`)
+                            .join(', ')}
+                        </p>
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-border pt-2 text-xs">
+                          <span className="text-muted-foreground">
+                            {formatOrderDate(order.createdAt)}
+                          </span>
+                          <span className="font-extrabold text-foreground">
+                            {formatCurrency(order.totalAmount)}
+                          </span>
+                        </div>
+                        {canReorderCustomerOrder(order.status) ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2 w-full border-primary/20 font-bold text-primary hover:bg-primary/5"
+                            onClick={() => void handlePreviousOrderReorder(order)}
+                            disabled={reorderingId === order._id}
+                          >
+                            {reorderingId === order._id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <RotateCcw className="size-3.5" />
+                            )}
+                            Reorder
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

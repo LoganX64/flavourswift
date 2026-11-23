@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { placeOrderFromCart, getCustomerOrders, getOrderDetails } from '../services/order.service.js';
+import {
+  placeOrderFromCart,
+  getCustomerOrders,
+  getOrderDetails,
+  cancelCustomerOrder,
+} from '../services/order.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export const checkout = async (req: Request, res: Response, next: NextFunction) => {
@@ -38,6 +43,21 @@ export const fetchOrderById = async (req: Request, res: Response, next: NextFunc
 
     const order = await getOrderDetails(userId as string, req.params.id as string);
     res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const cancelOrder = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw new AppError('Authentication required', 401);
+
+    const result = await cancelCustomerOrder(
+      userId as string,
+      req.params.id as string
+    );
+    res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

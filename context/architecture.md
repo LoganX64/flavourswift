@@ -175,7 +175,13 @@ Used for:
   secret-verified mock webhook (`POST /payments/webhook`) finalizes the payment
 - `SUCCESS` moves orders to `placed` and clears the cart
 - `FAILED` cancels `created` orders and keeps the cart intact
+- A customer can cancel an unpaid (`created`) order group through
+  `PUT /orders/:id/cancel`; this sets the payment to `CANCELLED`, cancels every
+  still-`created` order in the group, keeps the cart and is impossible once an
+  order is `placed`
 - Payment/order transitions are idempotent and server-side only
+- Customer order notifications are best-effort, created after commit and never
+  roll back a transition
 
 ---
 
@@ -241,6 +247,8 @@ Once an order is created:
 
 - Checkout leaves the cart intact
 - Failed payments keep the cart and cancel unpaid `created` orders
+- Customer cancellation of an unpaid order keeps the cart and never refunds or
+  mutates order items
 - Successful payments clear the cart inside the payment finalization flow
 
 ---

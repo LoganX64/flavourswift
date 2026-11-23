@@ -147,103 +147,13 @@ export function CheckoutPage() {
     isPaymentOpen,
     setIsPaymentOpen,
     payingOutcome,
-    successState,
-    failureState,
     placeOrder,
     confirmPayment,
     resumePendingPayment,
-    retryPayment,
     refreshCart,
   } = useCheckout();
 
   const [paymentMethod, setPaymentMethod] = useState('card');
-
-  if (successState) {
-    return (
-      <div className="container mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 py-12">
-        <Card className="w-full rounded-3xl text-center shadow-lg">
-          <CardContent className="flex flex-col items-center gap-4 p-8 sm:p-12">
-            <div className="flex size-20 items-center justify-center rounded-full bg-primary/10">
-              <CheckCircle2 className="size-11 text-primary" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tight">Payment successful</h1>
-            <p className="max-w-md text-muted-foreground">
-              Your demo payment was confirmed and{' '}
-              {successState.orderCount}{' '}
-              {successState.orderCount === 1 ? 'order was' : 'orders were'} placed
-              with the restaurant.
-            </p>
-            <div className="w-full rounded-2xl bg-muted p-4 text-sm">
-              <div className="flex justify-between gap-4 py-1">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-bold">{formatCurrency(successState.amount)}</span>
-              </div>
-              <div className="flex justify-between gap-4 py-1">
-                <span className="text-muted-foreground">Orders</span>
-                <span className="font-bold">{successState.orderCount}</span>
-              </div>
-              <div className="flex flex-col gap-1 border-t pt-2 text-left sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-muted-foreground">Payment ID</span>
-                <span className="break-all font-mono text-xs font-semibold">
-                  {successState.paymentId}
-                </span>
-              </div>
-            </div>
-            <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button asChild>
-                <Link to="/profile?tab=orders">View orders</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link to="/restaurants">Continue shopping</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (failureState) {
-    return (
-      <div className="container mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 py-12">
-        <Card className="w-full rounded-3xl text-center shadow-lg">
-          <CardContent className="flex flex-col items-center gap-4 p-8 sm:p-12">
-            <div className="flex size-20 items-center justify-center rounded-full bg-destructive/10">
-              <AlertTriangle className="size-11 text-destructive" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tight">Payment failed</h1>
-            <p className="max-w-md text-muted-foreground">
-              The demo payment did not go through. Your cart is unchanged and no
-              order was placed.
-            </p>
-            <div className="w-full rounded-2xl bg-muted p-4 text-sm">
-              <div className="flex justify-between gap-4 py-1">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-bold">{formatCurrency(failureState.amount)}</span>
-              </div>
-              <div className="flex flex-col gap-1 border-t pt-2 text-left sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-muted-foreground">Payment ID</span>
-                <span className="break-all font-mono text-xs font-semibold">
-                  {failureState.paymentId}
-                </span>
-              </div>
-            </div>
-            <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button onClick={() => void retryPayment()} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                ) : null}
-                Try payment again
-              </Button>
-              <Button variant="outline" asChild>
-                <Link to="/cart">Back to cart</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   if (isLoadingData || (isCartLoading && groups.length === 0)) {
     return <CheckoutSkeleton />;

@@ -28,11 +28,105 @@ export const HISTORY_ORDER_STATUSES: OrderStatus[] = [
   'cancelled',
 ];
 
+/**
+ * Customer-facing status groups. `created` is an unpaid order that can still
+ * be cancelled or resumed at checkout, so it counts as active.
+ */
+export const CUSTOMER_ACTIVE_ORDER_STATUSES: OrderStatus[] = [
+  'created',
+  'placed',
+  'accepted',
+  'preparing',
+  'out_for_delivery',
+];
+
+export const CUSTOMER_PAST_ORDER_STATUSES: OrderStatus[] = [
+  'delivered',
+  'rejected',
+  'cancelled',
+];
+
+/** Terminal orders that were never delivered. */
+export const CUSTOMER_CLOSED_ORDER_STATUSES: OrderStatus[] = [
+  'rejected',
+  'cancelled',
+];
+
+export const CUSTOMER_ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  created: 'Awaiting payment',
+  placed: 'Placed',
+  accepted: 'Accepted',
+  preparing: 'Preparing',
+  out_for_delivery: 'Out for delivery',
+  delivered: 'Delivered',
+  rejected: 'Rejected',
+  cancelled: 'Cancelled',
+};
+
+export const CUSTOMER_ORDER_TIMELINE: {
+  status: OrderStatus;
+  label: string;
+}[] = [
+  { status: 'created', label: 'Created' },
+  { status: 'placed', label: 'Placed' },
+  { status: 'accepted', label: 'Accepted' },
+  { status: 'preparing', label: 'Preparing' },
+  { status: 'out_for_delivery', label: 'Out for delivery' },
+  { status: 'delivered', label: 'Delivered' },
+];
+
+export const getCustomerOrderStatusLabel = (status: OrderStatus): string =>
+  CUSTOMER_ORDER_STATUS_LABELS[status] ?? status.toUpperCase();
+
+export const isCustomerOrderActive = (status: OrderStatus): boolean =>
+  CUSTOMER_ACTIVE_ORDER_STATUSES.includes(status);
+
+export const isCustomerOrderPast = (status: OrderStatus): boolean =>
+  CUSTOMER_PAST_ORDER_STATUSES.includes(status);
+
+export const canCancelCustomerOrder = (status: OrderStatus): boolean =>
+  status === 'created';
+
+export const canReorderCustomerOrder = (status: OrderStatus): boolean =>
+  CUSTOMER_PAST_ORDER_STATUSES.includes(status);
+
+export const getCustomerOrderTimelineIndex = (status: OrderStatus): number =>
+  CUSTOMER_ORDER_TIMELINE.findIndex((step) => step.status === status);
+
+export interface OrderRestaurantReference {
+  restaurantId:
+    | string
+    | {
+        _id?: string;
+        name?: string;
+        imageUrl?: string | null;
+      };
+}
+
+export const getOrderRestaurantId = (order: OrderRestaurantReference): string => {
+  if (typeof order.restaurantId === 'string') return order.restaurantId;
+  return order.restaurantId?._id ?? '';
+};
+
+export const getOrderRestaurantName = (order: OrderRestaurantReference): string => {
+  if (typeof order.restaurantId === 'string') return 'Restaurant';
+  return order.restaurantId?.name?.trim() || 'Restaurant';
+};
+
+export const getOrderRestaurantImage = (
+  order: OrderRestaurantReference
+): string | null => {
+  if (typeof order.restaurantId === 'string') return null;
+  return order.restaurantId?.imageUrl ?? null;
+};
+
 export const getOrderStatusLabel = (status: OrderStatus): string =>
   ORDER_STATUS_LABELS[status] ?? status.toUpperCase();
 
 export const getOrderStatusBadgeClass = (status: OrderStatus): string => {
   switch (status) {
+    case 'created':
+      return 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400';
     case 'placed':
       return 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400';
     case 'accepted':

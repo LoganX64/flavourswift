@@ -8,6 +8,7 @@ import {
   endOptionalTransaction,
   startOptionalTransaction,
 } from '../utils/transactions.js';
+import { notifyOrderEvent } from './order-notification.service.js';
 
 export type PaymentOutcome = 'SUCCESS' | 'FAILED';
 
@@ -61,6 +62,32 @@ export const getCustomerPayment = async (userId: string, paymentId: string) => {
 };
 
 /**
+ * Create the customer-facing notifications for a committed payment outcome.
+ * A failed payment is one notification per payment group; a successful
+ * payment notifies per restaurant order. Failures are swallowed by
+ * `notifyOrderEvent`, so they can never affect the payment transition.
+ */
+const notifyPaymentOutcome = async (
+  payment: any,
+  status: PaymentOutcome
+): Promise<void> => {
+  const orders = await Order.find({ _id: { $in: payment.orderIds } })
+    .populate('restaurantId', 'name')
+    .lean();
+
+  if (status === 'SUCCESS') {
+    await Promise.allSettled(
+      orders.map((order) => notifyOrderEvent(payment.userId, order, 'placed'))
+    );
+    return;
+  }
+
+  if (orders.length > 0) {
+    await notifyOrderEvent(payment.userId, orders[0], 'payment_failed');
+  }
+};
+
+/**
  * Development-only finalisation for standalone MongoDB deployments that do
  * not support transactions. The payment status is claimed atomically, then
  * order/cart updates are applied with compensating rollback on failure.
@@ -106,6 +133,8 @@ const finalizeWithoutTransaction = async (
 
     throw error;
   }
+
+  await notifyPaymentOutcome(payment, status);
 
   return {
     ...(await loadPaymentResponse(payment.toObject())),
@@ -174,6 +203,8 @@ export const finalizePayment = async (
     }
 
     await session.commitTransaction();
+
+    await notifyPaymentOutcome(payment, status);
 
     return {
       ...(await loadPaymentResponse(payment.toObject())),
