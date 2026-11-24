@@ -144,7 +144,7 @@ export function PaymentMethods() {
                   <CreditCardIcon className="size-5 text-primary" />
                   <span className="font-bold">{method.provider}</span>
                 </div>
-                {method.isDefault && <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">Default</Badge>}
+                {method.isDefault && <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-600 border-emerald-500/20">Default</Badge>}
               </div>
               <CardContent className="p-6 flex flex-col gap-3">
                 {method.last4 && (

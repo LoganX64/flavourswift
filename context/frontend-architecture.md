@@ -217,6 +217,7 @@ in feature 28. No cart state is persisted in the browser.
 
 - shadcn/ui components
 - Neutral base + orange theme
+- Light mode only — no theme provider, toggle or dark tokens
 - Consistent spacing & typography
 
 ---

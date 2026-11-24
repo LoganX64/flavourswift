@@ -126,17 +126,17 @@ export const getOrderStatusLabel = (status: OrderStatus): string =>
 export const getOrderStatusBadgeClass = (status: OrderStatus): string => {
   switch (status) {
     case 'created':
-      return 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400';
+      return 'bg-amber-500/10 text-amber-700 border-amber-500/20';
     case 'placed':
-      return 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400';
+      return 'bg-amber-500/10 text-amber-700 border-amber-500/20';
     case 'accepted':
-      return 'bg-blue-500/10 text-blue-700 border-blue-500/20 dark:text-blue-400';
+      return 'bg-blue-500/10 text-blue-700 border-blue-500/20';
     case 'preparing':
-      return 'bg-violet-500/10 text-violet-700 border-violet-500/20 dark:text-violet-400';
+      return 'bg-violet-500/10 text-violet-700 border-violet-500/20';
     case 'out_for_delivery':
-      return 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20 dark:text-cyan-400';
+      return 'bg-cyan-500/10 text-cyan-700 border-cyan-500/20';
     case 'delivered':
-      return 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400';
+      return 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20';
     case 'rejected':
       return 'bg-destructive/10 text-destructive border-destructive/20';
     case 'cancelled':

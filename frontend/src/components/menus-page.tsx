@@ -347,7 +347,7 @@ export function MenusPage() {
   return (
     <div className="min-h-screen bg-muted/10 pb-20">
       {/* Banner */}
-      <div className="relative mb-8 border-b border-border bg-primary/5 py-8 dark:bg-card md:py-10">
+      <div className="relative mb-8 border-b border-border bg-primary/5 py-8 md:py-10">
         <div className="absolute left-3 top-3 z-10 md:hidden">
           <Button
             onClick={() => navigate(-1)}

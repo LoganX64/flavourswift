@@ -266,7 +266,7 @@ export default function RestaurantPublic() {
 
               <div className="grid w-full shrink-0 grid-cols-3 justify-items-center gap-2 border-t border-muted pt-3.5 md:w-auto md:border-t-0 md:pt-0">
                 <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
-                  <div className="flex items-center gap-0.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 md:text-sm">
+                  <div className="flex items-center gap-0.5 text-xs font-extrabold text-emerald-700 md:text-sm">
                     {restaurant.rating > 0 ? (
                       <>
                         {restaurant.rating.toFixed(1)}

@@ -9,10 +9,38 @@ change.
 
 ## Current Goal
 
-- No active feature. `30-demo-data.md` is complete and verified; awaiting the
-  next feature specification.
+- No active feature. Dark mode removal and `30-demo-data.md` are complete and
+  verified; awaiting the next feature specification.
 
 ## Completed
+
+- Dark Mode Removal — Full implementation (frontend):
+  - Removed `components/theme-provider.tsx` and `components/mode-toggle.tsx`,
+    plus every `ModeToggle` usage (public navbar desktop/mobile and the three
+    dashboard headers). The app no longer applies a theme class and no longer
+    follows the OS color scheme.
+  - Removed the `.dark` token block from `index.css`; kept the class-based
+    `@custom-variant dark` so shadcn/ui's built-in `dark:` utilities stay inert,
+    and set `color-scheme: light` so native controls stay light.
+  - Forced Sonner toasts to light (`components/ui/sonner.tsx`) and removed the
+    now-unused `next-themes` dependency and lockfile entries.
+  - Removed feature-level `dark:` overrides from order status badges, auth
+    imagery, catalog banners, restaurant settings/public page, payment method
+    and payment-result surfaces.
+  - **Docs:** Updated `context/ui-context.md` (replaced the Dark Mode tokens with
+    a light-only rule) and this tracker.
+  - **Verification:** `pnpm exec tsc -b --noEmit` and `pnpm build` pass.
+    Targeted ESLint reports only pre-existing errors (`PaymentMethods.tsx`
+    explicit `any`, `UserDashboard.tsx` unused imports). The built CSS contains
+    no `.dark` token block, no `prefers-color-scheme` rules, and the bundle has
+    no `foodieflow-theme` reference. A headless Edge check against `vite
+    preview` confirmed the home page renders without a `dark` class on `<html>`
+    and without theme-toggle controls. Remaining `dark:` selectors come from
+    untouched shadcn/ui primitives and cannot activate because no `.dark` class
+    is ever applied.
+  - **Notes:** Primitive shadcn/ui files were left untouched per the code
+    standards, apart from the local `sonner` wrapper, which had to drop
+    `next-themes`; their `dark:` utilities are dead code gated behind `.dark`.
 
 - `30-demo-data.md` — Full implementation (backend + frontend):
   - **Seed CLI:** Added `backend/src/scripts/seed-demo.ts` and `npm run seed:demo`. Default run is a pure upsert by natural keys (user email, restaurant owner, category/menu `{ restaurantId, name }`, address `{ userId, label }`, payment method `{ userId, token }`, fixed ids for orders/payments/notifications) and empties the demo cart without deleting it. `--reset` deletes only demo-scoped records. Passwords use bcrypt cost 10 and are reset on every run; the script prints counts and credentials.
@@ -300,9 +328,14 @@ change.
 
 ## Open Questions
 
-- None. Feature 30 scope is implemented and verified.
+- None. Feature 30 scope and dark mode removal are implemented and verified.
 
 ## Architecture Decisions
+
+- **Light-only UI (2026-11-24):** Dark mode was removed. There is no theme
+  provider, theme toggle, or `.dark` token set. `.dark` is never applied, so
+  shadcn/ui dark utilities are inert; do not add feature-level `dark:`
+  overrides. Toasts are forced to light and `color-scheme` is pinned to light.
 
 - **Feature 30 demo data (2026-11-23):** Demo data is seed-only and bounded.
   Caps are 10 restaurants, 10 active categories per restaurant and 10

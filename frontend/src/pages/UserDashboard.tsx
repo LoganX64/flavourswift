@@ -17,7 +17,6 @@ import { SecurityTab } from "@/components/user/SecurityTab";
 import { DashboardOverview } from "@/components/user/DashboardOverview";
 import { AuthContext } from "@/context/AuthContext";
 import { Toaster } from "@/components/ui/sonner";
-import { ModeToggle } from "@/components/mode-toggle";
 import {
   UserIcon,
   ShoppingBagIcon,
@@ -97,9 +96,6 @@ export function UserDashboard() {
             <span className="font-semibold text-sm md:text-base">
               {tabLabels[activeTab] ?? "My Account"}
             </span>
-            <div className="ml-auto">
-              <ModeToggle />
-            </div>
           </header>
 
           {/* ── Main Content ── */}

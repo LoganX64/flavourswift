@@ -24,7 +24,7 @@ export function OrderPaymentBanner({
     >
       <div className="flex items-start gap-3">
         {isSuccess ? (
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
         ) : (
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
         )}
@@ -32,7 +32,7 @@ export function OrderPaymentBanner({
           <p
             className={`font-bold ${
               isSuccess
-                ? 'text-emerald-800 dark:text-emerald-300'
+                ? 'text-emerald-800'
                 : 'text-destructive'
             }`}
           >

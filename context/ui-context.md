@@ -88,28 +88,12 @@ This version reflects the **latest CSS variable setup**, including the updated r
 
 ---
 
-# 🌙 Dark Mode
+# ☀️ Light Mode Only
 
-| Token | Value |
-|------|------|
-| background | oklch(0.145 0 0) |
-| foreground | oklch(0.985 0 0) |
-| card | oklch(0.205 0 0) |
-| card-foreground | oklch(0.985 0 0) |
-| popover | oklch(0.205 0 0) |
-| popover-foreground | oklch(0.985 0 0) |
-| primary | oklch(0.47 0.157 37.304) |
-| primary-foreground | oklch(0.98 0.016 73.684) |
-| secondary | oklch(0.274 0.006 286.033) |
-| secondary-foreground | oklch(0.985 0 0) |
-| muted | oklch(0.269 0 0) |
-| muted-foreground | oklch(0.708 0 0) |
-| accent | oklch(0.269 0 0) |
-| accent-foreground | oklch(0.985 0 0) |
-| destructive | oklch(0.704 0.191 22.216) |
-| border | oklch(1 0 0 / 10%) |
-| input | oklch(1 0 0 / 15%) |
-| ring | oklch(0.556 0 0) |
+The application is light-only. There is no theme switcher and no `.dark`
+token set. Do not add dark-mode classes to feature components; shadcn/ui
+primitives still ship inert `dark:` utilities, which only activate if a
+`.dark` class is present on the root (it never is).
 
 ---
 
@@ -127,4 +111,5 @@ This version reflects the **latest CSS variable setup**, including the updated r
 - Uses **only implemented CSS variables**
 - Fully aligned with your current codebase
 - Updated radius for tighter UI (0.45rem)
-- No extra design abstractions beyond what's defined in `:root` and `.dark`
+- No extra design abstractions beyond what's defined in `:root`
+- `color-scheme: light` keeps native controls light regardless of OS theme

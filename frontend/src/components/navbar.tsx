@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/hooks/useAuth"
 import { useCart } from "@/hooks/useCart"
-import { ModeToggle } from "@/components/mode-toggle"
 
 export function Navbar() {
   const navigate = useNavigate()
@@ -64,8 +63,6 @@ export function Navbar() {
               {cartLink}
             </Button>
 
-            <ModeToggle />
-            
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
@@ -118,8 +115,6 @@ export function Navbar() {
             <Button variant="ghost" size="icon" asChild className="relative">
               {cartLink}
             </Button>
-
-            <ModeToggle />
 
             <Button variant="ghost" size="icon" asChild>
               <Link to="/profile">

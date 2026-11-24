@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { ModeToggle } from "@/components/mode-toggle";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -97,7 +96,6 @@ export default function RestaurantDashboard() {
             </Breadcrumb>
 
             <div className="ml-auto flex items-center gap-2">
-              <ModeToggle />
               <Button
                 variant="ghost"
                 size="icon"

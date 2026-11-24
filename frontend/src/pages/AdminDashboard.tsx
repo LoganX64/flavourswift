@@ -9,7 +9,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/sonner';
 import { Separator } from '@/components/ui/separator';
-import { ModeToggle } from '@/components/mode-toggle';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -108,10 +107,6 @@ export default function AdminDashboard() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-
-            <div className="ml-auto flex items-center gap-2">
-              <ModeToggle />
-            </div>
           </header>
 
           <main className="flex-1 bg-background/50 p-4 lg:p-6">

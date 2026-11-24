@@ -388,14 +388,14 @@ export function Settings() {
               <div className="mt-2 flex flex-wrap justify-center gap-2 md:justify-start">
                 <Badge
                   variant="secondary"
-                  className="border-none bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-400"
+                  className="border-none bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700"
                 >
                   {restaurant?.isApproved ? 'Verified Partner' : 'Pending Approval'}
                 </Badge>
                 {restaurant?.isActive && (
                   <Badge
                     variant="secondary"
-                    className="border-none bg-blue-500/10 px-2.5 py-1 font-semibold text-blue-700 dark:text-blue-400"
+                    className="border-none bg-blue-500/10 px-2.5 py-1 font-semibold text-blue-700"
                   >
                     Store Open
                   </Badge>
