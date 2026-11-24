@@ -9,10 +9,43 @@ change.
 
 ## Current Goal
 
-- No active feature. Dark mode removal and `30-demo-data.md` are complete and
-  verified; awaiting the next feature specification.
+- No active feature. The landing-page hero redesign, dark mode removal and
+  `30-demo-data.md` are complete and verified; awaiting the next feature
+  specification.
 
 ## Completed
+
+- Landing page hero redesign — UI change (desktop only):
+  - Rebuilt the desktop hero in `frontend/src/components/hero-section.tsx` as a
+    two-column layout on the plain white page background (no card, panel tint,
+    border or shadow), with the column gap removed.
+  - **Left column:** eyebrow pill (`Multi-restaurant ordering`), a headline with
+    `craving` in the primary color, the existing subtitle, an integrated search
+    widget (search input + location selector + `Find Food` button in one
+    bordered, rounded, shadowed card) and three trust chips
+    (`Multi-restaurant cart`, `One secure checkout`, `Order tracking`).
+  - **Right column:** a framer-motion image carousel (`framer-motion@14.14.0`)
+    that shows one image at a time and auto-advances every 4 s with no arrows or
+    scroll. The outgoing image shrinks, rotates back (`rotateY`) and fades out
+    while the next image grows forward; scale/rotation use a spring and opacity
+    uses a 0.45 s ease. `prefers-reduced-motion` pauses auto-advance and removes
+    the transition.
+  - Slides use the user-supplied transparent PNGs directly from
+    `frontend/public/assets/`:
+    `indian-food-thali-on-transparent-background.png` (scaled 1.2× to offset its
+    transparent padding), `roasted-chicken-dinner-platter-delicious-feast.png`,
+    `delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png` and
+    `delicious-sesame-chicken-wings-platter.png`. Images render with
+    `object-contain` and a drop shadow; there are no circular crops, rings or
+    checkerboard backgrounds. The 11.5 MB thali original and the other large
+    source files are untouched.
+  - Removed the earlier floating thumbnail images, the `hero-spin` keyframes and
+    the optimized 480×480 JPEG copies. Also removed the unused `@/assets/hero.png`
+    import and the `Card`/`CardContent` usage. The compact mobile hero (location
+    row + search bar) is unchanged because the redesigned block is desktop-only.
+  - **Verification:** `pnpm exec tsc -b --noEmit` passes. No app run was
+    performed for the final iteration per instruction; the user verifies the UI
+    in their dev server.
 
 - Navbar bottom border removal — UI tweak:
   - Removed the `border-b` class from the public navbar `<header>` in

@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, MapPin, Search } from 'lucide-react';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import {
+  ChevronDown,
+  CreditCard,
+  MapPin,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Truck,
+} from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Card, CardContent } from './ui/card';
 import { Label } from './ui/label';
 import {
   Dialog,
@@ -15,9 +23,39 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
-import heroImage from '@/assets/hero.png';
 
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
+
+const HERO_IMAGES: Array<{ src: string; alt: string; scaleClass?: string }> = [
+  {
+    src: '/assets/indian-food-thali-on-transparent-background.png',
+    alt: 'Indian food thali',
+    scaleClass: 'scale-[1.2]',
+  },
+  {
+    src: '/assets/roasted-chicken-dinner-platter-delicious-feast.png',
+    alt: 'Roasted chicken platter',
+  },
+  {
+    src: '/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png',
+    alt: 'Korean fried chicken with sesame seeds and green onions',
+  },
+  {
+    src: '/assets/delicious-sesame-chicken-wings-platter.png',
+    alt: 'Sesame chicken wings platter',
+  },
+];
+
+const HERO_IMAGE_VARIANTS: Variants = {
+  center: { scale: 1, rotateY: 0, opacity: 1, zIndex: 20 },
+  hidden: { scale: 0.72, rotateY: 35, opacity: 0, zIndex: 10 },
+};
+
+const HERO_IMAGE_TRANSITION = {
+  scale: { type: 'spring', stiffness: 120, damping: 20, mass: 0.8 },
+  rotateY: { type: 'spring', stiffness: 120, damping: 20, mass: 0.8 },
+  opacity: { duration: 0.45, ease: 'easeInOut' },
+} as const;
 
 export const HeroSection = () => {
   const navigate = useNavigate();
@@ -27,6 +65,18 @@ export const HeroSection = () => {
   const [locationOpen, setLocationOpen] = useState(false);
   const [pincodeDraft, setPincodeDraft] = useState('');
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [activeImage, setActiveImage] = useState(0);
+  const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+
+    const timer = window.setInterval(() => {
+      setActiveImage((index) => (index + 1) % HERO_IMAGES.length);
+    }, 4000);
+
+    return () => window.clearInterval(timer);
+  }, [shouldReduceMotion]);
 
   const openLocationDialog = () => {
     setPincodeDraft(location?.pincode ?? '');
@@ -109,64 +159,97 @@ export const HeroSection = () => {
       </div>
 
       {/* Desktop Version - Hidden on Mobile */}
-      <div className="hidden md:flex relative w-full h-[500px] lg:h-[600px] items-center justify-center overflow-hidden rounded-xl shadow-xl">
-        {/* Background Image */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-700 hover:scale-105"
-          style={{ backgroundImage: `url(${heroImage})` }}
-        >
-          <div className="absolute inset-0 bg-black/40" />
-        </div>
+      <div className="hidden md:grid relative w-full grid-cols-2 items-center py-10 lg:py-16">
+        {/* Text & Search - Left */}
+        <div className="relative z-10 flex flex-col gap-6">
+          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+            <Sparkles className="size-3.5" />
+            Multi-restaurant ordering
+          </div>
 
-        {/* Content Card */}
-        <div className="relative z-10 w-full px-4">
-          <Card className="max-w-3xl mx-auto border-none shadow-2xl bg-background/95 backdrop-blur-sm">
-            <CardContent className="p-6 md:p-10 flex flex-col gap-6">
-              <div className="flex-col gap-2 text-center md:text-left">
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground capitalize leading-tight">
-                  discover your next craving
-                </h1>
-                <p className="text-muted-foreground text-lg">
-                  Fresh ingredients, bold flavors, and unforgettable meals await.
-                </p>
+          <div className="flex flex-col gap-4">
+            <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl lg:leading-[1.1]">
+              Discover your next <span className="text-primary">craving</span>
+            </h1>
+            <p className="max-w-md text-base text-muted-foreground lg:text-lg">
+              Fresh ingredients, bold flavors, and unforgettable meals await.
+            </p>
+          </div>
+
+          <form onSubmit={handleSearchSubmit} className="max-w-xl">
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-primary/5 transition-shadow focus-within:shadow-xl lg:flex-row lg:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search for dishes..."
+                  aria-label="Search dishes"
+                  className="h-11 border-0 bg-transparent pl-10 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                />
               </div>
 
-              <form
-                onSubmit={handleSearchSubmit}
-                className="flex flex-col md:flex-row gap-3"
+              <div className="hidden h-8 w-px bg-border lg:block" />
+
+              <button
+                type="button"
+                onClick={openLocationDialog}
+                className="flex h-11 items-center gap-2 rounded-xl px-3 text-left transition-colors hover:bg-muted/60"
               >
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                  <Input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search for dishes..."
-                    aria-label="Search dishes"
-                    className="pl-10 h-12 border-muted-foreground/20 focus-visible:ring-primary"
+                <MapPin className="size-4 shrink-0 text-primary" />
+                <span className="truncate text-sm font-medium text-foreground">
+                  {location ? location.label : 'Select location'}
+                </span>
+                <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground lg:ml-1" />
+              </button>
+
+              <Button type="submit" className="h-11 shrink-0 rounded-xl px-6 font-semibold">
+                Find Food
+              </Button>
+            </div>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <ShoppingBag className="size-4 text-primary" />
+              Multi-restaurant cart
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <CreditCard className="size-4 text-primary" />
+              One secure checkout
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <Truck className="size-4 text-primary" />
+              Order tracking
+            </span>
+          </div>
+        </div>
+
+        {/* Food Showcase - Right */}
+        <div className="relative flex h-full items-center justify-center">
+          <div className="relative aspect-square w-full max-w-[300px] [perspective:1400px] lg:max-w-[420px] xl:max-w-[460px]">
+            {HERO_IMAGES.map((image, index) => {
+              const isActive = index === activeImage;
+
+              return (
+                <motion.div
+                  key={image.src}
+                  initial={false}
+                  animate={isActive ? 'center' : 'hidden'}
+                  variants={HERO_IMAGE_VARIANTS}
+                  transition={shouldReduceMotion ? { duration: 0 } : HERO_IMAGE_TRANSITION}
+                  aria-hidden={!isActive}
+                  className="absolute inset-0 drop-shadow-2xl"
+                >
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    className={`size-full object-contain ${image.scaleClass ?? ''}`}
                   />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={openLocationDialog}
-                  className="relative flex h-12 flex-1 items-center gap-2 rounded-md border border-muted-foreground/20 bg-background px-3 text-left transition-colors hover:bg-muted/50"
-                >
-                  <MapPin className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {location ? location.label : 'Select your location'}
-                  </span>
-                  <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
-                </button>
-
-                <Button
-                  type="submit"
-                  className="h-12 px-8 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold"
-                >
-                  Find Food
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
