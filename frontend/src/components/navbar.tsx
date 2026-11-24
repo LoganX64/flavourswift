@@ -45,7 +45,7 @@ export function Navbar() {
   )
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full bg-background">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
         {/* Logo - Left */}
         <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ export function Navbar() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-                <SheetHeader className="border-b pb-6">
+                <SheetHeader className="pb-6">
                   <SheetTitle className="text-left flex items-center gap-2 text-2xl">
                     <UtensilsCrossed className="size-6 text-primary" />
                     FoodieFlow

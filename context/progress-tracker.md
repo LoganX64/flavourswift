@@ -14,6 +14,15 @@ change.
 
 ## Completed
 
+- Navbar bottom border removal — UI tweak:
+  - Removed the `border-b` class from the public navbar `<header>` in
+    `frontend/src/components/navbar.tsx` and the `border-b` from the mobile
+    slide-out menu's `SheetHeader`. A briefly added `shadow-sm` was also removed.
+    The glass effect (`backdrop-blur`, translucent `bg-background/95` and
+    `supports-[backdrop-filter]:bg-background/60`) was replaced with a solid
+    `bg-background`. The navbar is now flat and opaque: no border, shadow, or
+    blur; layout and stickiness are unchanged.
+
 - Dark Mode Removal — Full implementation (frontend):
   - Removed `components/theme-provider.tsx` and `components/mode-toggle.tsx`,
     plus every `ModeToggle` usage (public navbar desktop/mobile and the three
