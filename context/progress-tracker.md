@@ -15,6 +15,24 @@ change.
 
 ## Completed
 
+- FlavorSwift rebrand — branding/data change:
+  - Renamed the user-facing `FoodieFlow` brand to `FlavorSwift` in the navbar,
+    customer login/signup, admin login, restaurant login/register, browser title
+    and README heading. The admin email placeholder now uses
+    `admin@flavorswift.com`.
+  - Migrated the demo email domain from `@foodieflow.test` to
+    `@flavorswift.test` in `seed-demo.ts`, `demo-accounts.ts`, README and
+    `30-demo-data.md`, and updated the five demo user records in MongoDB. JWTs
+    carry `userId`, so existing sessions are unaffected.
+  - Updated the demo promotion notification title in the seed and in the
+    existing DB record. The sample database name in `.env.example` is now
+    `flavorswift`.
+  - **Left unchanged intentionally:** the `foodieflow_delivery_location`
+    localStorage key (renaming would reset saved locations) and historical
+    `foodieflow_cart` references in old docs.
+  - **Verification:** all visible brand strings now read FlavorSwift; the DB
+    migration reported 5 users and 1 notification updated.
+
 - Home category DB sync — data change:
   - Added the 11 missing Home shortcut categories to the demo restaurants with
     the idempotent `backend/src/scripts/add-home-categories.ts` script. The
