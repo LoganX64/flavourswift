@@ -94,7 +94,7 @@ export const Footer = () => {
                 <div className="bg-primary p-1.5 rounded-md">
                   <UtensilsCrossed className="size-6 text-primary-foreground" />
                 </div>
-                <span className="text-xl font-bold font-heading text-foreground">FlavorSwift</span>
+                <span className="text-xl font-bold font-heading text-[#F97316]">FlavorSwift</span>
               </Link>
               <p className="text-muted-foreground text-sm">
                 Eat what you love, where you love, when you love. Find the local flavors you crave, all at the tap of a button.

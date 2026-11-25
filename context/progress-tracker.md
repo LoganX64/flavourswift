@@ -15,6 +15,17 @@ change.
 
 ## Completed
 
+- Footer brand color tweak — UI change:
+  - Changed the footer `FlavorSwift` wordmark in
+    `frontend/src/components/footer.tsx` from `text-foreground` to
+    `text-[#F97316]`, matching the navbar logo color.
+  - A narrower `max-w-5xl` footer container and center-aligned footer columns
+    were tried and then reverted at the user's request; footer width, layout and
+    alignment are unchanged.
+  - **Note:** `bg-footer-bg` on the main footer block has no matching token in
+    `index.css`, so that class currently has no effect (the block renders on the
+    page background). Left unchanged because it was outside this request.
+
 - Catalog card refresh & Home copy polish — UI change:
   - Reworked the shared `FoodCard` used by `RestaurantCard` and `DishCard`:
     removed the outer border, ring and card shadows; removed the card/image
