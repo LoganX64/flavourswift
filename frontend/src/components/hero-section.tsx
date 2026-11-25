@@ -47,14 +47,15 @@ const HERO_IMAGES: Array<{ src: string; alt: string; scaleClass?: string }> = [
 ];
 
 const HERO_IMAGE_VARIANTS: Variants = {
-  center: { scale: 1, rotateY: 0, opacity: 1, zIndex: 20 },
-  hidden: { scale: 0.72, rotateY: 35, opacity: 0, zIndex: 10 },
+  center: { scale: 1, rotateY: 0, opacity: 1, filter: 'blur(0px)', zIndex: 20 },
+  hidden: { scale: 0.72, rotateY: 35, opacity: 0, filter: 'blur(16px)', zIndex: 10 },
 };
 
 const HERO_IMAGE_TRANSITION = {
-  scale: { type: 'spring', stiffness: 120, damping: 20, mass: 0.8 },
-  rotateY: { type: 'spring', stiffness: 120, damping: 20, mass: 0.8 },
-  opacity: { duration: 0.45, ease: 'easeInOut' },
+  scale: { type: 'spring', stiffness: 60, damping: 20, mass: 1 },
+  rotateY: { type: 'spring', stiffness: 60, damping: 20, mass: 1 },
+  opacity: { duration: 1, ease: 'easeInOut' },
+  filter: { duration: 1, ease: 'easeInOut' },
 } as const;
 
 export const HeroSection = () => {
@@ -239,12 +240,12 @@ export const HeroSection = () => {
                   variants={HERO_IMAGE_VARIANTS}
                   transition={shouldReduceMotion ? { duration: 0 } : HERO_IMAGE_TRANSITION}
                   aria-hidden={!isActive}
-                  className="absolute inset-0 drop-shadow-2xl"
+                  className="absolute inset-0"
                 >
                   <img
                     src={image.src}
                     alt={image.alt}
-                    className={`size-full object-contain ${image.scaleClass ?? ''}`}
+                    className={`size-full object-contain drop-shadow-2xl ${image.scaleClass ?? ''}`}
                   />
                 </motion.div>
               );

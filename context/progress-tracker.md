@@ -26,10 +26,11 @@ change.
     (`Multi-restaurant cart`, `One secure checkout`, `Order tracking`).
   - **Right column:** a framer-motion image carousel (`framer-motion@14.14.0`)
     that shows one image at a time and auto-advances every 4 s with no arrows or
-    scroll. The outgoing image shrinks, rotates back (`rotateY`) and fades out
-    while the next image grows forward; scale/rotation use a spring and opacity
-    uses a 0.45 s ease. `prefers-reduced-motion` pauses auto-advance and removes
-    the transition.
+    scroll. The outgoing image shrinks, rotates back (`rotateY`), blurs to 16 px
+    and fades out while the next image sharpens and grows forward. Scale/rotation
+    use a slow spring (`stiffness 60`, `mass 1`) and opacity/filter use a 1 s
+    ease. `prefers-reduced-motion` pauses auto-advance and removes the
+    transition.
   - Slides use the user-supplied transparent PNGs directly from
     `frontend/public/assets/`:
     `indian-food-thali-on-transparent-background.png` (scaled 1.2× to offset its
