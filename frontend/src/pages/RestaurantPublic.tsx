@@ -189,129 +189,127 @@ export default function RestaurantPublic() {
   return (
     <div className="min-h-screen bg-muted/10 pb-10">
       {/* Cover */}
-      <div className="relative h-[180px] w-full overflow-hidden bg-muted md:h-[240px]">
-        <img
-          src={restaurant.imageUrl || restaurantPlaceholder}
-          alt={restaurant.name}
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+      <div className="container mx-auto px-4 md:px-8">
+        <div className="relative h-[180px] w-full overflow-hidden rounded-2xl bg-muted md:h-[240px] md:rounded-3xl">
+          <img
+            src={restaurant.imageUrl || restaurantPlaceholder}
+            alt={restaurant.name}
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
 
-        <div className="absolute left-3 top-3 z-10">
-          <Button
-            onClick={() => navigate(-1)}
-            variant="secondary"
-            size="icon"
-            aria-label="Go back"
-            className="size-8 rounded-full border-none bg-background/95 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-primary hover:text-white"
-          >
-            <ChevronLeft className="size-4.5" />
-          </Button>
-        </div>
+          <div className="absolute left-3 top-3 z-10">
+            <Button
+              onClick={() => navigate(-1)}
+              variant="secondary"
+              size="icon"
+              aria-label="Go back"
+              className="size-8 rounded-full border-none bg-background/95 text-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-primary hover:text-white"
+            >
+              <ChevronLeft className="size-4.5" />
+            </Button>
+          </div>
 
-        <div className="absolute bottom-4 left-4 right-4 z-10">
-          <h1 className="truncate text-xl font-extrabold tracking-tight text-white drop-shadow md:text-3xl">
-            {restaurant.name}
-          </h1>
-          <p className="mt-1 truncate text-xs font-semibold text-white/85 md:text-sm">
-            {restaurant.cuisines.length > 0
-              ? restaurant.cuisines.join(' · ')
-              : restaurant.city}
-          </p>
+          <div className="absolute bottom-4 left-4 right-4 z-10">
+            <h1 className="truncate text-xl font-extrabold tracking-tight text-white drop-shadow md:text-3xl">
+              {restaurant.name}
+            </h1>
+            <p className="mt-1 truncate text-xs font-semibold text-white/85 md:text-sm">
+              {restaurant.cuisines.length > 0
+                ? restaurant.cuisines.join(' · ')
+                : restaurant.city}
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Profile header */}
-      <div className="container mx-auto px-4 -mt-10 md:-mt-14 relative z-20">
-        <Card className="overflow-hidden rounded-[1.25rem] border-none bg-card/95 py-0 shadow-2xl backdrop-blur-md">
-          <CardContent className="p-4 md:p-5">
-            <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-start">
-              <div className="flex w-full flex-col items-center gap-4 text-center md:w-auto md:flex-row md:items-start md:text-left">
-                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 shadow-inner md:size-16">
-                  <Store className="size-7 text-primary" />
-                </div>
+      <div className="container mx-auto px-4 pt-5 md:px-8 md:pt-6">
+        <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-start">
+          <div className="flex w-full flex-col items-center gap-4 text-center md:w-auto md:flex-row md:items-start md:text-left">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 shadow-inner md:size-16">
+              <Store className="size-7 text-primary" />
+            </div>
 
-                <div className="flex w-full flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
-                    <h2 className="text-xl font-extrabold tracking-tight text-foreground font-heading md:text-2xl">
-                      {restaurant.name}
-                    </h2>
-                    {restaurant.rating <= 0 ? (
-                      <Badge
-                        variant="outline"
-                        className="text-[9px] font-bold uppercase tracking-wider"
-                      >
-                        New
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  <p className="text-[11px] font-semibold text-muted-foreground md:text-xs">
-                    {restaurant.cuisines.length > 0
-                      ? restaurant.cuisines.join(', ')
-                      : 'Cuisines not listed yet'}
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-center gap-3.5 pt-0.5 text-[11px] font-bold text-muted-foreground/80 md:justify-start">
-                    <div className="flex items-center gap-1">
-                      <MapPin className="size-3.5 text-primary" />
-                      <span>
-                        {restaurant.addressLine}, {restaurant.city},{' '}
-                        {restaurant.state} {restaurant.pincode}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            <div className="flex w-full flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                <h2 className="text-xl font-extrabold tracking-tight text-foreground font-heading md:text-2xl">
+                  {restaurant.name}
+                </h2>
+                {restaurant.rating <= 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="text-[9px] font-bold uppercase tracking-wider"
+                  >
+                    New
+                  </Badge>
+                ) : null}
               </div>
 
-              <div className="grid w-full shrink-0 grid-cols-3 justify-items-center gap-2 border-t border-muted pt-3.5 md:w-auto md:border-t-0 md:pt-0">
-                <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
-                  <div className="flex items-center gap-0.5 text-xs font-extrabold text-emerald-700 md:text-sm">
-                    {restaurant.rating > 0 ? (
-                      <>
-                        {restaurant.rating.toFixed(1)}
-                        <Star className="size-3.5 fill-current" />
-                      </>
-                    ) : (
-                      'New'
-                    )}
-                  </div>
-                  <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
-                    Rating
-                  </span>
-                </div>
+              <p className="text-[11px] font-semibold text-muted-foreground md:text-xs">
+                {restaurant.cuisines.length > 0
+                  ? restaurant.cuisines.join(', ')
+                  : 'Cuisines not listed yet'}
+              </p>
 
-                <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
-                  <div className="flex items-center gap-0.5 text-xs font-extrabold text-foreground md:text-sm">
-                    <Clock className="size-3.5 text-primary" />
-                    <span>{restaurant.estimatedDeliveryTime}</span>
-                  </div>
-                  <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
-                    Minutes
-                  </span>
-                </div>
-
-                <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
-                  <div className="flex items-center gap-0.5 truncate text-xs font-extrabold text-foreground md:text-sm">
-                    <Truck className="size-3.5 shrink-0 text-primary" />
-                    <span>
-                      {restaurant.deliveryFee === 0
-                        ? 'Free'
-                        : formatCurrency(restaurant.deliveryFee)}
-                    </span>
-                  </div>
-                  <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
-                    Delivery
+              <div className="flex flex-wrap items-center justify-center gap-3.5 pt-0.5 text-[11px] font-bold text-muted-foreground/80 md:justify-start">
+                <div className="flex items-center gap-1">
+                  <MapPin className="size-3.5 text-primary" />
+                  <span>
+                    {restaurant.addressLine}, {restaurant.city},{' '}
+                    {restaurant.state} {restaurant.pincode}
                   </span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <p className="mt-4 max-w-4xl border-t border-muted pt-4 text-center text-[11px] leading-relaxed text-muted-foreground/90 md:text-left md:text-xs">
-              {restaurant.description || 'No description provided yet.'}
-            </p>
-          </CardContent>
-        </Card>
+          <div className="grid w-full shrink-0 grid-cols-3 justify-items-center gap-2 border-t border-muted pt-3.5 md:w-auto md:border-t-0 md:pt-0">
+            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+              <div className="flex items-center gap-0.5 text-xs font-extrabold text-emerald-700 md:text-sm">
+                {restaurant.rating > 0 ? (
+                  <>
+                    {restaurant.rating.toFixed(1)}
+                    <Star className="size-3.5 fill-current" />
+                  </>
+                ) : (
+                  'New'
+                )}
+              </div>
+              <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
+                Rating
+              </span>
+            </div>
+
+            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+              <div className="flex items-center gap-0.5 text-xs font-extrabold text-foreground md:text-sm">
+                <Clock className="size-3.5 text-primary" />
+                <span>{restaurant.estimatedDeliveryTime}</span>
+              </div>
+              <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
+                Minutes
+              </span>
+            </div>
+
+            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+              <div className="flex items-center gap-0.5 truncate text-xs font-extrabold text-foreground md:text-sm">
+                <Truck className="size-3.5 shrink-0 text-primary" />
+                <span>
+                  {restaurant.deliveryFee === 0
+                    ? 'Free'
+                    : formatCurrency(restaurant.deliveryFee)}
+                </span>
+              </div>
+              <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
+                Delivery
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p className="mt-4 max-w-4xl text-center text-[11px] leading-relaxed text-muted-foreground/90 md:text-left md:text-xs">
+          {restaurant.description || 'No description provided yet.'}
+        </p>
       </div>
 
       {/* Menu workspace */}
