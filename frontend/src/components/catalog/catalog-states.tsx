@@ -18,9 +18,11 @@ export function CatalogGridSkeleton({ count = 6 }: CatalogGridSkeletonProps) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="overflow-hidden rounded-2xl border border-muted/50 bg-card"
+          className="overflow-hidden rounded-2xl bg-card"
         >
-          <Skeleton className="aspect-[4/3] w-full rounded-none" />
+          <div className="p-2 pb-0">
+            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+          </div>
           <div className="flex flex-col gap-3 p-4">
             <Skeleton className="h-5 w-2/3" />
             <Skeleton className="h-3.5 w-full" />

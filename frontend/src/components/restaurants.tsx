@@ -1,6 +1,5 @@
-import { useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
 import { RestaurantCard } from './catalog/restaurant-card';
@@ -13,8 +12,10 @@ import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
 
 function RestaurantCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-muted/50 bg-card">
-      <Skeleton className="aspect-[4/3] w-full rounded-none" />
+    <div className="overflow-hidden rounded-2xl bg-card">
+      <div className="p-2 pb-0">
+        <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+      </div>
       <div className="flex flex-col gap-3 p-4">
         <Skeleton className="h-5 w-2/3" />
         <Skeleton className="h-3.5 w-full" />
@@ -48,7 +49,6 @@ function RestaurantStripSkeleton() {
 
 export const Restaurants = () => {
   const navigate = useNavigate();
-  const scrollRef = useRef<HTMLDivElement>(null);
   const { location, clearLocation } = useDeliveryLocation();
 
   const { restaurants, isLoading, error, retry } = usePublicRestaurants({
@@ -56,17 +56,6 @@ export const Restaurants = () => {
     limit: 6,
     pincode: location?.pincode,
   });
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (!scrollRef.current) return;
-
-    const { scrollLeft, clientWidth } = scrollRef.current;
-    const amount = clientWidth * 0.8;
-    scrollRef.current.scrollTo({
-      left: direction === 'left' ? scrollLeft - amount : scrollLeft + amount,
-      behavior: 'smooth',
-    });
-  };
 
   return (
     <section
@@ -82,7 +71,7 @@ export const Restaurants = () => {
             <MapPin className="size-3.5 text-primary" />
             {location
               ? `Delivering to ${location.label}`
-              : 'Browse approved partner restaurants'}
+              : "Restaurants You'll Love"}
           </p>
         </div>
         <Button
@@ -115,33 +104,9 @@ export const Restaurants = () => {
         </CatalogEmptyState>
       ) : (
         <>
-          {/* Desktop: horizontal scroller with hover arrows */}
-          <div className="hidden md:block relative group/scroller">
-            <div className="absolute top-1/2 -left-5 z-30 -translate-y-1/2 opacity-0 transition-opacity group-hover/scroller:opacity-100">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => scroll('left')}
-                aria-label="Scroll restaurants left"
-                className="rounded-full size-10 shadow-xl bg-background border border-border hover:bg-primary hover:text-white transition-all"
-              >
-                <ChevronLeft className="size-6" />
-              </Button>
-            </div>
-            <div className="absolute top-1/2 -right-5 z-30 -translate-y-1/2 opacity-0 transition-opacity group-hover/scroller:opacity-100">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => scroll('right')}
-                aria-label="Scroll restaurants right"
-                className="rounded-full size-10 shadow-xl bg-background border border-border hover:bg-primary hover:text-white transition-all"
-              >
-                <ChevronRight className="size-6" />
-              </Button>
-            </div>
-
+          {/* Desktop: horizontal scroller */}
+          <div className="hidden md:block">
             <div
-              ref={scrollRef}
               className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4"
               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             >

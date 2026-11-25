@@ -50,14 +50,14 @@ export function RestaurantCard({ restaurant, className }: RestaurantCardProps) {
       subtitle={subtitle}
       onClick={() => navigate(`/restaurant/${restaurant._id}`)}
       className={cn(
-        'border border-muted/50 hover:shadow-xl transition-all duration-300 rounded-2xl bg-card',
+        'rounded-2xl bg-card transition-transform duration-300 ease-out hover:scale-[0.98]',
         className
       )}
       topLeftBadge={
         badge ? (
           <div
             className={cn(
-              'text-[9px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-br-lg shadow-md',
+              'text-[9px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full',
               BADGE_CLASSES[badge]
             )}
           >
@@ -67,13 +67,13 @@ export function RestaurantCard({ restaurant, className }: RestaurantCardProps) {
       }
       contentRight={
         restaurant.rating > 0 ? (
-          <div className="flex items-center gap-0.5 bg-emerald-700 text-white px-1.5 py-0.5 rounded text-[10px] font-extrabold shadow-sm shrink-0">
+          <div className="flex items-center gap-0.5 bg-emerald-700 text-white px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0">
             {restaurant.rating.toFixed(1)}
             <Star className="size-2.5 fill-current" />
           </div>
         ) : showNewLabel ? (
           <Badge
-            variant="outline"
+            variant="secondary"
             className="text-[9px] uppercase tracking-wider font-bold"
           >
             New

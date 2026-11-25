@@ -9,11 +9,29 @@ change.
 
 ## Current Goal
 
-- No active feature. The landing-page hero redesign, dark mode removal and
-  `30-demo-data.md` are complete and verified; awaiting the next feature
-  specification.
+- No active feature. The landing-page hero redesign, dark mode removal,
+  `30-demo-data.md`, catalog card refresh and Home copy polish are complete and
+  verified; awaiting the next feature specification.
 
 ## Completed
+
+- Catalog card refresh & Home copy polish — UI change:
+  - Reworked the shared `FoodCard` used by `RestaurantCard` and `DishCard`:
+    removed the outer border, ring and card shadows; removed the card/image
+    hover effects and title color transition; inset the image with
+    `rounded-2xl` corners and 8 px padding; removed footer divider borders.
+  - Flattened in-card badges (no borders/shadows, pill-shaped) and updated
+    `RestaurantCardSkeleton` and `CatalogGridSkeleton` to match the borderless,
+    inset-image layout.
+  - Added a subtle zoom-out hover effect (`hover:scale-[0.98]`, 300 ms
+    ease-out) to `RestaurantCard` only.
+  - Removed the left/right scroll arrows and the unused scroll handler/imports
+    from the Home Popular Restaurants scroller; horizontal scrolling remains.
+  - Renamed Home section subtitles: `Category shortcuts` → `Pick Your Taste`
+    and `Browse approved partner restaurants` → `Restaurants You'll Love`.
+  - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on the touched
+    catalog/Home files pass. No app run was performed; visual review is by the
+    user.
 
 - FlavorSwift rebrand — branding/data change:
   - Renamed the user-facing `FoodieFlow` brand to `FlavorSwift` in the navbar,

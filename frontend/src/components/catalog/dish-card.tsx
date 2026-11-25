@@ -26,17 +26,14 @@ export function DishCard({
       image={item.image || dishPlaceholder}
       title={item.name}
       subtitle={item.description || item.category}
-      className={cn(
-        'border border-muted/50 hover:shadow-xl transition-all duration-300 rounded-2xl bg-card',
-        className
-      )}
+      className={cn('rounded-2xl bg-card', className)}
       topLeftBadge={
-        <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-br-lg text-[9px] font-bold uppercase tracking-wider text-foreground shadow-sm border-b border-r border-muted/40">
+        <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider text-foreground">
           {item.category}
         </div>
       }
       topRightBadge={
-        <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[9px] font-bold flex items-center gap-1.5 shadow-sm border border-muted/40">
+        <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-[9px] font-bold flex items-center gap-1.5">
           <span
             className={cn(
               'size-1.5 rounded-full',

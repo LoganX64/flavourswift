@@ -125,7 +125,7 @@ export const Categories = () => {
             Quick Categories
           </h2>
           <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
-            Category shortcuts
+            Pick Your Taste
           </p>
         </div>
         <div className="hidden md:flex items-center gap-2">
