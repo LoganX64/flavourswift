@@ -5,6 +5,8 @@ export interface FoodCardProps {
   image: string;
   title: string;
   subtitle?: string;
+  /** Max lines shown for the subtitle before clamping (default: 1). */
+  subtitleLines?: 1 | 2 | 3;
   // Image Overlays
   topLeftBadge?: React.ReactNode;
   topRightBadge?: React.ReactNode;
@@ -14,6 +16,8 @@ export interface FoodCardProps {
   footerLeft?: React.ReactNode;
   footerRight?: React.ReactNode;
   footerFull?: React.ReactNode;
+  /** Push the footer to the bottom of the card (default) or keep it in flow. */
+  footerAlign?: 'bottom' | 'content';
   // Optional onClick
   onClick?: () => void;
   // Container class name overrides
@@ -24,15 +28,26 @@ export function FoodCard({
   image,
   title,
   subtitle,
+  subtitleLines = 1,
   topLeftBadge,
   topRightBadge,
   contentRight,
   footerLeft,
   footerRight,
   footerFull,
+  footerAlign = 'bottom',
   onClick,
   className = ""
 }: FoodCardProps) {
+  const subtitleClamp =
+    subtitleLines === 1
+      ? 'truncate'
+      : subtitleLines === 2
+        ? 'line-clamp-2'
+        : 'line-clamp-3';
+
+  const footerSpacing = footerAlign === 'bottom' ? 'pt-1 mt-auto' : '';
+
   return (
     <Card 
       onClick={onClick}
@@ -69,7 +84,9 @@ export function FoodCard({
               {title}
             </h3>
             {subtitle && (
-              <p className="text-muted-foreground text-[12px] font-semibold mt-1 truncate">
+              <p
+                className={`text-muted-foreground text-[12px] font-semibold mt-1 ${subtitleClamp}`}
+              >
                 {subtitle}
               </p>
             )}
@@ -84,11 +101,11 @@ export function FoodCard({
 
         {/* Footer */}
         {footerFull ? (
-          <div className="pt-1 mt-auto">
+          <div className={footerSpacing}>
             {footerFull}
           </div>
         ) : (footerLeft || footerRight) ? (
-          <div className="flex items-center justify-between pt-1 mt-auto">
+          <div className={`flex items-center justify-between ${footerSpacing}`}>
             <div className="font-bold text-lg text-foreground">
               {footerLeft}
             </div>

@@ -347,7 +347,13 @@ export default function RestaurantPublic() {
               ) : filteredMenu.length > 0 ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredMenu.map((item) => (
-                    <DishCard key={item._id} item={item} showRestaurant={false} />
+                    <DishCard
+                      key={item._id}
+                      item={item}
+                      showRestaurant={false}
+                      subtitleLines={2}
+                      footerAlign="content"
+                    />
                   ))}
                 </div>
               ) : (

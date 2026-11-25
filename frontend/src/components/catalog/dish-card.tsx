@@ -9,6 +9,8 @@ import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 interface DishCardProps {
   item: PublicMenuItem;
   showRestaurant?: boolean;
+  subtitleLines?: 1 | 2 | 3;
+  footerAlign?: 'bottom' | 'content';
   className?: string;
 }
 
@@ -19,6 +21,8 @@ interface DishCardProps {
 export function DishCard({
   item,
   showRestaurant = true,
+  subtitleLines = 1,
+  footerAlign = 'bottom',
   className,
 }: DishCardProps) {
   return (
@@ -26,6 +30,8 @@ export function DishCard({
       image={item.image || dishPlaceholder}
       title={item.name}
       subtitle={item.description || item.category}
+      subtitleLines={subtitleLines}
+      footerAlign={footerAlign}
       className={cn('rounded-2xl bg-card', className)}
       topLeftBadge={
         <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider text-foreground">
