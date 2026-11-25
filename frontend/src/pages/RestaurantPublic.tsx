@@ -19,11 +19,12 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { DishCard } from '@/components/catalog/dish-card';
 import {
   CatalogEmptyState,
@@ -190,7 +191,7 @@ export default function RestaurantPublic() {
     <div className="min-h-screen bg-muted/10 pb-10">
       {/* Cover */}
       <div className="container mx-auto px-4 md:px-8">
-        <div className="relative h-[180px] w-full overflow-hidden rounded-2xl bg-muted md:h-[240px] md:rounded-3xl">
+        <div className="relative h-[240px] w-full overflow-hidden rounded-2xl bg-muted md:h-[320px] md:rounded-3xl">
           <img
             src={restaurant.imageUrl || restaurantPlaceholder}
             alt={restaurant.name}
@@ -208,17 +209,6 @@ export default function RestaurantPublic() {
             >
               <ChevronLeft className="size-4.5" />
             </Button>
-          </div>
-
-          <div className="absolute bottom-4 left-4 right-4 z-10">
-            <h1 className="truncate text-xl font-extrabold tracking-tight text-white drop-shadow md:text-3xl">
-              {restaurant.name}
-            </h1>
-            <p className="mt-1 truncate text-xs font-semibold text-white/85 md:text-sm">
-              {restaurant.cuisines.length > 0
-                ? restaurant.cuisines.join(' · ')
-                : restaurant.city}
-            </p>
           </div>
         </div>
       </div>
@@ -316,62 +306,59 @@ export default function RestaurantPublic() {
       <div className="container mx-auto mt-5 px-4">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="flex flex-col gap-4 lg:col-span-2">
-            <Tabs value={activeCategory} onValueChange={setActiveCategory}>
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-3">
-                <TabsList className="h-11 w-full max-w-full flex-nowrap justify-start overflow-x-auto rounded-xl border bg-muted/50 p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <TabsTrigger
-                    value="all"
-                    className="shrink-0 rounded-lg px-4 text-xs font-bold"
-                  >
-                    All ({menu.length})
-                  </TabsTrigger>
-                  {categories.map((category) => (
-                    <TabsTrigger
-                      key={category.name}
-                      value={category.name}
-                      className="shrink-0 rounded-lg px-4 text-xs font-bold"
-                    >
-                      {category.name} ({category.count})
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-
-                <div className="relative w-full sm:w-[220px]">
-                  <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search dishes..."
-                    className="h-9 rounded-lg border-muted-foreground/20 bg-card pl-9 text-xs focus-visible:ring-primary"
-                    value={searchQuery}
-                    onChange={(event) => {
-                      setSearchQuery(event.target.value);
-                      setActiveCategory('all');
-                    }}
-                  />
-                </div>
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <div className="relative w-full sm:w-[260px]">
+                <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search dishes..."
+                  className="h-9 rounded-lg border-muted-foreground/20 bg-card pl-9 text-xs focus-visible:ring-primary"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
               </div>
 
-              <TabsContent value={activeCategory} className="outline-none">
-                {menu.length === 0 ? (
-                  <CatalogEmptyState
-                    title="No dishes available"
-                    description="This restaurant has not published any available dishes yet."
-                  />
-                ) : filteredMenu.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredMenu.map((item) => (
-                      <DishCard key={item._id} item={item} showRestaurant={false} />
-                    ))}
-                  </div>
-                ) : (
-                  <CatalogEmptyState
-                    title="No dishes match"
-                    description="Try a different search keyword or category."
-                    actionLabel={hasMenuFilters ? 'Clear menu filters' : undefined}
-                    onAction={hasMenuFilters ? clearMenuFilters : undefined}
-                  />
-                )}
-              </TabsContent>
-            </Tabs>
+              <Select value={activeCategory} onValueChange={setActiveCategory}>
+                <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-card text-xs font-semibold sm:w-[200px]">
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" className="text-xs font-semibold">
+                    All ({menu.length})
+                  </SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem
+                      key={category.name}
+                      value={category.name}
+                      className="text-xs font-semibold"
+                    >
+                      {category.name} ({category.count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              {menu.length === 0 ? (
+                <CatalogEmptyState
+                  title="No dishes available"
+                  description="This restaurant has not published any available dishes yet."
+                />
+              ) : filteredMenu.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredMenu.map((item) => (
+                    <DishCard key={item._id} item={item} showRestaurant={false} />
+                  ))}
+                </div>
+              ) : (
+                <CatalogEmptyState
+                  title="No dishes match"
+                  description="Try a different search keyword or category."
+                  actionLabel={hasMenuFilters ? 'Clear menu filters' : undefined}
+                  onAction={hasMenuFilters ? clearMenuFilters : undefined}
+                />
+              )}
+            </div>
           </div>
 
           {/* Right column: real delivery information only */}

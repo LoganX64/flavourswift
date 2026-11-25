@@ -15,6 +15,30 @@ change.
 
 ## Completed
 
+- Restaurant Public page refresh & dropdown behavior — UI change:
+  - **Cover image:** In `frontend/src/pages/RestaurantPublic.tsx` the cover
+    now uses the navbar container (`container mx-auto px-4 md:px-8`) instead of
+    spanning the full viewport, has rounded corners (`rounded-2xl`,
+    `md:rounded-3xl`) and is taller (`h-[240px]`, `md:h-[320px]`).
+  - **Profile block:** Removed the name/cuisine overlay from the image and the
+    overlapping `Card` wrapper; the profile content (logo tile, address,
+    rating/minutes/delivery stats and description) now renders flat directly
+    below the image, aligned to the same container. The duplicated restaurant
+    name and cuisine line were removed because the name already appears on the
+    image.
+  - **Menu filters:** Removed the horizontal category tabs bar. Category
+    filtering is now a `Select` dropdown next to the dish search input, listing
+    `All ({count})` plus each category with its count. Search and category
+    filters now combine; typing in search no longer resets the category.
+  - **Dropdown defaults:** `frontend/src/components/ui/select.tsx` now defaults
+    `SelectContent` to `position="popper"` with `sideOffset={0}` and no popper
+    translate offset. All `Select` dropdowns in the app therefore open
+    above/below the trigger based on available space (never item-aligned) and
+    sit flush against it.
+  - **Verification:** targeted ESLint on `RestaurantPublic.tsx` and
+    `select.tsx` is clean. No app run or build was performed; visual review is
+    by the user.
+
 - Footer brand color tweak — UI change:
   - Changed the footer `FlavorSwift` wordmark in
     `frontend/src/components/footer.tsx` from `text-foreground` to
@@ -436,6 +460,12 @@ change.
 - None. Feature 30 scope and dark mode removal are implemented and verified.
 
 ## Architecture Decisions
+
+- **Select dropdown positioning (2026-11-25):** The shared
+  `components/ui/select.tsx` defaults `SelectContent` to `position="popper"`
+  with `sideOffset={0}` and no extra translate offset. Dropdowns open below the
+  trigger or above it when space is short, never item-aligned, and render flush
+  against the trigger. Feature code should not re-specify these props.
 
 - **Light-only UI (2026-11-24):** Dark mode was removed. There is no theme
   provider, theme toggle, or `.dark` token set. `.dark` is never applied, so
