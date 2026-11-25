@@ -46,7 +46,7 @@ export function SignupForm({
       await registerCustomer({ name, email, password, phone })
       
       toast.success("Account Created Successfully!", {
-        description: "Welcome to FoodieFlow. Please log in to continue.",
+        description: "Welcome to FlavorSwift. Please log in to continue.",
       })
 
       navigate("/login", { replace: true, state: location.state })

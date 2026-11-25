@@ -1,4 +1,4 @@
-# Online Food Delivery Platform 🍔
+# FlavorSwift — Online Food Delivery Platform 🍔
 
 ![Development Status](https://img.shields.io/badge/Status-In%20Development-yellow)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
@@ -91,16 +91,16 @@ is an unknown config, run `npx tsx src/scripts/seed-demo.ts --reset` from
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| Customer | `demo.customer@foodieflow.test` | `DemoCustomer123!` |
-| Restaurant owner (primary) | `demo.owner@foodieflow.test` | `DemoOwner123!` |
-| Admin | `demo.admin@foodieflow.test` | `DemoAdmin123!` |
+| Customer | `demo.customer@flavorswift.test` | `DemoCustomer123!` |
+| Restaurant owner (primary) | `demo.owner@flavorswift.test` | `DemoOwner123!` |
+| Admin | `demo.admin@flavorswift.test` | `DemoAdmin123!` |
 
 Seed-only owners (not shown on the login card):
 
 | Restaurant | Email | Password |
 | :--- | :--- | :--- |
-| Bella Napoli | `demo.owner.bella@foodieflow.test` | `DemoOwnerBella123!` |
-| Burger Barn | `demo.owner.burger@foodieflow.test` | `DemoOwnerBurger123!` |
+| Bella Napoli | `demo.owner.bella@flavorswift.test` | `DemoOwnerBella123!` |
+| Burger Barn | `demo.owner.burger@flavorswift.test` | `DemoOwnerBurger123!` |
 
 The customer, owner and admin credentials also appear in a copyable card on
 `/login`, `/restaurant/login` and `/admin/login`. Passwords are bcrypt-hashed

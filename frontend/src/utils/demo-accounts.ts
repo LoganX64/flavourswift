@@ -8,15 +8,15 @@
  */
 export const DEMO_ACCOUNTS = {
   customer: {
-    email: 'demo.customer@foodieflow.test',
+    email: 'demo.customer@flavorswift.test',
     password: 'DemoCustomer123!',
   },
   restaurantOwner: {
-    email: 'demo.owner@foodieflow.test',
+    email: 'demo.owner@flavorswift.test',
     password: 'DemoOwner123!',
   },
   admin: {
-    email: 'demo.admin@foodieflow.test',
+    email: 'demo.admin@flavorswift.test',
     password: 'DemoAdmin123!',
   },
 } as const;

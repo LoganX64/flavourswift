@@ -27,7 +27,7 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
     try {
       await login({ email, password }, "admin")
       toast.success("Administrator Authenticated!", {
-        description: "Welcome to FoodieFlow HQ. Launching console...",
+        description: "Welcome to FlavorSwift HQ. Launching console...",
         icon: <ShieldCheck className="size-5 text-primary" />,
       })
       
@@ -70,7 +70,7 @@ export function AdminLoginForm({ className, ...props }: AdminLoginFormProps) {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="admin@foodieflow.com"
+                    placeholder="admin@flavorswift.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"

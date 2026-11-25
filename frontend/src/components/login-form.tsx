@@ -31,7 +31,7 @@ export function LoginForm({
 
     try {
       await login({ email, password }, "customer")
-      toast.success("Welcome to FoodieFlow!", {
+      toast.success("Welcome to FlavorSwift!", {
         description: "Login successful. Redirecting to your dashboard...",
       })
 

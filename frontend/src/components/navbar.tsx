@@ -51,7 +51,7 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
             <UtensilsCrossed className="size-6 text-primary" />
-            <span className="text-2xl font-bold font-heading tracking-tight text-[#F97316]">FoodieFlow</span>
+            <span className="text-2xl font-bold font-heading tracking-tight text-[#F97316]">FlavorSwift</span>
           </Link>
         </div>
 
@@ -134,7 +134,7 @@ export function Navbar() {
                 <SheetHeader className="pb-6">
                   <SheetTitle className="text-left flex items-center gap-2 text-2xl">
                     <UtensilsCrossed className="size-6 text-primary" />
-                    FoodieFlow
+                    FlavorSwift
                   </SheetTitle>
                 </SheetHeader>
                 <nav className="flex flex-col gap-2 mt-6">

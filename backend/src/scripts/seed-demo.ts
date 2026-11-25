@@ -29,11 +29,11 @@ import { DEMO_LIMITS } from '../utils/demo-limits.js';
 const BCRYPT_ROUNDS = 10;
 
 const DEMO_EMAILS = {
-  customer: 'demo.customer@foodieflow.test',
-  owner: 'demo.owner@foodieflow.test',
-  admin: 'demo.admin@foodieflow.test',
-  bella: 'demo.owner.bella@foodieflow.test',
-  burger: 'demo.owner.burger@foodieflow.test',
+  customer: 'demo.customer@flavorswift.test',
+  owner: 'demo.owner@flavorswift.test',
+  admin: 'demo.admin@flavorswift.test',
+  bella: 'demo.owner.bella@flavorswift.test',
+  burger: 'demo.owner.burger@flavorswift.test',
 } as const;
 
 const DEMO_OWNER_EMAILS: string[] = [
@@ -634,7 +634,7 @@ const DEMO_PAYMENT_DEFINITIONS: DemoPaymentDefinition[] = [
 const DEMO_NOTIFICATION_DEFINITIONS: DemoNotificationDefinition[] = [
   {
     id: NOTIFICATION_IDS[0],
-    title: 'Welcome to FoodieFlow',
+    title: 'Welcome to FlavorSwift',
     message:
       'Your demo account is ready. Browse the three demo restaurants and place an order.',
     type: 'promotion',
@@ -1150,12 +1150,12 @@ const run = async (reset: boolean): Promise<void> => {
     console.log(`Payment methods  ${paymentMethodCount}`);
     console.log('────────────────────────────────────────────');
     console.log('Demo logins');
-    console.log('  Customer   demo.customer@foodieflow.test / DemoCustomer123!');
-    console.log('  Owner      demo.owner@foodieflow.test     / DemoOwner123!');
-    console.log('  Admin      demo.admin@foodieflow.test     / DemoAdmin123!');
+    console.log('  Customer   demo.customer@flavorswift.test / DemoCustomer123!');
+    console.log('  Owner      demo.owner@flavorswift.test     / DemoOwner123!');
+    console.log('  Admin      demo.admin@flavorswift.test     / DemoAdmin123!');
     console.log('Seed-only owners');
-    console.log('  Bella      demo.owner.bella@foodieflow.test  / DemoOwnerBella123!');
-    console.log('  Burger     demo.owner.burger@foodieflow.test / DemoOwnerBurger123!');
+    console.log('  Bella      demo.owner.bella@flavorswift.test  / DemoOwnerBella123!');
+    console.log('  Burger     demo.owner.burger@flavorswift.test / DemoOwnerBurger123!');
     console.log('\nRun with --reset to delete demo records and insert fresh data.');
   } finally {
     if (mongoose.connection.readyState !== 0) {

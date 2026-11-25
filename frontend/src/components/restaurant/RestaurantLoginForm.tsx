@@ -172,7 +172,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">Merchant Portal</span>
               </div>
               <h2 className="text-3xl font-bold font-heading leading-tight mb-2">
-                Grow Your Kitchen with FoodieFlow
+                Grow Your Kitchen with FlavorSwift
               </h2>
               <p className="text-sm text-neutral-300 max-w-sm">
                 Access order updates, sales reports, and menu customization tools in one sleek dashboard designed to streamline your operations.
@@ -182,7 +182,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
         </CardContent>
       </Card>
       <div className="text-center text-xs text-muted-foreground">
-        By continuing, you agree to FoodieFlow Merchant <a href="#" className="underline underline-offset-4">Terms of Business</a>.
+        By continuing, you agree to FlavorSwift Merchant <a href="#" className="underline underline-offset-4">Terms of Business</a>.
       </div>
     </div>
   )

@@ -71,16 +71,16 @@ This document is a specification, not an implementation artifact.
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| Customer | `demo.customer@foodieflow.test` | `DemoCustomer123!` |
-| Restaurant owner (primary) | `demo.owner@foodieflow.test` | `DemoOwner123!` |
-| Admin | `demo.admin@foodieflow.test` | `DemoAdmin123!` |
+| Customer | `demo.customer@flavorswift.test` | `DemoCustomer123!` |
+| Restaurant owner (primary) | `demo.owner@flavorswift.test` | `DemoOwner123!` |
+| Admin | `demo.admin@flavorswift.test` | `DemoAdmin123!` |
 
 Seed-only owners (documented in README, not shown on the login card):
 
 | Restaurant | Email | Password |
 | :--- | :--- | :--- |
-| Bella Napoli | `demo.owner.bella@foodieflow.test` | `DemoOwnerBella123!` |
-| Burger Barn | `demo.owner.burger@foodieflow.test` | `DemoOwnerBurger123!` |
+| Bella Napoli | `demo.owner.bella@flavorswift.test` | `DemoOwnerBella123!` |
+| Burger Barn | `demo.owner.burger@flavorswift.test` | `DemoOwnerBurger123!` |
 
 Rules:
 
@@ -172,7 +172,7 @@ All four types are represented, with a mix of read/unread:
 
 | Type | Example title |
 | :--- | :--- |
-| `promotion` | Welcome to FoodieFlow |
+| `promotion` | Welcome to FlavorSwift |
 | `success` | Order delivered |
 | `info` | Order on the way |
 | `warning` | Payment failed |

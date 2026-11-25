@@ -385,7 +385,7 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-12 text-white">
               <div className="flex items-center gap-2 bg-primary/20 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full w-fit mb-4">
                 <Sparkles className="size-4 text-primary animate-spin" />
-                <span className="text-xs font-bold uppercase tracking-wider text-primary">Join FoodieFlow</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-primary">Join FlavorSwift</span>
               </div>
               <h2 className="text-3xl font-bold font-heading leading-tight mb-2">
                 Increase Your Delivery & Takeout Orders
@@ -398,7 +398,7 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
         </CardContent>
       </Card>
       <div className="text-center text-xs text-muted-foreground">
-        By registering, you agree to FoodieFlow Partner <a href="#" className="underline underline-offset-4">Agreement</a> & <a href="#" className="underline underline-offset-4">Privacy Terms</a>.
+        By registering, you agree to FlavorSwift Partner <a href="#" className="underline underline-offset-4">Agreement</a> & <a href="#" className="underline underline-offset-4">Privacy Terms</a>.
       </div>
     </div>
   )
