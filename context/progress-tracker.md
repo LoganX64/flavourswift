@@ -15,6 +15,21 @@ change.
 
 ## Completed
 
+- Home category DB sync — data change:
+  - Added the 11 missing Home shortcut categories to the demo restaurants with
+    the idempotent `backend/src/scripts/add-home-categories.ts` script. The
+    script upserts by `{ restaurantId, name }`, reactivates soft-deleted names
+    and stops at the 10-active-categories-per-restaurant cap.
+  - **Distribution:** Spice Route + North Indian, Dosa, Paratha, Rolls, Chinese,
+    Sweets (10 active); Bella Napoli + Salads, Ice Cream, Pastry, Healthy
+    (8 active); Burger Barn + Drinks (5 active). The other five Home names
+    (Pizza, Burgers, Pasta, Desserts, Biryani) already existed.
+  - All 16 Home categories now exist in the DB. The public `/menus` category
+    facets are derived from menu items, so the new names show up in owner
+    category management but have no dishes yet.
+  - **Verification:** the script reported `11 created, 0 reactivated, 0
+    skipped`; a DB read confirmed the per-restaurant counts above.
+
 - Landing page hero redesign — UI change (desktop only):
   - Rebuilt the desktop hero in `frontend/src/components/hero-section.tsx` as a
     two-column layout on the plain white page background (no card, panel tint,
