@@ -217,7 +217,7 @@ export default function RestaurantPublic() {
       <div className="container mx-auto px-4 pt-5 md:px-8 md:pt-6">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-start">
           <div className="flex w-full flex-col items-center gap-4 text-center md:w-auto md:flex-row md:items-start md:text-left">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 shadow-inner md:size-16">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-primary/20 bg-primary/10 shadow-inner md:size-16">
               <Store className="size-7 text-primary" />
             </div>
 
