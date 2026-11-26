@@ -9,13 +9,80 @@ change.
 
 ## Current Goal
 
-- No active feature. The landing-page hero redesign, dark mode removal,
-  `30-demo-data.md`, catalog card refresh, Home copy polish, the `/menus` and
-  `/restaurants` page refreshes, the mobile navbar drawer and desktop profile
-  dropdown redesigns, and the mobile hero spacing fix are complete; awaiting the
-  next feature specification.
+- No active feature. The guest-cart flow, shared catalog card refresh, and the
+  `/menus` refinement (compact shadowed filter/toolbar/pagination, fixed
+  sidebar and 4-column dish grid) are complete; awaiting the next feature
+  specification.
 
 ## Completed
+
+- Catalog cards, cart shadows & `/menus` refinement — UI change:
+  - **Flat cards:** Removed `shadow-soft` from the shared
+    `components/ui/card.tsx` and deleted the token from `index.css`.
+    Customer-facing cards are now flat: no outer border, ring, or shadow.
+    Auth cards (`login-form`, `signup-form`, admin/restaurant login and
+    register), `order-page`, `CustomerOrderCard`, `InfoPages`, `UserNav` and
+    `MenuEditor` cards lost their elevation too.
+  - **Shadow exceptions:** Cart page cards use `shadow-sm`; the `/menus` filter
+    panel, `Found N dishes` toolbar and bottom pagination also use `shadow-sm`.
+    `CatalogPagination` gained an optional `className`, so `/restaurants`
+    pagination stays flat.
+  - **`FoodCard`:** Added `imageAspectClass` and a `bottomLeftBadge` image
+    overlay, reserved a 2-line subtitle, compacted content padding to `p-3.5`
+    and bottom-aligned the footer.
+  - **`DishCard`:** Unified both catalog surfaces to `aspect-[3/2]`, a 2-line
+    subtitle, one tag row and the same price/action footer. The restaurant name
+    moved from a footer row to a bottom-left image badge when
+    `showRestaurant` is true, so `/menus` and restaurant-page cards keep
+    identical heights.
+  - **`/menus` layout:** Compacted the filter (`p-4`, `gap-4`, compact
+    `FilterSection`, 140px category scroller, `h-8` reset) and gave it
+    `shadow-sm`. The desktop grid now uses a fixed 220px / 240px / 260px
+    sidebar at `lg` / `xl` / `2xl` with the content filling the rest. The dish
+    grid is 3 columns at `lg` and 4 at `xl`, keeping the price and fixed 88px
+    stepper from crowding at 1024–1279px.
+  - **Docs:** `context/ui-context.md` records the flat-card rule and the
+    `shadow-sm` exceptions.
+  - **Parsing fix:** Removed stray duplicate file tails (`og>` … in
+    `checkout-page.tsx`, `;}` in `cart-page.tsx`) that broke ESLint parsing.
+  - **Verification:** Targeted ESLint on all touched files is clean. The only
+    remaining lint errors are pre-existing ones in `AuthContext.tsx`,
+    `RestaurantLoginForm.tsx` and `RestaurantRegisterForm.tsx`. No build,
+    typecheck, or app run was performed.
+
+- Guest cart — full implementation (backend + frontend):
+  - **Backend:** Added `quoteGuestCart` and `mergeGuestCart` in
+    `backend/src/services/cart.service.ts`, exposed as public
+    `POST /cart/quote` and customer `POST /cart/merge`. Guest lines are
+    `{ menuItemId, quantity }` with a 100-line cap and 1–99 quantities. Quote
+    rehydrates current names, images, prices, availability, delivery fees and
+    tax through the shared pricing utility and returns
+    `{ groups, summary, pendingPayment: null, removedItemIds }`. Merge sums
+    duplicate lines, skips unavailable/deleted items (`skippedItemIds`) and
+    still respects the pending-payment `409` lock. `backend-routes.md`
+    documents both endpoints.
+  - **Frontend storage:** Added `frontend/src/utils/guest-cart.ts` using the
+    `flavorswift_guest_cart` key, with sanitization, quantity/line caps,
+    cross-tab `storage` sync and a single-flight
+    `mergeGuestCartIntoAccount()`. The guest key is cleared only after a
+    successful merge; a rejected merge keeps the local items. This supersedes
+    the feature 27/28 handoff: guests write only this key, never the legacy
+    `foodieflow_cart`.
+  - **Dual-source cart:** `CartContext` loads the MongoDB cart for customers
+    and quotes localStorage for guests, merges the guest cart on sign-in, and
+    toasts when items were skipped or the merge failed. Owner/admin accounts
+    are blocked from cart mutations.
+  - **Pages and nav:** `/cart` is guest-accessible through
+    `ProtectedRoute allowGuests` and shows a guest banner plus
+    `Sign in to checkout`; `/checkout` remains customer-only. Navbar and
+    bottom-nav badges read the unified `CartContext.itemCount`.
+  - **`AddToCartButton`:** Fixed 88×32 slot with a Motion crossfade between
+    Add and a persistent `− n +` stepper, `bg-primary/10` / `text-primary` /
+    `hover:bg-primary/20`, reduced-motion support, 1–99 clamping and the guest
+    toast description `Sign in to place order`. Owner/admin accounts see a
+    disabled `Customers only` control.
+  - **Verification:** Targeted ESLint on the touched guest-cart files is clean.
+    No build, typecheck, or app run was performed.
 
 - Desktop profile dropdown redesign — UI change:
   - Replaced the old `w-56` desktop profile dropdown in
@@ -325,7 +392,7 @@ change.
   - **Transactions:** Added `utils/transactions.ts`. Replica sets/mongos run real transactions; standalone MongoDB in development uses a warning + compensating rollback; production fails closed. The local standalone database uses the development fallback.
   - **Frontend data layer:** Added `api/cart.api.ts`, `api/checkout.api.ts`, `api/payment.api.ts`, `context/CartContext.tsx` + `context/cart-context.ts`, `hooks/useCart.ts` and `hooks/useCheckout.ts`.
   - **Frontend cart:** Rewrote `cart-page.tsx` with backend groups/totals, skeletons, unavailable warnings, pending-payment banner/mutation lock, quantity/remove/clear actions, clear confirmation, empty/error/retry states and the mobile footer. Rewrote `checkout-page.tsx` with the profile gate, address selector, delivery instructions, demo payment selector, backend totals, pending resume, demo dialog, success/failure screens and retry.
-  - **Add-to-cart and nav:** Added `AddToCartButton` with a guest sign-in/register dialog and return path; `DishCard` uses it (Menus catalog and Restaurant Public). Removed the transitional `order-cta.tsx`. Navbar and bottom nav read `CartContext.itemCount` and send guests to `/login`; `/cart` is protected for customers. Deleted `utils/cart-storage.ts`, `utils/dishes.ts` and all `foodieflow_cart` writes. Signup preserves `location.state`; customer `401`s redirect to `/login` without changing owner/admin portals.
+  - **Add-to-cart and nav:** Added `AddToCartButton`; `DishCard` uses it (Menus catalog and Restaurant Public). Removed the transitional `order-cta.tsx`. Navbar and bottom nav read `CartContext.itemCount`. Deleted `utils/cart-storage.ts`, `utils/dishes.ts` and all `foodieflow_cart` writes. Signup preserves `location.state`; customer `401`s redirect to `/login` without changing owner/admin portals. **Superseded by the guest-cart entry above:** guests now add to a localStorage cart, `/cart` is guest-accessible, and `/checkout` remains customer-only.
   - **Docs:** Updated `context/backend-architecture.md`, `context/frontend-architecture.md`, `context/architecture.md`, `backend-routes.md`, `backend/.env.example` and the feature 28 completion record.
   - **Verification:** Backend `npx tsc --noEmit` clean; 106 API smoke assertions passed (cart math/grouping, unavailable handling, validation, split checkout, resume/idempotency, demo success/failure/idempotency, cart clearing/retention, webhook secrets, ownership, 400/401/404). Demo-disabled endpoint returned `404`. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Headless Edge browser smoke passed 73 assertions (guest prompt, protection, cart/totals, unavailable, profile gate, addresses/instructions, demo failure/success, pending lock/resume, badge, order history, logout). Integration smoke passed 25 assertions (owner sees the paid split order and completes the lifecycle; admin orders/stats include it). Temporary data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments or carts.
   - **Notes:** Endpoint approvals are recorded in Architecture Decisions below. Demo payments are enabled locally via the gitignored `backend/.env`; `.env.example` documents safe defaults. Unpaid-order cancellation and automatic notifications were subsequently delivered by feature 29. No optimistic quantity updates are used so the client never duplicates pricing rules.
@@ -572,19 +639,33 @@ change.
 
 ## Next Up
 
-- Visual review of the `/menus` and `/restaurants` refreshes, the mobile navbar
-  drawer, the desktop profile dropdown and the mobile hero spacing fix.
+- Visual review of the guest cart, the flat card refresh, the `/menus` filter,
+  toolbar and pagination shadows, and the 4-column dish grid.
 - Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are
   addressed.
 
 ## Open Questions
 
-- None. The `/menus` and `/restaurants` page refreshes, the mobile navbar
-  drawer, the desktop profile dropdown and the mobile hero spacing fix are
-  implemented; final visual review is by the user.
+- None. The guest cart and the catalog/`/menus` UI refinements are implemented;
+  final visual review is by the user.
 
 ## Architecture Decisions
+
+- **Guest cart (2026-11-27):** Guests can add items without an account. Their
+  cart lives in `localStorage` as `{ menuItemId, quantity }` and is priced only
+  by the public `POST /cart/quote`; the browser never computes totals. On
+  sign-in the local cart is merged through `POST /cart/merge` and cleared only
+  after success. Ordering (`/checkout`) still requires a customer session;
+  `/cart` is guest-accessible via `ProtectedRoute allowGuests`.
+- **Card elevation (2026-11-27):** Customer-facing cards are flat: no outer
+  border, ring, or shadow. `shadow-sm` is reserved for cart-page cards and the
+  `/menus` filter panel, results toolbar, and bottom pagination. Admin and
+  restaurant dashboards may keep a flat `border` with `shadow-none`.
+- **`/menus` layout (2026-11-27):** Desktop uses a fixed 220px / 240px / 260px
+  sidebar at `lg` / `xl` / `2xl`, with the content filling the remaining
+  space. The dish grid is 3 columns at `lg` and 4 at `xl`, so the price and
+  fixed 88px stepper do not crowd at 1024–1279px.
 
 - **Select dropdown positioning (2026-11-25):** The shared
   `components/ui/select.tsx` defaults `SelectContent` to `position="popper"`
