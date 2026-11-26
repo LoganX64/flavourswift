@@ -66,7 +66,7 @@ export function LoginForm({
                   Login to your customer account
                 </p>
               </div>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
@@ -78,7 +78,7 @@ export function LoginForm({
                   required
                 />
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                   <a
@@ -111,7 +111,7 @@ export function LoginForm({
                   </button>
                 </div>
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <Button type="submit" disabled={isLoading} className="h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                   {isLoading ? (
                     <span className="flex items-center gap-2 justify-center">

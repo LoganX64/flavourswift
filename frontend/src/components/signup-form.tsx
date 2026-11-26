@@ -74,7 +74,7 @@ export function SignupForm({
                   Enter your details below to create your account
                 </p>
               </div>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="name">Full Name</FieldLabel>
                 <Input
                   id="name"
@@ -86,7 +86,7 @@ export function SignupForm({
                   required
                 />
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
@@ -98,7 +98,7 @@ export function SignupForm({
                   required
                 />
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="phone">Phone Number (Optional)</FieldLabel>
                 <Input
                   id="phone"
@@ -109,7 +109,7 @@ export function SignupForm({
                   className="h-10 rounded-[0.45rem]"
                 />
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="password">Password</FieldLabel>
                 <div className="relative">
                   <Input
@@ -130,7 +130,7 @@ export function SignupForm({
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1 leading-tight">Must be at least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char.</p>
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
                 <div className="relative">
                   <Input
@@ -150,7 +150,7 @@ export function SignupForm({
                   </button>
                 </div>
               </Field>
-              <Field>
+              <Field className="gap-2">
                 <Button type="submit" disabled={isLoading} className="h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                   {isLoading ? (
                     <span className="flex items-center gap-2 justify-center">

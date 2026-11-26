@@ -20,8 +20,9 @@ change.
     `/restaurant/login`, `/restaurant/register` and `/admin/login`, including
     the shared `DemoCredentials` card.
   - Compacted the page shells (`p-4 md:p-6`), form padding (`p-5 sm:p-6`),
-    field gaps (`gap-4`), control heights (`h-10`) and footer spacing; reduced
-    heading sizes and image-overlay copy on the partner/admin login panels.
+    field gaps (`gap-4`) and label-to-control spacing (`gap-2`), control
+    heights (`h-10`) and footer spacing; reduced heading sizes and
+    image-overlay copy on the partner/admin login panels.
   - **Login layout:** the three login pages use a balanced three-column grid
     (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`) at
     `xl`. The login card fills the center column (max 960px; 640px below `lg`
