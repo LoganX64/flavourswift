@@ -10,11 +10,70 @@ change.
 ## Current Goal
 
 - No active feature. The landing-page hero redesign, dark mode removal,
-  `30-demo-data.md`, catalog card refresh, Home copy polish, the `/menus` page
-  refresh and the mobile navbar drawer redesign are complete; awaiting the next
-  feature specification.
+  `30-demo-data.md`, catalog card refresh, Home copy polish, the `/menus` and
+  `/restaurants` page refreshes, the mobile navbar drawer and desktop profile
+  dropdown redesigns, and the mobile hero spacing fix are complete; awaiting the
+  next feature specification.
 
 ## Completed
+
+- Desktop profile dropdown redesign — UI change:
+  - Replaced the old `w-56` desktop profile dropdown in
+    `frontend/src/components/navbar.tsx` with a `w-80` rounded-2xl panel
+    (`sideOffset={8}`) that matches the mobile drawer's visual language.
+  - Added a gradient account header: profile image or initials, name, email and
+    role badge (Customer / Partner / Admin) when signed in; a welcome panel with
+    "Sign in to view your orders and favorites." for guests.
+  - Grouped account links use icon tiles and focus styling: customer
+    `My orders`, `Cart` with count badge, `Profile & addresses`; owner/admin
+    `Dashboard`, `Settings`; guest `Log in`, `Create account`.
+  - Added the primary "Become a partner" CTA card for guests/customers and a
+    footer row with Help & support and Log out (or the FlavorSwift mark for
+    guests). Links close the menu on selection and retain keyboard focus
+    states.
+  - Restored `user` from `useAuth` plus the shared `getInitials` and
+    `ROLE_LABELS` helpers; added a reusable `ProfileMenuLink` row component.
+  - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on `navbar.tsx` and
+    `npm run build` are clean. Visual review is by the user.
+
+- Restaurants page refresh — UI change:
+  - Rebuilt `frontend/src/pages/AllRestaurants.tsx` to match the `/menus`
+    design system.
+  - **Banner:** removed the orange `bg-primary/5` tint, bottom border and the
+    delivery-area location pill. The banner now uses the same plain
+    badge/heading/subtitle/back-button pattern as `/menus`; the subtitle reads
+    "Discover trusted restaurants near you and find the perfect spot by
+    cuisine, rating, or delivery time."
+  - **Sidebar:** renamed to "Refine Restaurants" with a `Store` icon.
+  - **Mobile filters:** replaced the left slide-out `Sheet` with the centered,
+    scrollable `Dialog` (`max-h-[85dvh]`) used on `/menus`, with a title and
+    screen-reader description.
+  - **Toolbar:** merged the active filter chips into the `Found N restaurants`
+    card, inline to the right of the count; removed the separate "Active
+    filters" card and label. The count stays stable during requests via the new
+    `usePublicRestaurants.lastTotal`; removed the `Loading restaurants…` swap,
+    `isSearchPending` and the "· updating…" text. Sort is now the plain
+    `Sort restaurants:` control.
+  - **Transitions:** wrapped loading, error, results and empty states in
+    framer-motion `AnimatePresence` (`mode="wait"`) with the same staggered card
+    entrance and `useReducedMotion` support as `/menus`.
+  - **Empty state:** distinguishes "No restaurants match these filters" (with
+    reset action) from "No restaurants available yet"; removed the old footer
+    note.
+  - Location filtering still uses the saved delivery pincode; only the banner
+    pill was removed.
+  - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on
+    `AllRestaurants.tsx` / `usePublicRestaurants.ts` and `npm run build` are
+    clean. Visual review is by the user.
+
+- Mobile hero spacing fix — UI fix:
+  - In `frontend/src/components/hero-section.tsx`, the mobile hero wrapper had
+    `flex-col gap-4` but was missing the `flex` class, so it stayed a block
+    container and the gap was ignored. Added `flex`, restoring the intended
+    16px spacing between the "Delivering to" row and the search form. Desktop
+    layout is unchanged.
+  - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on
+    `hero-section.tsx` are clean. Visual review is by the user.
 
 - Mobile navbar drawer redesign — UI change:
   - Rebuilt the mobile sandwich menu in `frontend/src/components/navbar.tsx`
@@ -22,9 +81,10 @@ change.
     navigation" pattern from Nielsen Norman Group research: the persistent
     bottom nav keeps primary destinations visible while the drawer exposes the
     full set of secondary options with clear labels and icons.
-  - Added a branded header with the FlavorSwift logo mark/tagline and an
-    account summary card: profile image or initials, name, email and role badge
-    when signed in, or a welcome card with Log in / Sign up actions for guests.
+  - Added a branded header with the FlavorSwift logo mark/tagline and kept
+    account actions in the grouped `Your account` / `Account` section. An
+    account summary card was briefly added and then removed because it showed
+    the account twice; the drawer header is now brand-only.
   - Grouped links into `Browse` (Home, All restaurants, Browse dishes) and
     `Your account` (customer: My orders, Cart with count badge, Profile &
     addresses; owner/admin: Dashboard, Settings) or `Account` (Log in, Create
@@ -35,8 +95,8 @@ change.
   - Drawer visibility is controlled (`Sheet open` / `onOpenChange`) and a
     screen-reader-only `SheetTitle` / `SheetDescription` was added for Radix
     accessibility.
-  - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on
-    `navbar.tsx` are clean. Visual review is by the user.
+  - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on `navbar.tsx` and
+    `npm run build` are clean. Visual review is by the user.
 
 - Menus page refresh — UI change:
   - **Banner:** In `frontend/src/components/menus-page.tsx`, replaced the
@@ -70,8 +130,10 @@ change.
     are unchanged.
   - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on
     `menus-page.tsx` / `food-card.tsx` and `npm run build` passed for the
-    transition, image and toolbar changes. The later stable-count and mobile
-    dialog edits were not re-run per instruction; visual review is by the user.
+    transition, image and toolbar changes. The stable-count and mobile-dialog
+    edits were subsequently covered by app-wide typecheck and production build;
+    targeted ESLint was not re-run for those two edits. Visual review is by the
+    user.
 
 - Restaurant Public page refresh & dropdown behavior — UI change:
   - **Cover image:** In `frontend/src/pages/RestaurantPublic.tsx` the cover
@@ -510,15 +572,17 @@ change.
 
 ## Next Up
 
-- Visual review of the `/menus` refresh (loading transitions, stable count and
-  mobile filter dialog) and the mobile navbar drawer.
+- Visual review of the `/menus` and `/restaurants` refreshes, the mobile navbar
+  drawer, the desktop profile dropdown and the mobile hero spacing fix.
 - Await the next feature specification.
-- Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
+- Run the full frontend lint when the unrelated pre-existing lint errors are
+  addressed.
 
 ## Open Questions
 
-- None. The `/menus` page refresh is implemented; final visual review is by the
-  user.
+- None. The `/menus` and `/restaurants` page refreshes, the mobile navbar
+  drawer, the desktop profile dropdown and the mobile hero spacing fix are
+  implemented; final visual review is by the user.
 
 ## Architecture Decisions
 

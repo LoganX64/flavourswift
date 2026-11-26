@@ -25,6 +25,7 @@ export function usePublicRestaurants(filters: PublicRestaurantFilters = {}) {
     restaurants: query.data?.restaurants ?? [],
     facets: facetSource?.facets ?? EMPTY_FACETS,
     total: query.data?.total ?? 0,
+    lastTotal: query.lastData?.total,
     totalPages: query.data?.totalPages ?? 0,
     isLoading: query.isLoading,
     error: query.error,

@@ -1,13 +1,17 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowUpDown,
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type Variants,
+} from 'framer-motion';
+import {
   ChevronLeft,
-  MapPin,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Star,
-  UtensilsCrossed,
+  Store,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,12 +24,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { RestaurantCard } from '@/components/catalog/restaurant-card';
 import {
   CatalogEmptyState,
@@ -57,6 +62,35 @@ const SORT_OPTIONS: { value: PublicRestaurantSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
 ];
 
+/** Fade used by loading, error and empty panels. */
+const PANEL_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0.2, ease: 'easeOut' } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeInOut' } },
+};
+
+/** Staggered grid entrance for a freshly filtered result set. */
+const GRID_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { duration: 0.15, staggerChildren: 0.05, delayChildren: 0.02 },
+  },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } },
+};
+
+const CARD_VARIANTS: Variants = {
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  exit: { opacity: 0, y: -10, transition: { duration: 0.15 } },
+};
+
+const STATIC_VARIANTS: Variants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { duration: 0 } },
+  exit: { opacity: 0, transition: { duration: 0 } },
+};
+
 function readSort(value: string | null): PublicRestaurantSort {
   return SORT_OPTIONS.some((option) => option.value === value)
     ? (value as PublicRestaurantSort)
@@ -72,6 +106,10 @@ export default function AllRestaurants() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { location } = useDeliveryLocation();
+  const shouldReduceMotion = useReducedMotion();
+  const panelVariants = shouldReduceMotion ? STATIC_VARIANTS : PANEL_VARIANTS;
+  const gridVariants = shouldReduceMotion ? STATIC_VARIANTS : GRID_VARIANTS;
+  const cardVariants = shouldReduceMotion ? STATIC_VARIANTS : CARD_VARIANTS;
 
   const searchValue = searchParams.get('search') ?? '';
   const debouncedSearch = useDebouncedValue(searchValue.trim(), 350);
@@ -90,6 +128,7 @@ export default function AllRestaurants() {
     restaurants,
     facets,
     total,
+    lastTotal,
     totalPages,
     isLoading,
     error,
@@ -106,7 +145,9 @@ export default function AllRestaurants() {
     limit: PAGE_SIZE,
   });
 
-  const isSearchPending = searchValue.trim() !== debouncedSearch;
+  // Keep the previous count visible while a filter request is in flight so the
+  // label never collapses into a loading placeholder.
+  const displayTotal = isLoading ? lastTotal : total;
 
   const updateParams = (
     mutate: (params: URLSearchParams) => void,
@@ -250,6 +291,8 @@ export default function AllRestaurants() {
     });
   }
 
+  const hasFilters = activeFilters.length > 0;
+
   const filterPanel = (
     <div className="flex flex-col gap-6">
       <FilterSection title="Search" className="border-t-0 pt-0">
@@ -271,7 +314,11 @@ export default function AllRestaurants() {
             <Button
               type="button"
               variant="link"
-              onClick={() => updateParams((params) => params.delete('cuisine'), { resetPage: true })}
+              onClick={() =>
+                updateParams((params) => params.delete('cuisine'), {
+                  resetPage: true,
+                })
+              }
               className="h-auto p-0 text-[10px] font-bold"
             >
               Clear
@@ -293,7 +340,9 @@ export default function AllRestaurants() {
           </div>
         ) : (
           <p className="text-[11px] font-semibold text-muted-foreground">
-            {isLoading ? 'Loading cuisines…' : 'No cuisine filters available yet.'}
+            {isLoading
+              ? 'Loading cuisines…'
+              : 'No cuisine filters available yet.'}
           </p>
         )}
       </FilterSection>
@@ -360,7 +409,7 @@ export default function AllRestaurants() {
   return (
     <div className="min-h-screen bg-muted/10 pb-20">
       {/* Banner */}
-      <div className="relative mb-8 border-b border-border bg-primary/5 py-8 md:py-10">
+      <div className="relative mb-8 py-8 md:py-10">
         <div className="absolute left-3 top-3 z-10 md:hidden">
           <Button
             onClick={() => navigate(-1)}
@@ -382,16 +431,9 @@ export default function AllRestaurants() {
               Explore Partner Restaurants
             </h1>
             <p className="text-xs font-semibold text-muted-foreground/90 md:text-sm">
-              Browse approved restaurants with real cuisines, delivery fees and
-              delivery times.
+              Discover trusted restaurants near you and find the perfect spot
+              by cuisine, rating, or delivery time.
             </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/20 bg-background p-2 text-xs font-bold text-muted-foreground shadow-sm">
-            <MapPin className="size-4 text-primary" />
-            <span>
-              {location ? location.label : 'Browsing all delivery areas'}
-            </span>
           </div>
         </div>
       </div>
@@ -401,136 +443,169 @@ export default function AllRestaurants() {
           {/* Desktop filter sidebar */}
           <aside className="sticky top-24 hidden rounded-2xl border border-muted/50 bg-card p-5 shadow-sm lg:col-span-1 lg:block">
             <div className="mb-5 flex items-center gap-2 border-b border-muted pb-3">
-              <SlidersHorizontal className="size-4.5 text-primary" />
+              <Store className="size-4.5 text-primary" />
               <h2 className="text-base font-extrabold text-foreground font-heading">
-                Refine Results
+                Refine Restaurants
               </h2>
             </div>
             {filterPanel}
           </aside>
 
           <div className="flex flex-col gap-6 lg:col-span-3">
-            {/* Active filter chips */}
-            {activeFilters.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Active filters
-                </span>
-                {activeFilters.map((filter) => (
-                  <FilterChip
-                    key={filter.key}
-                    label={filter.label}
-                    onRemove={filter.remove}
-                    disabled={isLoading}
-                  />
-                ))}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={resetFilters}
-                  className="h-7 text-[10px] font-bold text-muted-foreground"
-                >
-                  Clear all
-                </Button>
-              </div>
-            ) : null}
+            {/* Toolbar + active filters */}
+            <div className="flex flex-col gap-3 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
+              <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <div className="w-full lg:hidden">
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="h-9 w-full gap-2 border-muted-foreground/20 bg-background text-xs font-bold"
+                        >
+                          <SlidersHorizontal className="size-4 text-primary" />
+                          Filters
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2 text-base font-extrabold text-foreground">
+                            <SlidersHorizontal className="size-4.5 text-primary" />
+                            Filter Restaurants
+                          </DialogTitle>
+                          <DialogDescription className="sr-only">
+                            Filter restaurants by search, cuisine, rating and
+                            delivery options.
+                          </DialogDescription>
+                        </DialogHeader>
+                        {filterPanel}
+                      </DialogContent>
+                    </Dialog>
+                  </div>
 
-            {/* Toolbar */}
-            <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-muted/50 bg-card p-3 shadow-sm sm:flex-row">
-              <div className="flex w-full items-center gap-2 sm:w-auto">
-                <div className="w-full lg:hidden">
-                  <Sheet>
-                    <SheetTrigger asChild>
+                  <div className="hidden items-center gap-1.5 text-xs font-bold text-muted-foreground lg:flex">
+                    <span>Found</span>
+                    <span className="inline-flex min-w-[2.5rem] justify-center rounded-md bg-primary/10 px-2 py-0.5 font-black tabular-nums text-primary">
+                      {displayTotal ?? '—'}
+                    </span>
+                    <span>
+                      {displayTotal === 1 ? 'restaurant' : 'restaurants'}
+                    </span>
+                  </div>
+
+                  {activeFilters.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeFilters.map((filter) => (
+                        <FilterChip
+                          key={filter.key}
+                          label={filter.label}
+                          onRemove={filter.remove}
+                          disabled={isLoading}
+                        />
+                      ))}
                       <Button
-                        variant="outline"
-                        className="h-9 w-full gap-2 border-muted-foreground/20 bg-background text-xs font-bold"
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={resetFilters}
+                        className="h-7 text-[10px] font-bold text-muted-foreground"
                       >
-                        <SlidersHorizontal className="size-4 text-primary" />
-                        Filters
+                        Clear all
                       </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="w-[280px] overflow-y-auto">
-                      <SheetHeader className="mb-4 border-b pb-3">
-                        <SheetTitle className="flex items-center gap-2 text-base font-extrabold text-foreground">
-                          <SlidersHorizontal className="size-4.5 text-primary" />
-                          Filter Directory
-                        </SheetTitle>
-                      </SheetHeader>
-                      {filterPanel}
-                    </SheetContent>
-                  </Sheet>
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="hidden items-center gap-1.5 text-xs font-bold text-muted-foreground lg:flex">
-                  {isLoading ? (
-                    <span>Loading restaurants…</span>
-                  ) : (
-                    <>
-                      <span>Found</span>
-                      <span className="rounded-md bg-primary/10 px-2 py-0.5 font-black text-primary">
-                        {total}
-                      </span>
-                      <span>{total === 1 ? 'partner' : 'partners'}</span>
-                      {isSearchPending ? (
-                        <span className="font-semibold text-muted-foreground/70">
-                          · updating…
-                        </span>
-                      ) : null}
-                    </>
-                  )}
+                <div className="flex w-full shrink-0 items-center justify-end gap-2.5 sm:w-auto">
+                  <span className="text-[11px] font-bold text-muted-foreground/80">
+                    Sort restaurants:
+                  </span>
+                  <Select
+                    value={sort}
+                    onValueChange={handleSortChange}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-[170px]">
+                      <SelectValue placeholder="Sort restaurants" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SORT_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option.value}
+                          value={option.value}
+                          className="text-xs font-semibold"
+                        >
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
-
-              <div className="flex w-full shrink-0 items-center justify-end gap-2.5 sm:w-auto">
-                <span className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground/80">
-                  <ArrowUpDown className="size-3.5 text-primary" /> Sort:
-                </span>
-                <Select
-                  value={sort}
-                  onValueChange={handleSortChange}
-                  disabled={isLoading}
-                >
-                  <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-[170px]">
-                    <SelectValue placeholder="Sort directory" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SORT_OPTIONS.map((option) => (
-                      <SelectItem
-                        key={option.value}
-                        value={option.value}
-                        className="text-xs font-semibold"
-                      >
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
             </div>
 
             {/* Results */}
-            {isLoading ? (
-              <CatalogGridSkeleton count={PAGE_SIZE} />
-            ) : error ? (
-              <CatalogErrorState message={error} onRetry={retry} />
-            ) : restaurants.length > 0 ? (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {restaurants.map((restaurant) => (
-                  <RestaurantCard
-                    key={restaurant._id}
-                    restaurant={restaurant}
+            <AnimatePresence mode="wait" initial={false}>
+              {isLoading ? (
+                <motion.div
+                  key="loading"
+                  variants={panelVariants}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                >
+                  <CatalogGridSkeleton count={PAGE_SIZE} />
+                </motion.div>
+              ) : error ? (
+                <motion.div
+                  key="error"
+                  variants={panelVariants}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                >
+                  <CatalogErrorState message={error} onRetry={retry} />
+                </motion.div>
+              ) : restaurants.length > 0 ? (
+                <motion.div
+                  key="results"
+                  variants={gridVariants}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                  className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
+                >
+                  {restaurants.map((restaurant) => (
+                    <motion.div key={restaurant._id} variants={cardVariants}>
+                      <RestaurantCard restaurant={restaurant} />
+                    </motion.div>
+                  ))}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="empty"
+                  variants={panelVariants}
+                  initial="hidden"
+                  animate="show"
+                  exit="exit"
+                >
+                  <CatalogEmptyState
+                    title={
+                      hasFilters
+                        ? 'No restaurants match these filters'
+                        : 'No restaurants available yet'
+                    }
+                    description={
+                      hasFilters
+                        ? 'Try removing a filter or searching for a different restaurant, cuisine or city.'
+                        : 'Approved restaurants will appear here as soon as they join. Check back soon.'
+                    }
+                    actionLabel={hasFilters ? 'Reset filters' : undefined}
+                    onAction={hasFilters ? resetFilters : undefined}
                   />
-                ))}
-              </div>
-            ) : (
-              <CatalogEmptyState
-                title="No restaurants match these filters"
-                description="Try removing a filter or searching for a different restaurant, cuisine or city."
-                actionLabel="Reset filters"
-                onAction={resetFilters}
-              />
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <CatalogPagination
               page={page}
@@ -540,13 +615,6 @@ export default function AllRestaurants() {
               disabled={isLoading}
               onPageChange={handlePageChange}
             />
-
-            {restaurants.length === 0 && !isLoading && !error ? (
-              <div className="flex items-center justify-center gap-2 text-[11px] font-semibold text-muted-foreground">
-                <UtensilsCrossed className="size-3.5" />
-                New approved restaurants appear here automatically.
-              </div>
-            ) : null}
           </div>
         </div>
       </div>
