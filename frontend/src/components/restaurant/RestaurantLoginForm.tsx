@@ -10,7 +10,7 @@ import { toast } from "sonner"
 import { ChefHat, Mail, Lock, Store, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/hooks/useAuth"
 
-interface RestaurantLoginFormProps extends React.ComponentProps<"div"> { }
+type RestaurantLoginFormProps = React.ComponentProps<"div">
 
 export function RestaurantLoginForm({ className, ...props }: RestaurantLoginFormProps) {
   const navigate = useNavigate()
@@ -32,9 +32,12 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
       })
 
       navigate("/restaurant/dashboard", { replace: true })
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Login Failed", {
-        description: error.message || "Invalid credentials. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Invalid credentials. Please try again.",
       })
     } finally {
       setIsLoading(false)
@@ -43,34 +46,34 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden p-0 w-full">
+      <Card className="w-full overflow-hidden p-0 shadow-sm">
         <CardContent className="grid p-0 md:grid-cols-2">
           {/* Left panel: Modern Form */}
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 md:p-12 flex flex-col justify-center">
-            <div className="flex flex-col items-center gap-2 text-center mb-8">
-              <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-2 animate-bounce">
-                <ChefHat className="size-6" />
+          <form onSubmit={handleSubmit} className="flex flex-col justify-center p-5 sm:p-6">
+            <div className="mb-6 flex flex-col items-center gap-1 text-center">
+              <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary animate-bounce">
+                <ChefHat className="size-5" />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">Partner Portal</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="text-xl font-bold tracking-tight text-foreground font-heading">Partner Portal</h1>
+              <p className="text-xs text-muted-foreground">
                 Manage your restaurant orders and menu
               </p>
             </div>
 
-            <div className="grid gap-5">
+            <div className="grid gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="email" className="text-left font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                   Email Address
                 </Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                  <Mail className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                   <Input
                     id="email"
                     type="email"
                     placeholder="partner@restaurant.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                    className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                     required
                   />
                 </div>
@@ -89,14 +92,14 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                  <Lock className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10 pr-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                    className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 pr-10 focus-visible:ring-primary"
                     required
                   />
                   <button
@@ -106,15 +109,15 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
-                      <EyeOff className="size-4.5" />
+                      <EyeOff className="size-4" />
                     ) : (
-                      <Eye className="size-4.5" />
+                      <Eye className="size-4" />
                     )}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center flex gap-2 mt-1">
+              <div className="mt-1 flex items-center gap-2">
                 <Checkbox id="remember" className="border-muted-foreground/30 data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
                 <label
                   htmlFor="remember"
@@ -124,7 +127,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
                 </label>
               </div>
 
-              <Button type="submit" disabled={isLoading} className="w-full h-11 text-sm font-semibold mt-3 rounded-[0.45rem]">
+              <Button type="submit" disabled={isLoading} className="mt-1 h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                 {isLoading ? (
                   <span className="flex items-center gap-2">
                     <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -139,7 +142,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
               </Button>
             </div>
 
-            <div className="mt-8 text-center text-xs text-muted-foreground">
+            <div className="mt-5 text-center text-xs text-muted-foreground">
               Don't have your restaurant listed?{" "}
               <Link to="/restaurant/register" className="font-semibold text-primary hover:underline underline-offset-4">
                 Partner Register
@@ -147,7 +150,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
             </div>
 
             {/* Portal Switcher Footer */}
-            <div className="mt-8 pt-6 border-t border-muted/50 flex justify-between text-xs font-semibold text-muted-foreground">
+            <div className="mt-5 flex justify-between border-t border-muted/50 pt-4 text-xs font-semibold text-muted-foreground">
               <Link to="/login" className="flex items-center gap-1 hover:text-primary transition-colors">
                 <ArrowLeft className="size-3.5" />
                 Customer Login
@@ -166,22 +169,22 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
               alt="Culinary background"
               className="absolute inset-0 h-full w-full object-cover brightness-[0.7]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-12 text-white">
-              <div className="flex items-center gap-2 bg-primary/20 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full w-fit mb-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-6 text-white">
+              <div className="mb-3 flex w-fit items-center gap-2 rounded-full border border-white/10 bg-primary/20 px-3 py-1.5 backdrop-blur-md">
                 <Store className="size-4 text-primary" />
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">Merchant Portal</span>
               </div>
-              <h2 className="text-3xl font-bold font-heading leading-tight mb-2">
+              <h2 className="mb-2 text-2xl font-bold font-heading leading-tight text-white">
                 Grow Your Kitchen with FlavorSwift
               </h2>
-              <p className="text-sm text-neutral-300 max-w-sm">
+              <p className="max-w-sm text-xs text-neutral-300">
                 Access order updates, sales reports, and menu customization tools in one sleek dashboard designed to streamline your operations.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
-      <div className="text-center text-xs text-muted-foreground">
+      <div className="text-center text-[11px] text-muted-foreground">
         By continuing, you agree to FlavorSwift Merchant <a href="#" className="underline underline-offset-4">Terms of Business</a>.
       </div>
     </div>

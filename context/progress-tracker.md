@@ -9,12 +9,37 @@ change.
 
 ## Current Goal
 
-- No active feature. The guest-cart flow, shared catalog card refresh, and the
-  `/menus` refinement (compact shadowed filter/toolbar/pagination, fixed
-  sidebar and 4-column dish grid) are complete; awaiting the next feature
-  specification.
+- No active feature. The compact auth-page redesign (shadowed cards, denser
+  layouts, centered login cards and compact demo credentials immediately to
+  their left) is complete; awaiting the next feature specification.
 
 ## Completed
+
+- Auth pages compact redesign — UI change:
+  - Added `shadow-sm` to the auth cards on `/login`, `/register`,
+    `/restaurant/login`, `/restaurant/register` and `/admin/login`, including
+    the shared `DemoCredentials` card.
+  - Compacted the page shells (`p-4 md:p-6`), form padding (`p-5 sm:p-6`),
+    field gaps (`gap-4`), control heights (`h-10`) and footer spacing; reduced
+    heading sizes and image-overlay copy on the partner/admin login panels.
+  - **Login layout:** the three login pages use a balanced three-column grid
+    (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`) at
+    `xl`. The login card fills the center column (max 960px; 640px below `lg`
+    and 700px at `lg`–`xl`), so it stays horizontally centered, while the
+    compact 230px demo card is pinned to the right edge of the left column,
+    16px from the login card. Below `xl` the demo card stacks under the form.
+  - **`DemoCredentials`:** removed the seed description, reduced padding and
+    type, moved the copy button onto the label row and placed the email and
+    password values below their labels.
+  - Fixed the dark-on-dark overlay headings on the partner/admin login images
+    by adding explicit `text-white`.
+  - Cleaned the pre-existing lint errors in `RestaurantLoginForm.tsx` and
+    `RestaurantRegisterForm.tsx` (type alias instead of empty interface, typed
+    `catch`, removed the unused `apiClient` import).
+  - **Verification:** targeted `pnpm exec eslint` on the five auth pages and
+    six auth components is clean; an earlier `tsc -b --noEmit` and production
+    build also passed. Final layout iterations were visually reviewed by the
+    user; no app run or build was performed after the last spacing changes.
 
 - Catalog cards, cart shadows & `/menus` refinement — UI change:
   - **Flat cards:** Removed `shadow-soft` from the shared
@@ -640,15 +665,16 @@ change.
 ## Next Up
 
 - Visual review of the guest cart, the flat card refresh, the `/menus` filter,
-  toolbar and pagination shadows, and the 4-column dish grid.
+  toolbar and pagination shadows, the 4-column dish grid, and the redesigned
+  auth pages.
 - Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are
   addressed.
 
 ## Open Questions
 
-- None. The guest cart and the catalog/`/menus` UI refinements are implemented;
-  final visual review is by the user.
+- None. The guest cart, the catalog/`/menus` refinements and the auth redesign
+  are implemented; final visual review is by the user.
 
 ## Architecture Decisions
 
@@ -659,9 +685,17 @@ change.
   after success. Ordering (`/checkout`) still requires a customer session;
   `/cart` is guest-accessible via `ProtectedRoute allowGuests`.
 - **Card elevation (2026-11-27):** Customer-facing cards are flat: no outer
-  border, ring, or shadow. `shadow-sm` is reserved for cart-page cards and the
-  `/menus` filter panel, results toolbar, and bottom pagination. Admin and
-  restaurant dashboards may keep a flat `border` with `shadow-none`.
+  border, ring, or shadow. `shadow-sm` is reserved for cart-page cards, the
+  `/menus` filter panel, results toolbar, and bottom pagination, plus the auth
+  pages (`/login`, `/register`, `/restaurant/login`, `/restaurant/register`,
+  `/admin/login`) and their demo-credentials cards. Admin and restaurant
+  dashboards may keep a flat `border` with `shadow-none`.
+- **Auth login layout (2026-11-27):** `/login`, `/restaurant/login` and
+  `/admin/login` center the login card in a balanced three-column grid
+  (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`). At
+  `xl` the 230px demo-credentials card is right-aligned in the left column so
+  it sits 16px from the login card; below `xl` it stacks under the form. The
+  outer columns must stay equal so the login card remains centered.
 - **`/menus` layout (2026-11-27):** Desktop uses a fixed 220px / 240px / 260px
   sidebar at `lg` / `xl` / `2xl`, with the content filling the remaining
   space. The dish grid is 3 columns at `lg` and 4 at `xl`, so the price and

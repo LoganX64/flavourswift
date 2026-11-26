@@ -111,6 +111,7 @@ primitives still ship inert `dark:` utilities, which only activate if a
 - Uses **only implemented CSS variables**
 - Fully aligned with your current codebase
 - Updated radius for tighter UI (0.45rem)
-- Customer-facing cards are flat: no outer border, ring, or shadow. Use spacing and background contrast for separation. **Exceptions:** cart page cards, plus the `/menus` filter panel, results toolbar, and bottom pagination, use `shadow-sm`. Admin/restaurant dashboards may keep a flat `border` with `shadow-none` for dense layouts. Internal dividers are still allowed.
+- Customer-facing cards are flat: no outer border, ring, or shadow. Use spacing and background contrast for separation. **Exceptions:** cart page cards, the `/menus` filter panel, results toolbar, and bottom pagination, plus the auth pages (`/login`, `/register`, `/restaurant/login`, `/restaurant/register`, `/admin/login`) and their demo-credentials cards, use `shadow-sm`. Admin/restaurant dashboards may keep a flat `border` with `shadow-none` for dense layouts. Internal dividers are still allowed.
+- Auth login pages (`/login`, `/restaurant/login`, `/admin/login`) center the login card in a balanced three-column grid. At `xl` the compact 230px demo-credentials card sits immediately to its left with a 16px gap (`gap-4`); below `xl` it stacks under the form.
 - No extra design abstractions beyond what's defined in `:root`
 - `color-scheme: light` keeps native controls light regardless of OS theme

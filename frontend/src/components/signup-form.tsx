@@ -64,13 +64,13 @@ export function SignupForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden p-0 w-full">
+      <Card className="w-full overflow-hidden p-0 shadow-sm">
         <CardContent className="grid p-0 md:grid-cols-2">
-          <form onSubmit={handleSubmit} className="p-6 md:p-8 flex flex-col justify-center">
-            <FieldGroup>
-              <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">Create an account</h1>
-                <p className="text-balance text-muted-foreground text-sm">
+          <form onSubmit={handleSubmit} className="flex flex-col justify-center p-5 sm:p-6">
+            <FieldGroup className="gap-4">
+              <div className="flex flex-col items-center gap-1 text-center">
+                <h1 className="text-xl font-bold tracking-tight text-foreground font-heading">Create an account</h1>
+                <p className="text-balance text-muted-foreground text-xs">
                   Enter your details below to create your account
                 </p>
               </div>
@@ -82,7 +82,7 @@ export function SignupForm({
                   placeholder="John Doe"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="h-11 rounded-[0.45rem]"
+                  className="h-10 rounded-[0.45rem]"
                   required
                 />
               </Field>
@@ -94,7 +94,7 @@ export function SignupForm({
                   placeholder="m@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 rounded-[0.45rem]"
+                  className="h-10 rounded-[0.45rem]"
                   required
                 />
               </Field>
@@ -106,7 +106,7 @@ export function SignupForm({
                   placeholder="+1234567890"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="h-11 rounded-[0.45rem]"
+                  className="h-10 rounded-[0.45rem]"
                 />
               </Field>
               <Field>
@@ -117,15 +117,15 @@ export function SignupForm({
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 rounded-[0.45rem] pr-10"
+                    className="h-10 rounded-[0.45rem] pr-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
-                    {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1 leading-tight">Must be at least 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special char.</p>
@@ -138,20 +138,20 @@ export function SignupForm({
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="h-11 rounded-[0.45rem] pr-10"
+                    className="h-10 rounded-[0.45rem] pr-10"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
-                    {showConfirmPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                    {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
               </Field>
               <Field>
-                <Button type="submit" disabled={isLoading} className="w-full h-11 text-sm font-semibold rounded-[0.45rem]">
+                <Button type="submit" disabled={isLoading} className="h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                   {isLoading ? (
                     <span className="flex items-center gap-2 justify-center">
                       <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -162,12 +162,12 @@ export function SignupForm({
                   )}
                 </Button>
               </Field>
-              <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
+              <div className="relative text-center text-xs after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
                 <span className="relative z-10 bg-background px-2 text-muted-foreground">
                   Or continue with
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-2">
                 <Button type="button" variant="outline" className="w-full">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="size-4">
                     <path
@@ -193,7 +193,7 @@ export function SignupForm({
                   </svg>
                 </Button>
               </div>
-              <div className="text-center text-sm mt-2">
+              <div className="text-center text-xs">
                 Already have an account?{" "}
                 <Link to="/login" className="underline underline-offset-4 font-semibold text-primary">
                   Log in
@@ -202,7 +202,7 @@ export function SignupForm({
             </FieldGroup>
 
             {/* Partner Switcher Link */}
-            <div className="mt-8 pt-6 border-t border-muted/50 flex justify-center text-xs font-semibold text-muted-foreground">
+            <div className="mt-5 flex justify-center border-t border-muted/50 pt-4 text-xs font-semibold text-muted-foreground">
               <Link to="/restaurant/register" className="flex items-center gap-1 hover:text-primary transition-colors">
                 <Store className="size-3.5 text-primary" />
                 Are you a Restaurant Partner? Join Us
@@ -218,7 +218,7 @@ export function SignupForm({
           </div>
         </CardContent>
       </Card>
-      <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
+      <div className="text-balance text-center text-[11px] text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </div>

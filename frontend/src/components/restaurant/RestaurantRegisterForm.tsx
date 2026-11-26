@@ -9,9 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import { ChefHat, Mail, Lock, Store, ArrowRight, ArrowLeft, User, Phone, MapPin, Sparkles, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/hooks/useAuth"
-import { apiClient } from "@/api/apiClient"
 
-interface RestaurantRegisterFormProps extends React.ComponentProps<"div"> {}
+type RestaurantRegisterFormProps = React.ComponentProps<"div">
 
 export function RestaurantRegisterForm({ className, ...props }: RestaurantRegisterFormProps) {
   const navigate = useNavigate()
@@ -96,9 +95,12 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
       })
       
       navigate("/restaurant/login", { replace: true })
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Restaurant Creation Failed", {
-        description: error.message || "Failed to submit restaurant details.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to submit restaurant details.",
       })
     } finally {
       setIsLoading(false)
@@ -107,23 +109,23 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden p-0 w-full">
+      <Card className="w-full overflow-hidden p-0 shadow-sm">
         <CardContent className="grid p-0 md:grid-cols-2">
           {/* Left panel: Registration Flow */}
-          <div className="p-6 sm:p-8 md:p-12 flex flex-col justify-center">
-            <div className="flex flex-col items-center gap-2 text-center mb-8">
-              <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-2">
-                <ChefHat className="size-6 animate-pulse" />
+          <div className="flex flex-col justify-center p-5 sm:p-6">
+            <div className="mb-5 flex flex-col items-center gap-1 text-center">
+              <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <ChefHat className="size-5 animate-pulse" />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">Partner Registration</h1>
-              <p className="text-sm text-muted-foreground">
+              <h1 className="text-xl font-bold tracking-tight text-foreground font-heading">Partner Registration</h1>
+              <p className="text-xs text-muted-foreground">
                 Join our network of elite kitchens and boost your sales
               </p>
               
               {/* Progress Steps Indicators */}
-              <div className="flex items-center gap-2 mt-4 w-full justify-center max-w-[200px]">
-                <div className={cn("h-1.5 flex-1 rounded-full transition-all duration-300", step >= 1 ? "bg-primary" : "bg-muted")} />
-                <div className={cn("h-1.5 flex-1 rounded-full transition-all duration-300", step >= 2 ? "bg-primary" : "bg-muted")} />
+              <div className="mt-3 flex w-full max-w-[200px] items-center justify-center gap-2">
+                <div className={cn("h-1 flex-1 rounded-full transition-all duration-300", step >= 1 ? "bg-primary" : "bg-muted")} />
+                <div className={cn("h-1 flex-1 rounded-full transition-all duration-300", step >= 2 ? "bg-primary" : "bg-muted")} />
               </div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mt-1">
                 Step {step} of 2: {step === 1 ? "Owner Profile" : "Restaurant Details"}
@@ -131,20 +133,20 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
             </div>
 
             {step === 1 ? (
-              <form onSubmit={handleNext} className="grid gap-5">
+              <form onSubmit={handleNext} className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="ownerName" className="text-left font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                     Full Name
                   </Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <User className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="ownerName"
                       type="text"
                       placeholder="Chef John Doe"
                       value={formData.ownerName}
                       onChange={handleChange}
-                      className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                       required
                     />
                   </div>
@@ -155,14 +157,14 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                     Email Address
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <Mail className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="email"
                       type="email"
                       placeholder="john@restaurant.com"
                       value={formData.email}
                       onChange={handleChange}
-                      className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                       required
                     />
                   </div>
@@ -173,20 +175,20 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                     Create Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <Lock className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       value={formData.password}
                       onChange={handleChange}
-                      className="pl-10 pr-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 pr-10 focus-visible:ring-primary"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
@@ -199,27 +201,27 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                     Confirm Password
                   </Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <Lock className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       placeholder="••••••••"
                       value={formData.confirmPassword}
                       onChange={handleChange}
-                      className="pl-10 pr-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 pr-10 focus-visible:ring-primary"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full h-11 text-sm font-semibold mt-3 rounded-[0.45rem]">
+                <Button type="submit" className="mt-2 h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                   <span className="flex items-center justify-center gap-1.5">
                     Continue to Details
                     <ArrowRight className="size-4" />
@@ -227,20 +229,20 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                 </Button>
               </form>
             ) : (
-              <form onSubmit={handleSubmit} className="grid gap-4">
+              <form onSubmit={handleSubmit} className="grid gap-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="restaurantName" className="text-left font-semibold text-xs uppercase tracking-wider text-muted-foreground">
                     Restaurant Name
                   </Label>
                   <div className="relative">
-                    <Store className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <Store className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="restaurantName"
                       type="text"
                       placeholder="The Gourmet Bistro"
                       value={formData.restaurantName}
                       onChange={handleChange}
-                      className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                       required
                     />
                   </div>
@@ -251,14 +253,14 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                     Contact Number
                   </Label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                    <Phone className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                     <Input
                       id="phone"
                       type="tel"
                       placeholder="+1 (555) 000-0000"
                       value={formData.phone}
                       onChange={handleChange}
-                      className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                      className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                       required
                     />
                   </div>
@@ -270,14 +272,14 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                       City
                     </Label>
                     <div className="relative">
-                      <MapPin className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                      <MapPin className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                       <Input
                         id="city"
                         type="text"
                         placeholder="Mumbai"
                         value={formData.city}
                         onChange={handleChange}
-                        className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                        className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                         required
                       />
                     </div>
@@ -287,7 +289,7 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                       Cuisine
                     </Label>
                     <Select onValueChange={handleSelectChange} defaultValue={formData.cuisineType}>
-                      <SelectTrigger className="h-11 border-muted-foreground/20 rounded-[0.45rem] text-left">
+                      <SelectTrigger className="h-10 rounded-[0.45rem] border-muted-foreground/20 text-left">
                         <SelectValue placeholder="Select type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -305,14 +307,14 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                       Pincode
                     </Label>
                     <div className="relative">
-                      <MapPin className="absolute left-3 top-3 size-4.5 text-muted-foreground/70" />
+                      <MapPin className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
                       <Input
                         id="pincode"
                         type="text"
                         placeholder="110001"
                         value={formData.pincode}
                         onChange={handleChange}
-                        className="pl-10 h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                        className="h-10 rounded-[0.45rem] border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                         required
                       />
                     </div>
@@ -329,17 +331,17 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                     placeholder="123 Main Street, Suite 400"
                     value={formData.address}
                     onChange={handleChange}
-                    className="h-11 border-muted-foreground/20 focus-visible:ring-primary rounded-[0.45rem]"
+                    className="h-10 rounded-[0.45rem] border-muted-foreground/20 focus-visible:ring-primary"
                     required
                   />
                 </div>
 
-                <div className="flex gap-3 mt-3">
+                <div className="mt-2 flex gap-3">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setStep(1)}
-                    className="flex-1 h-11 text-sm font-semibold rounded-[0.45rem]"
+                    className="h-10 flex-1 rounded-[0.45rem] text-sm font-semibold"
                   >
                     <span className="flex items-center justify-center gap-1">
                       <ArrowLeft className="size-4" />
@@ -349,7 +351,7 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
                   <Button
                     type="submit"
                     disabled={isLoading}
-                    className="flex-[2] h-11 text-sm font-semibold rounded-[0.45rem]"
+                    className="h-10 flex-[2] rounded-[0.45rem] text-sm font-semibold"
                   >
                     {isLoading ? (
                       <span className="flex items-center gap-2 justify-center">
@@ -367,7 +369,7 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
               </form>
             )}
 
-            <div className="mt-8 text-center text-xs text-muted-foreground">
+            <div className="mt-5 text-center text-xs text-muted-foreground">
               Already registered as a partner?{" "}
               <Link to="/restaurant/login" className="font-semibold text-primary hover:underline underline-offset-4">
                 Partner Sign In
@@ -382,22 +384,22 @@ export function RestaurantRegisterForm({ className, ...props }: RestaurantRegist
               alt="Kitchen background"
               className="absolute inset-0 h-full w-full object-cover brightness-[0.7]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-12 text-white">
-              <div className="flex items-center gap-2 bg-primary/20 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full w-fit mb-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-6 text-white">
+              <div className="mb-3 flex w-fit items-center gap-2 rounded-full border border-white/10 bg-primary/20 px-3 py-1.5 backdrop-blur-md">
                 <Sparkles className="size-4 text-primary animate-spin" />
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">Join FlavorSwift</span>
               </div>
-              <h2 className="text-3xl font-bold font-heading leading-tight mb-2">
+              <h2 className="mb-2 text-2xl font-bold font-heading leading-tight text-white">
                 Increase Your Delivery & Takeout Orders
               </h2>
-              <p className="text-sm text-neutral-300 max-w-sm">
+              <p className="max-w-sm text-xs text-neutral-300">
                 Get access to thousands of hungry food lovers in your zip code. Optimize your cooking efficiency and watch your business expand with our marketing resources.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
-      <div className="text-center text-xs text-muted-foreground">
+      <div className="text-center text-[11px] text-muted-foreground">
         By registering, you agree to FlavorSwift Partner <a href="#" className="underline underline-offset-4">Agreement</a> & <a href="#" className="underline underline-offset-4">Privacy Terms</a>.
       </div>
     </div>

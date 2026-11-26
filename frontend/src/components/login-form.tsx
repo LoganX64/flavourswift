@@ -56,13 +56,13 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden p-0 w-full">
+      <Card className="w-full overflow-hidden p-0 shadow-sm">
         <CardContent className="grid p-0 md:grid-cols-2">
-          <form onSubmit={handleSubmit} className="p-6 md:p-8 flex flex-col justify-center">
-            <FieldGroup>
-              <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">Welcome back</h1>
-                <p className="text-balance text-muted-foreground text-sm">
+          <form onSubmit={handleSubmit} className="flex flex-col justify-center p-5 sm:p-6">
+            <FieldGroup className="gap-4">
+              <div className="flex flex-col items-center gap-1 text-center">
+                <h1 className="text-xl font-bold tracking-tight text-foreground font-heading">Welcome back</h1>
+                <p className="text-balance text-muted-foreground text-xs">
                   Login to your customer account
                 </p>
               </div>
@@ -74,7 +74,7 @@ export function LoginForm({
                   placeholder="m@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 rounded-[0.45rem]"
+                  className="h-10 rounded-[0.45rem]"
                   required
                 />
               </Field>
@@ -94,7 +94,7 @@ export function LoginForm({
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 rounded-[0.45rem] pr-10"
+                    className="h-10 rounded-[0.45rem] pr-10"
                     required
                   />
                   <button
@@ -112,7 +112,7 @@ export function LoginForm({
                 </div>
               </Field>
               <Field>
-                <Button type="submit" disabled={isLoading} className="w-full h-11 text-sm font-semibold rounded-[0.45rem]">
+                <Button type="submit" disabled={isLoading} className="h-10 w-full rounded-[0.45rem] text-sm font-semibold">
                   {isLoading ? (
                     <span className="flex items-center gap-2 justify-center">
                       <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -123,12 +123,12 @@ export function LoginForm({
                   )}
                 </Button>
               </Field>
-              <div className="relative text-center text-sm after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
+              <div className="relative text-center text-xs after:absolute after:inset-0 after:top-1/2 after:z-0 after:flex after:items-center after:border-t after:border-border">
                 <span className="relative z-10 bg-background px-2 text-muted-foreground">
                   Or continue with
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-2">
                 <Button type="button" variant="outline" className="w-full">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="size-4">
                     <path
@@ -154,7 +154,7 @@ export function LoginForm({
                   </svg>
                 </Button>
               </div>
-              <div className="text-center text-sm mt-2">
+              <div className="text-center text-xs">
                 Don&apos;t have an account?{" "}
                 <Link to="/register" className="underline underline-offset-4 font-semibold text-primary">
                   Sign up
@@ -163,7 +163,7 @@ export function LoginForm({
             </FieldGroup>
 
             {/* Portal Switcher Footer */}
-            <div className="mt-8 pt-6 border-t border-muted/50 flex justify-between text-xs font-semibold text-muted-foreground">
+            <div className="mt-5 flex justify-between border-t border-muted/50 pt-4 text-xs font-semibold text-muted-foreground">
               <Link to="/restaurant/login" className="flex items-center gap-1 hover:text-primary transition-colors">
                 <Store className="size-3.5" />
                 Partner Portal
@@ -183,7 +183,7 @@ export function LoginForm({
           </div>
         </CardContent>
       </Card>
-      <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
+      <div className="text-balance text-center text-[11px] text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary">
         By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
         and <a href="#">Privacy Policy</a>.
       </div>
