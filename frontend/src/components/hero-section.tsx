@@ -120,7 +120,7 @@ export const HeroSection = () => {
   return (
     <section className="container mx-auto px-4 mt-4 md:mt-4">
       {/* Mobile Version - Hidden on Desktop */}
-      <div className="md:hidden flex-col gap-4 pt-2 pb-2">
+      <div className="flex flex-col gap-4 pt-2 pb-2 md:hidden">
         <button
           type="button"
           onClick={openLocationDialog}

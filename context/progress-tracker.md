@@ -10,10 +10,33 @@ change.
 ## Current Goal
 
 - No active feature. The landing-page hero redesign, dark mode removal,
-  `30-demo-data.md`, catalog card refresh, Home copy polish and the `/menus`
-  page refresh are complete; awaiting the next feature specification.
+  `30-demo-data.md`, catalog card refresh, Home copy polish, the `/menus` page
+  refresh and the mobile navbar drawer redesign are complete; awaiting the next
+  feature specification.
 
 ## Completed
+
+- Mobile navbar drawer redesign — UI change:
+  - Rebuilt the mobile sandwich menu in `frontend/src/components/navbar.tsx`
+    as a right-side drawer (`w-[88vw]`, max 360px) following the "combo
+    navigation" pattern from Nielsen Norman Group research: the persistent
+    bottom nav keeps primary destinations visible while the drawer exposes the
+    full set of secondary options with clear labels and icons.
+  - Added a branded header with the FlavorSwift logo mark/tagline and an
+    account summary card: profile image or initials, name, email and role badge
+    when signed in, or a welcome card with Log in / Sign up actions for guests.
+  - Grouped links into `Browse` (Home, All restaurants, Browse dishes) and
+    `Your account` (customer: My orders, Cart with count badge, Profile &
+    addresses; owner/admin: Dashboard, Settings) or `Account` (Log in, Create
+    account) for guests. Links use `NavLink` active styling, 44px minimum touch
+    targets and close the drawer on navigation.
+  - Added a primary "Become a partner" CTA card for guests/customers plus a
+    footer row with Help & support and Log out (or the brand for guests).
+  - Drawer visibility is controlled (`Sheet open` / `onOpenChange`) and a
+    screen-reader-only `SheetTitle` / `SheetDescription` was added for Radix
+    accessibility.
+  - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on
+    `navbar.tsx` are clean. Visual review is by the user.
 
 - Menus page refresh — UI change:
   - **Banner:** In `frontend/src/components/menus-page.tsx`, replaced the
@@ -488,7 +511,7 @@ change.
 ## Next Up
 
 - Visual review of the `/menus` refresh (loading transitions, stable count and
-  mobile filter dialog).
+  mobile filter dialog) and the mobile navbar drawer.
 - Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
