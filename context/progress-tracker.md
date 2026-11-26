@@ -15,6 +15,24 @@ change.
 
 ## Completed
 
+- Cart & add-button motion polish — UI change:
+  - `frontend/src/components/cart-page.tsx` now uses framer-motion for cart
+    mutations. Quantity changes crossfade/slide the number (no more
+    spinner-in-place flicker) and dim the stepper while a request is pending.
+  - Cart rows animate in and out with a height/fade transition
+    (`AnimatePresence`, 220 ms) so adding or removing a line no longer jumps
+    the list. Restaurant cards use `layout="position"` with `popLayout` exit
+    animations, so removing a group slides the remaining groups up smoothly.
+  - The last-line removal keeps the cart mounted for 260 ms so the exit
+    animation completes before the empty state fades in; the empty state also
+    gets a short fade/slide entrance. Reduced-motion preferences are respected.
+  - `frontend/src/components/cart/add-to-cart-button.tsx` uses the same
+    slide-and-fade motion for the Add ↔ stepper swap and the same animated
+    quantity counter, keeping the `/menus` and `/restaurants` add controls
+    consistent with the cart.
+  - **Verification:** targeted ESLint on both files, `pnpm exec tsc -b
+    --noEmit` and `pnpm build` pass. Visual review is by the user.
+
 - Cart page compact layout — UI change:
   - Compacted `/cart` cards and vertical rhythm in
     `frontend/src/components/cart-page.tsx`: page padding `py-6 md:py-10`,
@@ -26,6 +44,10 @@ change.
   - Item rows use `py-3`, smaller `size-14 sm:size-16` images, `text-sm
     sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     steppers/remove buttons.
+  - Follow-up: the item thumbnail is now a square that matches the row's
+    content height (`size-19 sm:size-20` = 76/80px, `object-cover`) instead of
+    a fixed 64px square, and the image-to-text gap was reduced to
+    `gap-2.5 sm:gap-3` so the text sits slightly further left.
   - Order summary card uses `rounded-2xl`, `px-4` sections, `gap-4` content,
     `gap-2.5` totals/footer rows, `text-2xl` total and an `h-12` checkout
     button. The loading skeleton was compacted to match.

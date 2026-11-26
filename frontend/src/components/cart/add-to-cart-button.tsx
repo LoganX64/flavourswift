@@ -58,13 +58,13 @@ export function AddToCartButton({
   const isInCart = cartQuantity > 0;
 
   const enterTransition: Transition = {
-    duration: shouldReduceMotion ? 0 : 0.16,
-    delay: shouldReduceMotion ? 0 : 0.08,
+    duration: shouldReduceMotion ? 0 : 0.2,
+    delay: shouldReduceMotion ? 0 : 0.06,
     ease: 'easeOut',
   };
 
   const exitTransition: Transition = {
-    duration: shouldReduceMotion ? 0 : 0.08,
+    duration: shouldReduceMotion ? 0 : 0.12,
     ease: 'easeIn',
   };
 
@@ -138,9 +138,9 @@ export function AddToCartButton({
         {isInCart ? (
           <motion.div
             key="stepper"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: enterTransition }}
-            exit={{ opacity: 0, transition: exitTransition }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: enterTransition }}
+            exit={{ opacity: 0, y: -6, transition: exitTransition }}
             className={cn(
               'absolute inset-0 flex items-center justify-between rounded-full bg-primary/10 px-1.5',
               className
@@ -164,11 +164,25 @@ export function AddToCartButton({
             </Button>
 
             <span
-              className="w-5 text-center text-sm font-bold text-primary tabular-nums"
+              className="relative flex h-5 w-5 items-center justify-center overflow-hidden text-sm font-bold text-primary tabular-nums"
               aria-live="polite"
               aria-label={`${cartQuantity} in cart`}
             >
-              {cartQuantity}
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={cartQuantity}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.15,
+                    ease: 'easeOut',
+                  }}
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  {cartQuantity}
+                </motion.span>
+              </AnimatePresence>
             </span>
 
             <Button
@@ -190,9 +204,9 @@ export function AddToCartButton({
         ) : (
           <motion.div
             key="add"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: enterTransition }}
-            exit={{ opacity: 0, transition: exitTransition }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: enterTransition }}
+            exit={{ opacity: 0, y: -6, transition: exitTransition }}
             className="absolute inset-0"
           >
             <Button

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
-  Loader2,
   Lock,
   LogIn,
   Minus,
@@ -76,6 +76,7 @@ function CartItemRow({
   groupName,
   disabled,
   busy,
+  isLast,
   onQuantityChange,
   onRemove,
 }: {
@@ -83,93 +84,128 @@ function CartItemRow({
   groupName: string;
   disabled: boolean;
   busy: boolean;
+  isLast: boolean;
   onQuantityChange: (item: CartItem, quantity: number) => void;
   onRemove: (item: CartItem, groupName: string) => void;
 }) {
+  const shouldReduceMotion = useReducedMotion() ?? false;
+
   return (
-    <div className="flex items-start gap-3 border-b border-dotted border-border py-3 last:border-0 last:pb-0 sm:gap-4">
-      <img
-        src={item.image || dishPlaceholder}
-        alt={item.name}
-        className="size-14 shrink-0 rounded-xl object-cover shadow-sm sm:size-16"
-      />
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{
+        duration: shouldReduceMotion ? 0 : 0.22,
+        ease: 'easeInOut',
+      }}
+      className="overflow-hidden"
+    >
+      <div
+        className={`flex items-start gap-2.5 py-3 sm:gap-3 ${
+          isLast ? 'pb-0' : 'border-b border-dotted border-border'
+        }`}
+      >
+        <img
+          src={item.image || dishPlaceholder}
+          alt={item.name}
+          className="size-19 shrink-0 rounded-xl object-cover shadow-sm sm:size-20"
+        />
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="line-clamp-1 text-sm font-bold text-foreground sm:text-base">
-            {item.name}
-          </h3>
-          {!item.isAvailable ? (
-            <Badge variant="destructive" className="text-[10px] uppercase">
-              Unavailable
-            </Badge>
-          ) : null}
-        </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {formatCurrency(item.price)} each
-        </p>
-        {!item.isAvailable ? (
-          <p className="mt-1 flex items-start gap-1.5 text-xs font-medium text-destructive">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-            Excluded from totals. Remove it or update your cart to continue.
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="line-clamp-1 text-sm font-bold text-foreground sm:text-base">
+              {item.name}
+            </h3>
+            {!item.isAvailable ? (
+              <Badge variant="destructive" className="text-[10px] uppercase">
+                Unavailable
+              </Badge>
+            ) : null}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {formatCurrency(item.price)} each
           </p>
-        ) : null}
+          {!item.isAvailable ? (
+            <p className="mt-1 flex items-start gap-1.5 text-xs font-medium text-destructive">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              Excluded from totals. Remove it or update your cart to continue.
+            </p>
+          ) : null}
 
-        <div className="mt-1.5 flex items-center justify-between gap-3">
-          {item.isAvailable ? (
-            <div className="flex items-center gap-2 rounded-full bg-primary/10 px-1 py-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
-                disabled={disabled || busy}
-                onClick={() => onQuantityChange(item, item.quantity - 1)}
-                aria-label={`Decrease ${item.name} quantity`}
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            {item.isAvailable ? (
+              <div
+                className={`flex items-center gap-2 rounded-full bg-primary/10 px-1 py-1 transition-opacity duration-150 ${
+                  busy ? 'opacity-70' : 'opacity-100'
+                }`}
               >
-                <Minus className="size-3" />
-              </Button>
-              <span className="w-5 text-center text-sm font-bold text-primary">
-                {busy ? (
-                  <Loader2 className="mx-auto size-3.5 animate-spin" />
-                ) : (
-                  item.quantity
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
+                  disabled={disabled || busy}
+                  onClick={() => onQuantityChange(item, item.quantity - 1)}
+                  aria-label={`Decrease ${item.name} quantity`}
+                >
+                  <Minus className="size-3" />
+                </Button>
+                <span
+                  className="relative flex h-5 w-5 items-center justify-center overflow-hidden text-sm font-bold text-primary tabular-nums"
+                  aria-busy={busy}
+                >
+                  <AnimatePresence initial={false} mode="popLayout">
+                    <motion.span
+                      key={item.quantity}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{
+                        duration: shouldReduceMotion ? 0 : 0.15,
+                        ease: 'easeOut',
+                      }}
+                      className="absolute inset-0 flex items-center justify-center"
+                    >
+                      {item.quantity}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
+                  disabled={disabled || busy || item.quantity >= 99}
+                  onClick={() => onQuantityChange(item, item.quantity + 1)}
+                  aria-label={`Increase ${item.name} quantity`}
+                >
+                  <Plus className="size-3" />
+                </Button>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Quantity: {item.quantity}
+              </span>
+            )}
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-extrabold text-foreground">
+                {item.isAvailable ? formatCurrency(item.lineTotal) : '—'}
               </span>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
-                disabled={disabled || busy || item.quantity >= 99}
-                onClick={() => onQuantityChange(item, item.quantity + 1)}
-                aria-label={`Increase ${item.name} quantity`}
+                className="size-7 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                disabled={disabled || busy}
+                onClick={() => onRemove(item, groupName)}
+                aria-label={`Remove ${item.name}`}
               >
-                <Plus className="size-3" />
+                <Trash2 className="size-4" />
               </Button>
             </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              Quantity: {item.quantity}
-            </span>
-          )}
-
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-extrabold text-foreground">
-              {item.isAvailable ? formatCurrency(item.lineTotal) : '—'}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              disabled={disabled || busy}
-              onClick={() => onRemove(item, groupName)}
-              aria-label={`Remove ${item.name}`}
-            >
-              <Trash2 className="size-4" />
-            </Button>
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -203,17 +239,20 @@ function CartGroupCard({
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-1">
         <div className="flex flex-col">
-          {group.items.map((item) => (
-            <CartItemRow
-              key={item.menuItemId}
-              item={item}
-              groupName={group.restaurantName}
-              disabled={disabled}
-              busy={busyItemId === item.menuItemId}
-              onQuantityChange={onQuantityChange}
-              onRemove={onRemove}
-            />
-          ))}
+          <AnimatePresence initial={false}>
+            {group.items.map((item, index) => (
+              <CartItemRow
+                key={item.menuItemId}
+                item={item}
+                groupName={group.restaurantName}
+                disabled={disabled}
+                busy={busyItemId === item.menuItemId}
+                isLast={index === group.items.length - 1}
+                onQuantityChange={onQuantityChange}
+                onRemove={onRemove}
+              />
+            ))}
+          </AnimatePresence>
         </div>
 
         <Separator className="my-3" />
@@ -268,6 +307,7 @@ export function CartPage() {
     clear,
   } = useCart();
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const shouldReduceMotion = useReducedMotion() ?? false;
 
   const isGuest = !isAuthenticated;
   const isPending = Boolean(pendingPayment);
@@ -276,6 +316,24 @@ export function CartPage() {
   );
   const isEmpty = groups.length === 0 || summary.itemCount === 0;
   const checkoutDisabled = !hasAvailableItems || isMutating;
+
+  // Keep the cart mounted briefly after the last line disappears so the
+  // AnimatePresence exit animation can finish before the empty state swaps in.
+  const [emptyDelayPassed, setEmptyDelayPassed] = useState(isEmpty);
+  const showEmpty = isEmpty && emptyDelayPassed;
+
+  useEffect(() => {
+    if (!isEmpty) {
+      const resetTimer = window.setTimeout(
+        () => setEmptyDelayPassed(false),
+        0
+      );
+      return () => window.clearTimeout(resetTimer);
+    }
+
+    const timer = window.setTimeout(() => setEmptyDelayPassed(true), 260);
+    return () => window.clearTimeout(timer);
+  }, [isEmpty]);
 
   const handleCheckout = () => {
     if (isGuest) {
@@ -350,9 +408,17 @@ export function CartPage() {
     );
   }
 
-  if (isEmpty) {
+  if (showEmpty) {
     return (
-      <div className="container mx-auto flex flex-col items-center px-4 py-16 text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: shouldReduceMotion ? 0 : 0.2,
+          ease: 'easeOut',
+        }}
+        className="container mx-auto flex flex-col items-center px-4 py-16 text-center"
+      >
         <div className="mb-6 rounded-full bg-muted p-6">
           <ShoppingCart className="size-16 text-muted-foreground" />
         </div>
@@ -365,7 +431,7 @@ export function CartPage() {
             Browse restaurants <ArrowRight className="ml-2 size-5" />
           </Link>
         </Button>
-      </div>
+      </motion.div>
     );
   }
 
@@ -439,17 +505,30 @@ export function CartPage() {
         ) : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-          <div className="order-1 flex flex-col gap-3 lg:col-span-7 xl:col-span-8">
-            {groups.map((group) => (
-              <CartGroupCard
-                key={group.restaurantId}
-                group={group}
-                disabled={isPending}
-                busyItemId={busyItemId}
-                onQuantityChange={handleQuantityChange}
-                onRemove={handleRemove}
-              />
-            ))}
+          <div className="relative order-1 flex flex-col gap-3 lg:col-span-7 xl:col-span-8">
+            <AnimatePresence initial={false} mode="popLayout">
+              {groups.map((group) => (
+                <motion.div
+                  key={group.restaurantId}
+                  layout="position"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{
+                    duration: shouldReduceMotion ? 0 : 0.2,
+                    ease: 'easeOut',
+                  }}
+                >
+                  <CartGroupCard
+                    group={group}
+                    disabled={isPending}
+                    busyItemId={busyItemId}
+                    onQuantityChange={handleQuantityChange}
+                    onRemove={handleRemove}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
 
           <div className="order-3 lg:order-2 lg:col-span-5 xl:col-span-4">
