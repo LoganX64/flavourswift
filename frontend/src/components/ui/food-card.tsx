@@ -1,5 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
-import React from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import React, { useState } from "react";
 
 export interface FoodCardProps {
   image: string;
@@ -39,6 +41,9 @@ export function FoodCard({
   onClick,
   className = ""
 }: FoodCardProps) {
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
   const subtitleClamp =
     subtitleLines === 1
       ? 'truncate'
@@ -56,9 +61,33 @@ export function FoodCard({
       {/* Image Container - Aspect 4/3 */}
       <div className="p-2 pb-0">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-muted/20">
-          <img
+          <AnimatePresence initial={false}>
+            {!imageLoaded ? (
+              <motion.div
+                key="image-skeleton"
+                className="absolute inset-0"
+                initial={false}
+                exit={{ opacity: 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
+              >
+                <Skeleton className="size-full rounded-none" />
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          <motion.img
             src={image}
             alt={title}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageLoaded(true)}
+            initial={false}
+            animate={{ opacity: imageLoaded ? 1 : 0 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.4,
+              ease: 'easeOut',
+            }}
             className="w-full h-full object-cover"
           />
 

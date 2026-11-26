@@ -10,10 +10,45 @@ change.
 ## Current Goal
 
 - No active feature. The landing-page hero redesign, dark mode removal,
-  `30-demo-data.md`, catalog card refresh and Home copy polish are complete and
-  verified; awaiting the next feature specification.
+  `30-demo-data.md`, catalog card refresh, Home copy polish and the `/menus`
+  page refresh are complete; awaiting the next feature specification.
 
 ## Completed
+
+- Menus page refresh — UI change:
+  - **Banner:** In `frontend/src/components/menus-page.tsx`, replaced the
+    heading `Dine From Your Favorites` with `Discover Your Next Favorite` and
+    rewrote the subtitle to `Explore delicious meals from trusted restaurants
+    and find the perfect bite by category, dietary preference, or price.`
+    Removed the dish-count, category-count and delivery-area stat pills (and
+    the unused `showCounts` flag, `MapPin` icon and `useDeliveryLocation`
+    usage), the orange `bg-primary/5` tint and the bottom border. The banner
+    now sits on the plain page background with no border.
+  - **Loading transitions:** the results area is wrapped in framer-motion
+    `AnimatePresence` (`mode="wait"`). The old grid fades out, the skeleton
+    fades in and out, and the new grid enters with a 50 ms stagger per dish
+    card. `useReducedMotion` switches to zero-duration variants.
+  - **Image loading:** `frontend/src/components/ui/food-card.tsx` now shows a
+    pulsing `Skeleton` over the image area and fades the image in on load
+    (`onLoad`, with `onError` completing the state), respecting reduced motion.
+    Applies to both `DishCard` and `RestaurantCard`.
+  - **Toolbar:** removed the separate active-filter card. The removable filter
+    chips and `Clear all` now render inside the `Found N dishes` toolbar card,
+    inline to the right of the count; sort stays on the far right. The
+    "Active filters" label was removed.
+  - **Stable count:** the count no longer switches to `Loading dishes…`.
+    `useMenuCatalog` exposes `lastTotal`, so the previous count stays visible
+    while a request is in flight and only the number changes when the new
+    results arrive. The badge uses a fixed min width and `tabular-nums` to
+    avoid layout jitter; the "· updating…" text was removed.
+  - **Mobile filters:** replaced the left slide-out `Sheet` with a centered
+    shadcn `Dialog` (`max-h-[85dvh]`, scrollable) opened by the same `Filters`
+    button, with a title and screen-reader description. Desktop sidebar filters
+    are unchanged.
+  - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on
+    `menus-page.tsx` / `food-card.tsx` and `npm run build` passed for the
+    transition, image and toolbar changes. The later stable-count and mobile
+    dialog edits were not re-run per instruction; visual review is by the user.
 
 - Restaurant Public page refresh & dropdown behavior — UI change:
   - **Cover image:** In `frontend/src/pages/RestaurantPublic.tsx` the cover
@@ -452,12 +487,15 @@ change.
 
 ## Next Up
 
+- Visual review of the `/menus` refresh (loading transitions, stable count and
+  mobile filter dialog).
 - Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are addressed.
 
 ## Open Questions
 
-- None. Feature 30 scope and dark mode removal are implemented and verified.
+- None. The `/menus` page refresh is implemented; final visual review is by the
+  user.
 
 ## Architecture Decisions
 
