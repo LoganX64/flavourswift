@@ -967,3 +967,7 @@ change.
   - **Docs:** Updated `context/frontend-architecture.md`, `context/backend-architecture.md`, `backend-routes.md` and the feature 26 approval/completion record (status, verification results and checked acceptance items).
   - **Verification:** Backend `npx tsc --noEmit` clean. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. API smoke tests covered 401/403, pagination/filtering/search/date ranges, stats values and zero-fill, owner population, approve/reject/deactivate flags and self-demotion/deactivation rejection (`400`). Temporary smoke users, restaurants and orders were removed afterwards.
 
+- **Account dropdown hover colors:** Explicitly set descendant text/icon hover and focus colors for login/create-account rows so Radix's dropdown item defaults cannot intermittently turn icons black. Also set both hover and focus descendant foreground colors on the restaurant CTA, preserving its orange background and white content.
+- **Account dropdown hover timing:** Removed CSS transitions from the desktop profile dropdown rows and applied hover/focus foreground styles directly to the link rows so the color change occurs immediately.
+- **Account dropdown hover correction:** Applied important hover/focus utilities to the Radix menu items and partner CTA to ensure the intended orange/white colors win over the shared menu defaults. Removed conflicting inherited link color styling.
+

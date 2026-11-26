@@ -70,10 +70,13 @@ function ProfileMenuLink({
   return (
     <DropdownMenuItem
       asChild
-      className="group/item cursor-pointer gap-3 rounded-xl px-2.5 py-2 text-sm font-bold text-foreground/80 focus:bg-muted focus:text-foreground"
+      className="group/item cursor-pointer gap-3 rounded-xl px-2.5 py-2 text-sm font-bold text-foreground/80 !transition-none hover:!bg-primary/5 hover:!text-primary focus:!bg-primary/5 focus:!text-primary focus:**:!text-primary"
     >
-      <Link to={to}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover/item:bg-background group-hover/item:text-foreground group-focus/item:bg-background group-focus/item:text-foreground">
+      <Link
+        to={to}
+        className="flex flex-1 items-center gap-3 rounded-xl text-inherit group-hover/item:!text-primary group-focus/item:!text-primary"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 !text-primary transition-none group-hover/item:bg-primary/15 group-focus/item:bg-primary/15">
           <Icon className="size-4.5" />
         </span>
         <span className="flex-1 truncate">{label}</span>
@@ -316,11 +319,11 @@ export function Navbar() {
                   <div className="px-2 pb-2">
                     <DropdownMenuItem
                       asChild
-                      className="cursor-pointer p-0 focus:bg-transparent"
+                      className="cursor-pointer p-0 !transition-none hover:!bg-primary/90 hover:!text-primary-foreground focus:!bg-primary/90 focus:!text-primary-foreground focus:**:!text-primary-foreground"
                     >
                       <Link
                         to="/restaurant/register"
-                        className="group flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground shadow-sm shadow-primary/20 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        className="group flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground shadow-sm shadow-primary/20 !transition-none hover:!bg-primary/90 hover:!text-primary-foreground focus:!bg-primary/90 focus:!text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                       >
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
                           <UtensilsCrossed className="size-4" />
