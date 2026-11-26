@@ -15,6 +15,24 @@ change.
 
 ## Completed
 
+- Cart page compact layout — UI change:
+  - Compacted `/cart` cards and vertical rhythm in
+    `frontend/src/components/cart-page.tsx`: page padding `py-6 md:py-10`,
+    header margin `mb-6 md:mb-8`, guest/pending banners `p-4` + `mb-6`, and
+    the main grid gap reduced to `gap-6 lg:gap-8`.
+  - Restaurant group cards now use `rounded-2xl` with zero card gap/padding
+    and explicit `px-4` header/content padding, `text-lg` titles, `my-3`
+    separators and `gap-y-1.5` totals; the stack gap is `gap-3`.
+  - Item rows use `py-3`, smaller `size-14 sm:size-16` images, `text-sm
+    sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
+    steppers/remove buttons.
+  - Order summary card uses `rounded-2xl`, `px-4` sections, `gap-4` content,
+    `gap-2.5` totals/footer rows, `text-2xl` total and an `h-12` checkout
+    button. The loading skeleton was compacted to match.
+  - **Verification:** targeted ESLint on `cart-page.tsx` and
+    `pnpm exec tsc -b --noEmit` are clean. No app run or build was performed;
+    visual review is by the user.
+
 - Auth pages compact redesign — UI change:
   - Added `shadow-sm` to the auth cards on `/login`, `/register`,
     `/restaurant/login`, `/restaurant/register` and `/admin/login`, including

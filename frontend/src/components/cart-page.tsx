@@ -34,21 +34,21 @@ function CartSkeleton() {
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-12">
       <Skeleton className="mb-3 h-12 w-64" />
-      <Skeleton className="mb-10 h-4 w-80" />
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-        <div className="flex flex-col gap-4 lg:col-span-7 xl:col-span-8">
+      <Skeleton className="mb-8 h-4 w-80" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="flex flex-col gap-3 lg:col-span-7 xl:col-span-8">
           {[1, 2].map((group) => (
-            <Card key={group} className="rounded-3xl shadow-sm">
-              <CardContent className="flex flex-col gap-5 p-6">
-                <Skeleton className="h-6 w-48" />
+            <Card key={group} className="rounded-2xl shadow-sm">
+              <CardContent className="flex flex-col gap-3 p-4">
+                <Skeleton className="h-5 w-48" />
                 {[1, 2].map((item) => (
-                  <div key={item} className="flex items-center gap-4">
-                    <Skeleton className="size-20 rounded-2xl" />
+                  <div key={item} className="flex items-center gap-3">
+                    <Skeleton className="size-16 rounded-xl" />
                     <div className="flex-1 space-y-2">
-                      <Skeleton className="h-5 w-40" />
-                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-3 w-24" />
                     </div>
-                    <Skeleton className="h-9 w-28 rounded-full" />
+                    <Skeleton className="h-8 w-28 rounded-full" />
                   </div>
                 ))}
               </CardContent>
@@ -56,13 +56,13 @@ function CartSkeleton() {
           ))}
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
-          <Card className="rounded-3xl shadow-sm">
-            <CardContent className="space-y-4 p-6">
-              <Skeleton className="h-7 w-40" />
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="space-y-3 p-4">
+              <Skeleton className="h-6 w-40" />
               {[1, 2, 3, 4].map((row) => (
-                <Skeleton key={row} className="h-5 w-full" />
+                <Skeleton key={row} className="h-4 w-full" />
               ))}
-              <Skeleton className="h-14 w-full rounded-2xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
             </CardContent>
           </Card>
         </div>
@@ -87,16 +87,16 @@ function CartItemRow({
   onRemove: (item: CartItem, groupName: string) => void;
 }) {
   return (
-    <div className="flex items-start gap-3 border-b border-dotted border-border py-5 last:border-0 last:pb-0 sm:gap-4">
+    <div className="flex items-start gap-3 border-b border-dotted border-border py-3 last:border-0 last:pb-0 sm:gap-4">
       <img
         src={item.image || dishPlaceholder}
         alt={item.name}
-        className="size-16 shrink-0 rounded-2xl object-cover shadow-sm sm:size-20"
+        className="size-14 shrink-0 rounded-xl object-cover shadow-sm sm:size-16"
       />
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="line-clamp-1 text-base font-bold text-foreground sm:text-lg">
+          <h3 className="line-clamp-1 text-sm font-bold text-foreground sm:text-base">
             {item.name}
           </h3>
           {!item.isAvailable ? (
@@ -105,7 +105,7 @@ function CartItemRow({
             </Badge>
           ) : null}
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {formatCurrency(item.price)} each
         </p>
         {!item.isAvailable ? (
@@ -115,13 +115,13 @@ function CartItemRow({
           </p>
         ) : null}
 
-        <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="mt-1.5 flex items-center justify-between gap-3">
           {item.isAvailable ? (
-            <div className="flex items-center gap-2 rounded-full bg-primary/10 px-1.5 py-1.5">
+            <div className="flex items-center gap-2 rounded-full bg-primary/10 px-1 py-1">
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
+                className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
                 disabled={disabled || busy}
                 onClick={() => onQuantityChange(item, item.quantity - 1)}
                 aria-label={`Decrease ${item.name} quantity`}
@@ -138,7 +138,7 @@ function CartItemRow({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
+                className="size-6 rounded-full text-primary hover:bg-primary/20 hover:text-primary"
                 disabled={disabled || busy || item.quantity >= 99}
                 onClick={() => onQuantityChange(item, item.quantity + 1)}
                 aria-label={`Increase ${item.name} quantity`}
@@ -152,14 +152,14 @@ function CartItemRow({
             </span>
           )}
 
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-extrabold text-foreground sm:text-base">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-extrabold text-foreground">
               {item.isAvailable ? formatCurrency(item.lineTotal) : '—'}
             </span>
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              className="size-7 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               disabled={disabled || busy}
               onClick={() => onRemove(item, groupName)}
               aria-label={`Remove ${item.name}`}
@@ -189,9 +189,9 @@ function CartGroupCard({
   const hasAvailableItems = group.items.some((item) => item.isAvailable);
 
   return (
-    <Card className="rounded-3xl shadow-sm">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-xl font-bold">
+    <Card className="gap-0 rounded-2xl py-0 shadow-sm">
+      <CardHeader className="px-4 pb-1 pt-4">
+        <CardTitle className="flex items-center gap-2 text-lg font-bold">
           <span aria-hidden="true">🍴</span>
           <Link
             to={`/restaurant/${group.restaurantId}`}
@@ -201,7 +201,7 @@ function CartGroupCard({
           </Link>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent className="px-4 pb-4 pt-1">
         <div className="flex flex-col">
           {group.items.map((item) => (
             <CartItemRow
@@ -216,9 +216,9 @@ function CartGroupCard({
           ))}
         </div>
 
-        <Separator className="my-4" />
+        <Separator className="my-3" />
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:text-sm">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm">
           <div className="flex justify-between text-muted-foreground">
             <span>Subtotal</span>
             <span className="font-semibold text-foreground">
@@ -371,9 +371,9 @@ export function CartPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-6xl px-4 py-8 pb-32 md:px-8 md:py-12 lg:pb-12">
-        <div className="mb-8 text-center md:mb-10 md:text-left">
-          <h1 className="mb-3 text-4xl font-black tracking-tight text-foreground md:text-5xl">
+      <div className="container mx-auto max-w-6xl px-4 py-6 pb-32 md:px-8 md:py-10 lg:pb-10">
+        <div className="mb-6 text-center md:mb-8 md:text-left">
+          <h1 className="mb-2 text-4xl font-black tracking-tight text-foreground md:text-5xl">
             Your Cart
           </h1>
           <p className="font-mono text-sm tracking-wider text-muted-foreground md:text-base">
@@ -382,8 +382,8 @@ export function CartPage() {
         </div>
 
         {isGuest ? (
-          <Card className="mb-8 bg-primary/5 shadow-sm">
-            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="mb-6 gap-0 rounded-2xl bg-primary/5 py-0 shadow-sm">
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 <LogIn className="mt-0.5 size-5 shrink-0 text-primary" />
                 <div>
@@ -406,8 +406,8 @@ export function CartPage() {
         ) : null}
 
         {isPending && pendingPayment ? (
-          <Card className="mb-8 bg-primary/5 shadow-sm">
-            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="mb-6 gap-0 rounded-2xl bg-primary/5 py-0 shadow-sm">
+            <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 <Lock className="mt-0.5 size-5 shrink-0 text-primary" />
                 <div>
@@ -438,8 +438,8 @@ export function CartPage() {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="order-1 flex flex-col gap-4 lg:col-span-7 xl:col-span-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          <div className="order-1 flex flex-col gap-3 lg:col-span-7 xl:col-span-8">
             {groups.map((group) => (
               <CartGroupCard
                 key={group.restaurantId}
@@ -453,12 +453,12 @@ export function CartPage() {
           </div>
 
           <div className="order-3 lg:order-2 lg:col-span-5 xl:col-span-4">
-            <Card className="sticky top-24 overflow-hidden rounded-3xl shadow-sm">
-              <CardHeader className="border-b border-border pb-5">
-                <CardTitle className="text-xl font-bold">Order Summary</CardTitle>
+            <Card className="sticky top-24 gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+              <CardHeader className="border-b border-border px-4 pb-3 pt-4">
+                <CardTitle className="text-lg font-bold">Order Summary</CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-col gap-6 px-6 pt-6">
-                <div className="flex flex-col gap-4 font-mono text-sm text-muted-foreground">
+              <CardContent className="flex flex-col gap-4 px-4 pb-4 pt-4">
+                <div className="flex flex-col gap-2.5 font-mono text-sm text-muted-foreground">
                   <div className="flex items-center justify-between">
                     <span>Items ({summary.itemCount})</span>
                     <span className="font-medium text-foreground">
@@ -481,9 +481,9 @@ export function CartPage() {
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between border-t border-dotted border-border pt-5">
-                  <span className="text-lg font-bold text-foreground">Total</span>
-                  <span className="text-3xl font-black tracking-tight text-primary">
+                <div className="flex items-end justify-between border-t border-dotted border-border pt-4">
+                  <span className="text-base font-bold text-foreground">Total</span>
+                  <span className="text-2xl font-black tracking-tight text-primary">
                     {formatCurrency(summary.total)}
                   </span>
                 </div>
@@ -496,9 +496,9 @@ export function CartPage() {
                 ) : null}
               </CardContent>
 
-              <CardFooter className="hidden flex-col gap-3 px-6 pb-6 lg:flex">
+              <CardFooter className="hidden flex-col gap-2.5 px-4 pb-4 lg:flex">
                 <Button
-                  className="flex h-14 w-full items-center justify-between rounded-2xl px-6 text-lg font-bold shadow-md"
+                  className="flex h-12 w-full items-center justify-between rounded-xl px-5 text-base font-bold shadow-md"
                   disabled={checkoutDisabled}
                   onClick={handleCheckout}
                 >
