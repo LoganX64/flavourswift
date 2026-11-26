@@ -12,6 +12,8 @@ interface FilterSectionProps {
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Tighter spacing for narrow filter panels. */
+  compact?: boolean;
 }
 
 /** Consistent heading/spacing for every catalog filter group. */
@@ -20,11 +22,22 @@ export function FilterSection({
   action,
   children,
   className,
+  compact = false,
 }: FilterSectionProps) {
   return (
-    <div className={cn('border-t pt-4', className)}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
+    <div className={cn(compact ? 'border-t pt-3' : 'border-t pt-4', className)}>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2',
+          compact ? 'mb-2' : 'mb-3'
+        )}
+      >
+        <h3
+          className={cn(
+            'font-bold uppercase tracking-wider text-foreground',
+            compact ? 'text-[11px]' : 'text-sm'
+          )}
+        >
           {title}
         </h3>
         {action}

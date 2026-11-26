@@ -9,6 +9,7 @@ import {
   forgotPassword as apiForgotPassword,
   resetPassword as apiResetPassword,
 } from '../api/user.api';
+import { mergeGuestCartIntoAccount } from '../utils/guest-cart';
 import { toast } from 'sonner';
 
 type UserRole = 'customer' | 'restaurantOwner' | 'admin';
@@ -62,6 +63,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       throw new Error(
         'Invalid credentials for this login portal.'
       );
+    }
+
+    if (loggedInUser.role === 'customer') {
+      try {
+        const mergedCart = await mergeGuestCartIntoAccount();
+
+        if (mergedCart?.skippedItemIds?.length) {
+          toast.info('Some guest cart items are no longer available', {
+            description: 'They were skipped while merging your cart.',
+          });
+        }
+      } catch {
+        toast.error('Could not merge your guest cart', {
+          description: 'Your guest items are still saved on this device.',
+        });
+      }
     }
 
     setUser(loggedInUser);

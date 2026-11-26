@@ -52,7 +52,7 @@ export function CustomerOrderCard({
   const canReorder = canReorderCustomerOrder(order.status);
 
   return (
-    <Card className="overflow-hidden rounded-3xl border-border shadow-sm transition-shadow hover:shadow-md">
+    <Card className="overflow-hidden rounded-3xl">
       <CardContent className="p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-4">

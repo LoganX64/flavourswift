@@ -9,9 +9,12 @@ export interface FoodCardProps {
   subtitle?: string;
   /** Max lines shown for the subtitle before clamping (default: 1). */
   subtitleLines?: 1 | 2 | 3;
+  /** Tailwind aspect class for the image (default: aspect-[4/3]). */
+  imageAspectClass?: string;
   // Image Overlays
   topLeftBadge?: React.ReactNode;
   topRightBadge?: React.ReactNode;
+  bottomLeftBadge?: React.ReactNode;
   // Content right of Title/Subtitle
   contentRight?: React.ReactNode;
   // Footer content
@@ -31,8 +34,10 @@ export function FoodCard({
   title,
   subtitle,
   subtitleLines = 1,
+  imageAspectClass = 'aspect-[4/3]',
   topLeftBadge,
   topRightBadge,
+  bottomLeftBadge,
   contentRight,
   footerLeft,
   footerRight,
@@ -51,16 +56,21 @@ export function FoodCard({
         ? 'line-clamp-2'
         : 'line-clamp-3';
 
+  // Reserve the same subtitle height on every card so titles, tags and the
+  // price/action row line up across products with different descriptions.
+  const subtitleMinHeight =
+    subtitleLines === 1 ? 'min-h-4' : subtitleLines === 2 ? 'min-h-8' : 'min-h-12';
+
   const footerSpacing = footerAlign === 'bottom' ? 'pt-1 mt-auto' : '';
 
   return (
     <Card 
       onClick={onClick}
-      className={`overflow-hidden rounded-2xl border-0 bg-card p-0 shadow-none ring-0 w-full flex flex-col gap-0 ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      className={`overflow-hidden rounded-2xl bg-card p-0 w-full flex flex-col gap-0 ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
-      {/* Image Container - Aspect 4/3 */}
+      {/* Image Container */}
       <div className="p-2 pb-0">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-muted/20">
+        <div className={`relative ${imageAspectClass} w-full overflow-hidden rounded-2xl bg-muted/20`}>
           <AnimatePresence initial={false}>
             {!imageLoaded ? (
               <motion.div
@@ -102,23 +112,27 @@ export function FoodCard({
               {topRightBadge}
             </div>
           )}
+
+          {bottomLeftBadge && (
+            <div className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)]">
+              {bottomLeftBadge}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Content */}
-      <CardContent className="p-4 flex flex-col flex-1 gap-1">
+      <CardContent className="p-3.5 flex flex-col flex-1 gap-1">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <h3 className="text-lg font-bold text-foreground leading-tight truncate">
               {title}
             </h3>
-            {subtitle && (
-              <p
-                className={`text-muted-foreground text-[12px] font-semibold mt-1 ${subtitleClamp}`}
-              >
-                {subtitle}
-              </p>
-            )}
+            <p
+              className={`text-muted-foreground text-[12px] font-semibold leading-4 mt-0.5 ${subtitleClamp} ${subtitleMinHeight}`}
+            >
+              {subtitle ?? '\u00A0'}
+            </p>
           </div>
           
           {contentRight && (

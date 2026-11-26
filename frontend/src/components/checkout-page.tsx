@@ -229,7 +229,7 @@ export function CheckoutPage() {
         </div>
 
         {pendingPayment && !paymentSession ? (
-          <Card className="mb-8 border-primary/30 bg-primary/5">
+          <Card className="mb-8 bg-primary/5">
             <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
@@ -251,7 +251,7 @@ export function CheckoutPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8">
             {!profileComplete ? (
-              <Card className="rounded-3xl border-destructive/30 bg-destructive/5">
+              <Card className="rounded-3xl bg-destructive/5">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-lg text-destructive">
                     <AlertTriangle className="size-5" />
@@ -290,7 +290,7 @@ export function CheckoutPage() {
               </Card>
             ) : null}
 
-            <Card className="overflow-hidden rounded-3xl border-border shadow-sm">
+            <Card className="overflow-hidden rounded-3xl">
               <CardHeader className="border-b bg-muted/30 pb-4">
                 <div className="flex items-center justify-between gap-3">
                   <CardTitle className="flex items-center gap-2 text-xl font-bold">
@@ -381,7 +381,7 @@ export function CheckoutPage() {
               </CardContent>
             </Card>
 
-            <Card className="overflow-hidden rounded-3xl border-border shadow-sm">
+            <Card className="overflow-hidden rounded-3xl">
               <CardHeader className="border-b bg-muted/30 pb-4">
                 <CardTitle className="flex items-center gap-2 text-xl font-bold">
                   <Wallet className="size-5 text-primary" /> Payment method
@@ -420,7 +420,7 @@ export function CheckoutPage() {
           </div>
 
           <div className="lg:col-span-5 xl:col-span-4">
-            <Card className="sticky top-28 overflow-hidden rounded-3xl border-0 bg-card shadow-lg">
+            <Card className="sticky top-28 overflow-hidden rounded-3xl">
               <CardHeader className="border-b bg-muted/30 pb-5">
                 <CardTitle className="text-xl font-bold">Order summary</CardTitle>
               </CardHeader>

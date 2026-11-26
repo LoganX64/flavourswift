@@ -329,6 +329,23 @@ export const cartRemoveSchema = z.object({
   }),
 });
 
+const guestCartLineSchema = z.object({
+  menuItemId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid menu item ID'),
+  quantity: z
+    .number()
+    .int('Quantity must be a whole number')
+    .min(1, 'Quantity must be at least 1')
+    .max(99, 'Quantity cannot exceed 99'),
+});
+
+export const cartGuestItemsSchema = z.object({
+  body: z.object({
+    items: z
+      .array(guestCartLineSchema)
+      .max(100, 'A guest cart can contain at most 100 lines'),
+  }),
+});
+
 // ─── Auth — Update Password ───────────────────────────────────
 
 const passwordStrengthSchema = z

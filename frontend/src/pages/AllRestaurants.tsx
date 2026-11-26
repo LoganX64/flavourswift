@@ -441,7 +441,7 @@ export default function AllRestaurants() {
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-4">
           {/* Desktop filter sidebar */}
-          <aside className="sticky top-24 hidden rounded-2xl border border-muted/50 bg-card p-5 shadow-sm lg:col-span-1 lg:block">
+          <aside className="sticky top-24 hidden rounded-2xl bg-card p-5 lg:col-span-1 lg:block">
             <div className="mb-5 flex items-center gap-2 border-b border-muted pb-3">
               <Store className="size-4.5 text-primary" />
               <h2 className="text-base font-extrabold text-foreground font-heading">
@@ -453,7 +453,7 @@ export default function AllRestaurants() {
 
           <div className="flex flex-col gap-6 lg:col-span-3">
             {/* Toolbar + active filters */}
-            <div className="flex flex-col gap-3 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
+            <div className="flex flex-col gap-3 rounded-xl bg-card p-3">
               <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <div className="w-full lg:hidden">

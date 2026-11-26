@@ -421,7 +421,7 @@ export function MenuEditor() {
             displayItems.map((item) => (
               <div
                 key={item._id}
-                className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md sm:flex-row"
+                className="group flex flex-col overflow-hidden rounded-xl border bg-card sm:flex-row"
               >
                 <div className="relative flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden border-b bg-muted/40 sm:aspect-square sm:w-32 sm:border-b-0 sm:border-r">
                   {item.image ? (

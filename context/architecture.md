@@ -84,6 +84,9 @@ Stores all core application data:
 - `carts`
   - MongoDB-backed active user carts
   - one cart per customer, rehydrated with current menu names/images/prices on read
+  - guest carts live only in browser `localStorage` as `{ menuItemId, quantity }`
+    pairs and are priced by public `POST /cart/quote`; they merge into MongoDB
+    through `POST /cart/merge` after customer login
 
 - `orders`
   - split per restaurant
@@ -248,6 +251,10 @@ Once an order is created:
 
 - Cart is mutable
 - Order is immutable snapshot of cart at checkout time
+- Guests may build a browser-only cart; placing an order always requires a
+  customer session
+- A guest cart merges into the customer cart after login and is priced only by
+  the backend, never from stored browser prices
 
 ---
 
@@ -261,6 +268,8 @@ Once an order is created:
 ## 4. Pricing is backend-authoritative
 
 - Cart and checkout totals are calculated by `backend/src/utils/pricing.ts`
+- Guest carts are priced by public `POST /cart/quote`, which rehydrates current
+  menu data from MongoDB
 - The frontend never computes fees, tax or totals
 - Each restaurant order stores its own `subtotal`, `deliveryFee`, `taxAmount`
   and `totalAmount`

@@ -190,19 +190,26 @@ returns `409` with a `Demo limit reached:...` message. Updates and deletes are
 not capped.
 
 ## 🛒 Cart Management (`/cart`)
-All routes require an authenticated customer. Mutations return the same
-enriched envelope as `GET /cart`.
+Guest carts live in browser `localStorage` as `{ menuItemId, quantity }` pairs
+and are priced by the public quote route. Authenticated routes require a
+customer session; mutations return the same enriched envelope as `GET /cart`.
 
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
+| POST | `/cart/quote` | Price a guest cart `{ items: [{ menuItemId, quantity }] }` (max 100 lines); returns `{ groups, summary, pendingPayment: null, removedItemIds }` | No (Public) |
 | GET | `/cart` | Cart `{ groups, summary, pendingPayment }`; current names/images/prices; unavailable lines visible but excluded from totals | Yes (Customer) |
+| POST | `/cart/merge` | Merge a guest cart `{ items }` into the customer cart; unavailable/deleted items are skipped and returned as `skippedItemIds` | Yes (Customer) |
 | POST | `/cart/add` | Add `{ menuItemId, quantity }`; quantity `1–99`; item and restaurant must be orderable | Yes (Customer) |
 | PUT | `/cart/update` | Update `{ menuItemId, quantity }`; `0` removes the line | Yes (Customer) |
 | DELETE | `/cart/remove` | Remove `{ menuItemId }` | Yes (Customer) |
 | DELETE | `/cart/clear` | Clear the cart | Yes (Customer) |
 
-While a payment is `PENDING`, every mutation returns `409` with
-`Complete or cancel the pending payment before changing the cart.`
+`POST /cart/quote` rehydrates names, prices, availability, delivery fees and tax
+from the database; the browser never sends or computes totals. Items that no
+longer exist are returned in `removedItemIds` so the client can prune them.
+
+While a payment is `PENDING`, `/cart/merge` and every other mutation returns
+`409` with `Complete or cancel the pending payment before changing the cart.`
 
 ## 💳 Checkout & Orders (`/orders` & `/checkout`)
 All routes require an authenticated customer.

@@ -108,7 +108,7 @@ export const router = createBrowserRouter([
       {
         path: "cart",
         element: (
-          <ProtectedRoute allowedRoles={['customer']}>
+          <ProtectedRoute allowedRoles={['customer']} allowGuests>
             <Cart />
           </ProtectedRoute>
         ),

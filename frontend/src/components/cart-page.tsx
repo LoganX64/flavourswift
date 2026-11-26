@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Loader2,
   Lock,
+  LogIn,
   Minus,
   Plus,
   ShoppingCart,
@@ -22,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
+import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
 import { getApiErrorMessage } from "@/utils/api-error";
 import { dishPlaceholder, formatCurrency } from "@/utils/catalog";
@@ -36,7 +38,7 @@ function CartSkeleton() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-4 lg:col-span-7 xl:col-span-8">
           {[1, 2].map((group) => (
-            <Card key={group} className="rounded-3xl">
+            <Card key={group} className="rounded-3xl shadow-sm">
               <CardContent className="flex flex-col gap-5 p-6">
                 <Skeleton className="h-6 w-48" />
                 {[1, 2].map((item) => (
@@ -54,7 +56,7 @@ function CartSkeleton() {
           ))}
         </div>
         <div className="lg:col-span-5 xl:col-span-4">
-          <Card className="rounded-3xl">
+          <Card className="rounded-3xl shadow-sm">
             <CardContent className="space-y-4 p-6">
               <Skeleton className="h-7 w-40" />
               {[1, 2, 3, 4].map((row) => (
@@ -187,7 +189,7 @@ function CartGroupCard({
   const hasAvailableItems = group.items.some((item) => item.isAvailable);
 
   return (
-    <Card className="rounded-3xl border-border shadow-sm">
+    <Card className="rounded-3xl shadow-sm">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-xl font-bold">
           <span aria-hidden="true">🍴</span>
@@ -252,6 +254,7 @@ function CartGroupCard({
 
 export function CartPage() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const {
     groups,
     summary,
@@ -266,12 +269,22 @@ export function CartPage() {
   } = useCart();
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
+  const isGuest = !isAuthenticated;
   const isPending = Boolean(pendingPayment);
   const hasAvailableItems = groups.some((group) =>
     group.items.some((item) => item.isAvailable)
   );
   const isEmpty = groups.length === 0 || summary.itemCount === 0;
   const checkoutDisabled = !hasAvailableItems || isMutating;
+
+  const handleCheckout = () => {
+    if (isGuest) {
+      navigate('/login', { state: { from: { pathname: '/checkout' } } });
+      return;
+    }
+
+    navigate('/checkout');
+  };
 
   const handleQuantityChange = async (item: CartItem, nextQuantity: number) => {
     if (isPending) return;
@@ -368,8 +381,32 @@ export function CartPage() {
           </p>
         </div>
 
+        {isGuest ? (
+          <Card className="mb-8 bg-primary/5 shadow-sm">
+            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <LogIn className="mt-0.5 size-5 shrink-0 text-primary" />
+                <div>
+                  <p className="font-bold text-foreground">
+                    You&apos;re shopping as a guest
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Your cart is saved on this device. Sign in to place your
+                    order and we&apos;ll merge these items into your account.
+                  </p>
+                </div>
+              </div>
+              <Button asChild className="shrink-0">
+                <Link to="/login" state={{ from: { pathname: '/checkout' } }}>
+                  Sign in to checkout
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+
         {isPending && pendingPayment ? (
-          <Card className="mb-8 border-primary/30 bg-primary/5">
+          <Card className="mb-8 bg-primary/5 shadow-sm">
             <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 <Lock className="mt-0.5 size-5 shrink-0 text-primary" />
@@ -416,7 +453,7 @@ export function CartPage() {
           </div>
 
           <div className="order-3 lg:order-2 lg:col-span-5 xl:col-span-4">
-            <Card className="sticky top-24 overflow-hidden rounded-3xl border-0 bg-card shadow-lg">
+            <Card className="sticky top-24 overflow-hidden rounded-3xl shadow-sm">
               <CardHeader className="border-b border-border pb-5">
                 <CardTitle className="text-xl font-bold">Order Summary</CardTitle>
               </CardHeader>
@@ -463,9 +500,15 @@ export function CartPage() {
                 <Button
                   className="flex h-14 w-full items-center justify-between rounded-2xl px-6 text-lg font-bold shadow-md"
                   disabled={checkoutDisabled}
-                  onClick={() => navigate('/checkout')}
+                  onClick={handleCheckout}
                 >
-                  <span>{isPending ? 'Complete payment' : 'Proceed to Checkout'}</span>
+                  <span>
+                    {isGuest
+                      ? 'Sign in to Checkout'
+                      : isPending
+                        ? 'Complete payment'
+                        : 'Proceed to Checkout'}
+                  </span>
                   <ArrowRight className="size-5" />
                 </Button>
 
@@ -492,7 +535,9 @@ export function CartPage() {
                 )}
 
                 <p className="mt-2 text-center text-xs text-muted-foreground">
-                  By proceeding, you agree to our Terms of Service.
+                  {isGuest
+                    ? 'Sign in to place your order. Your guest cart stays saved on this device.'
+                    : 'By proceeding, you agree to our Terms of Service.'}
                 </p>
               </CardFooter>
             </Card>
@@ -512,9 +557,13 @@ export function CartPage() {
         <Button
           className="flex h-14 items-center gap-2 rounded-2xl px-8 font-bold shadow-md"
           disabled={checkoutDisabled}
-          onClick={() => navigate('/checkout')}
+          onClick={handleCheckout}
         >
-          {isPending ? 'Complete payment' : 'Checkout'}
+          {isGuest
+            ? 'Sign in to checkout'
+            : isPending
+              ? 'Complete payment'
+              : 'Checkout'}
           <ArrowRight className="size-5" />
         </Button>
       </div>

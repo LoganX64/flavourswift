@@ -139,7 +139,9 @@ images. Cloudinary remains in use only for profile-image uploads.
 
 Names and prices are display caches only: `GET /cart` rehydrates them from the
 current `MenuItem` and persists refreshed values. Images and restaurant names
-are always derived on read, never stored.
+are always derived on read, never stored. Guest carts are never written to
+MongoDB: only `{ menuItemId, quantity }` lives in browser `localStorage`, and
+the server prices it on demand through `POST /cart/quote`.
 
 ---
 
@@ -365,14 +367,24 @@ keep a shared installation from growing without bound:
 
 ## Cart
 
-Customer-only (`authenticate` + `authorize('customer')`).
+Guests keep a browser-only cart of `{ menuItemId, quantity }` pairs in
+`localStorage`; the server prices it without an account. All other cart routes
+are customer-only (`authenticate` + `authorize('customer')`).
 
+- POST   `/cart/quote` — public; `{ items }` (max 100 lines, quantities
+  `1–99`, duplicates summed). Rehydrates names/images/prices/availability from
+  the database and returns the same `{ groups, summary, pendingPayment: null }`
+  envelope plus `removedItemIds` for menu items that no longer exist.
 - GET    `/cart` — returns `{ groups, summary, pendingPayment }`
   - Groups are split by restaurant and include current item name/image/price,
     line totals, per-group subtotal/delivery fee/tax/total.
   - Unavailable/deleted items and inactive restaurants stay visible with
     `isAvailable: false` and are excluded from group and summary totals.
   - `pendingPayment` is the customer's latest `PENDING` payment or `null`.
+- POST   `/cart/merge` — customer-only; `{ items }` merges a guest cart into
+  the MongoDB cart after login. Existing quantities are added and capped at
+  `99`; unavailable/deleted items and items from non-public restaurants are
+  skipped and returned as `skippedItemIds` instead of failing the merge.
 - POST   `/cart/add` — `{ menuItemId, quantity }`; item must be available, not
   deleted and belong to an approved + active restaurant; quantity `1–99`.
 - PUT    `/cart/update` — `{ menuItemId, quantity }`; quantity `0` removes the
@@ -381,7 +393,7 @@ Customer-only (`authenticate` + `authorize('customer')`).
 - DELETE `/cart/clear`
 
 All mutations return the updated `GET /cart` envelope. While a payment is
-`PENDING`, every mutation returns `409` with
+`PENDING`, `/cart/merge` and every other mutation returns `409` with
 `Complete or cancel the pending payment before changing the cart.`
 
 ---

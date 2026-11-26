@@ -43,7 +43,7 @@ export function RestaurantLoginForm({ className, ...props }: RestaurantLoginForm
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="overflow-hidden p-0 w-full shadow-2xl border-primary/10">
+      <Card className="overflow-hidden p-0 w-full">
         <CardContent className="grid p-0 md:grid-cols-2">
           {/* Left panel: Modern Form */}
           <form onSubmit={handleSubmit} className="p-6 sm:p-8 md:p-12 flex flex-col justify-center">

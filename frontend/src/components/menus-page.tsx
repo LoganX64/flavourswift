@@ -286,8 +286,8 @@ export function MenusPage() {
   const priceKey = `${urlMinPrice}:${urlMaxPrice}`;
 
   const filterPanel = (
-    <div className="flex flex-col gap-6">
-      <FilterSection title="Search" className="border-t-0 pt-0">
+    <div className="flex flex-col gap-4">
+      <FilterSection title="Search" compact className="border-t-0 pt-0">
         <div className="relative">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
           <Input
@@ -299,7 +299,7 @@ export function MenusPage() {
         </div>
       </FilterSection>
 
-      <FilterSection title="Dietary">
+      <FilterSection title="Dietary" compact>
         <div className="flex flex-col gap-2.5">
           <FilterCheckbox
             label="Vegetarian only"
@@ -318,6 +318,7 @@ export function MenusPage() {
 
       <FilterSection
         title="Categories"
+        compact
         action={
           category ? (
             <Button
@@ -336,7 +337,7 @@ export function MenusPage() {
         }
       >
         {facets.categories.length > 0 ? (
-          <div className="flex max-h-[160px] flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex max-h-[140px] flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {facets.categories.map((categoryName) => (
               <FilterCheckbox
                 key={categoryName}
@@ -356,7 +357,7 @@ export function MenusPage() {
         )}
       </FilterSection>
 
-      <FilterSection title="Price Range">
+      <FilterSection title="Price Range" compact>
         <PriceRangeFilter
           key={priceKey}
           initialMin={urlMinPrice}
@@ -367,12 +368,12 @@ export function MenusPage() {
         />
       </FilterSection>
 
-      <div className="border-t pt-4">
+      <div className="border-t pt-3">
         <Button
           type="button"
           onClick={resetFilters}
           variant="outline"
-          className="h-9 w-full gap-1.5 border-destructive/20 text-xs font-bold text-destructive hover:bg-destructive/10"
+          className="h-8 w-full gap-1.5 border-destructive/20 text-xs font-bold text-destructive hover:bg-destructive/10"
         >
           <RotateCcw className="size-3.5" />
           Reset Filters
@@ -416,10 +417,10 @@ export function MenusPage() {
       </div>
 
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[260px_minmax(0,1fr)]">
           {/* Desktop filter sidebar */}
-          <aside className="sticky top-24 hidden rounded-2xl border border-muted/50 bg-card p-5 shadow-sm lg:col-span-1 lg:block">
-            <div className="mb-5 flex items-center gap-2 border-b border-muted pb-3">
+          <aside className="sticky top-24 hidden rounded-2xl bg-card p-4 shadow-sm lg:block">
+            <div className="mb-4 flex items-center gap-2 border-b border-muted pb-2.5">
               <Utensils className="size-4.5 text-primary" />
               <h2 className="text-base font-extrabold text-foreground font-heading">
                 Refine Dishes
@@ -428,9 +429,9 @@ export function MenusPage() {
             {filterPanel}
           </aside>
 
-          <div className="flex flex-col gap-6 lg:col-span-3">
+          <div className="flex flex-col gap-6">
             {/* Toolbar + active filters */}
-            <div className="flex flex-col gap-3 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
+            <div className="flex flex-col gap-3 rounded-xl bg-card p-3 shadow-sm">
               <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <div className="w-full lg:hidden">
@@ -548,7 +549,7 @@ export function MenusPage() {
                   initial="hidden"
                   animate="show"
                   exit="exit"
-                  className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 >
                   {items.map((item) => (
                     <motion.div key={item._id} variants={cardVariants}>
@@ -588,6 +589,7 @@ export function MenusPage() {
               total={total}
               itemLabel={total === 1 ? 'dish' : 'dishes'}
               disabled={isLoading}
+              className="shadow-sm"
               onPageChange={handlePageChange}
             />
           </div>

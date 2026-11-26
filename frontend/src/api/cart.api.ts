@@ -38,6 +38,13 @@ export interface CartResponse {
   groups: CartGroup[];
   summary: CartSummary;
   pendingPayment: CartPendingPayment | null;
+  removedItemIds?: string[];
+  skippedItemIds?: string[];
+}
+
+export interface GuestCartItem {
+  menuItemId: string;
+  quantity: number;
 }
 
 const BASE = '/cart';
@@ -45,6 +52,18 @@ const BASE = '/cart';
 export const cartApi = {
   getCart: (): Promise<CartResponse> =>
     apiClient<CartResponse>(BASE, { method: 'GET' }),
+
+  quoteCart: (items: GuestCartItem[]): Promise<CartResponse> =>
+    apiClient<CartResponse>(`${BASE}/quote`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
+
+  mergeCart: (items: GuestCartItem[]): Promise<CartResponse> =>
+    apiClient<CartResponse>(`${BASE}/merge`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
 
   addItem: (menuItemId: string, quantity = 1): Promise<CartResponse> =>
     apiClient<CartResponse>(`${BASE}/add`, {

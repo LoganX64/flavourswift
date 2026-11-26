@@ -111,5 +111,6 @@ primitives still ship inert `dark:` utilities, which only activate if a
 - Uses **only implemented CSS variables**
 - Fully aligned with your current codebase
 - Updated radius for tighter UI (0.45rem)
+- Customer-facing cards are flat: no outer border, ring, or shadow. Use spacing and background contrast for separation. **Exceptions:** cart page cards, plus the `/menus` filter panel, results toolbar, and bottom pagination, use `shadow-sm`. Admin/restaurant dashboards may keep a flat `border` with `shadow-none` for dense layouts. Internal dividers are still allowed.
 - No extra design abstractions beyond what's defined in `:root`
 - `color-scheme: light` keeps native controls light regardless of OS theme

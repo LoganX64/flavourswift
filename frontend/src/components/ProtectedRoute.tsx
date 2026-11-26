@@ -7,9 +7,11 @@ import { Button } from './ui/button';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: ('customer' | 'restaurantOwner' | 'admin')[];
+  /** Allow unauthenticated visitors while still enforcing role rules for signed-in users. */
+  allowGuests?: boolean;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles, allowGuests = false }) => {
   const { isAuthenticated, isLoading, role } = useAuth();
   const location = useLocation();
 
@@ -24,8 +26,13 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
     );
   }
 
-  // Not authenticated -> redirect to login with return path
+  // Not authenticated -> redirect to login with return path, unless this
+  // route explicitly allows guests (for example the local guest cart).
   if (!isAuthenticated) {
+    if (allowGuests) {
+      return <>{children}</>;
+    }
+
     // Determine the best login page to redirect to based on the attempted path
     let loginPath = '/login';
     if (location.pathname.startsWith('/admin')) {

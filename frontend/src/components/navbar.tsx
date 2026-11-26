@@ -172,7 +172,7 @@ export function Navbar() {
     await handleLogout()
   }
 
-  const cartLink = isAuthenticated ? (
+  const cartLink = (
     <Link to="/cart">
       <ShoppingCart className="size-5" />
       {itemCount > 0 && (
@@ -180,11 +180,6 @@ export function Navbar() {
           {itemCount}
         </span>
       )}
-      <span className="sr-only">Cart</span>
-    </Link>
-  ) : (
-    <Link to="/login" state={{ from: { pathname: "/cart" } }}>
-      <ShoppingCart className="size-5" />
       <span className="sr-only">Cart</span>
     </Link>
   )

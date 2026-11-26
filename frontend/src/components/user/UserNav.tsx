@@ -25,7 +25,7 @@ export function UserNav({ activeTab, setActiveTab }: UserNavProps) {
   ]
 
   return (
-    <Card className="h-fit sticky top-20 shadow-lg border-primary/10 overflow-hidden p-0 gap-0">
+    <Card className="h-fit sticky top-20 overflow-hidden p-0 gap-0">
       <CardHeader className="bg-primary/5 pt-6 pb-4 px-6 rounded-t-xl">
         <CardTitle className="text-lg font-bold flex items-center gap-2">
           <UserIcon className="size-5 text-primary" />

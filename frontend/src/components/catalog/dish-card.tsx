@@ -9,8 +9,6 @@ import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 interface DishCardProps {
   item: PublicMenuItem;
   showRestaurant?: boolean;
-  subtitleLines?: 1 | 2 | 3;
-  footerAlign?: 'bottom' | 'content';
   className?: string;
 }
 
@@ -21,17 +19,19 @@ interface DishCardProps {
 export function DishCard({
   item,
   showRestaurant = true,
-  subtitleLines = 1,
-  footerAlign = 'bottom',
   className,
 }: DishCardProps) {
+  const visibleTags = item.tags.slice(0, 2);
+  const extraTagCount = item.tags.length - visibleTags.length;
+
   return (
     <FoodCard
       image={item.image || dishPlaceholder}
       title={item.name}
       subtitle={item.description || item.category}
-      subtitleLines={subtitleLines}
-      footerAlign={footerAlign}
+      subtitleLines={2}
+      imageAspectClass="aspect-[3/2]"
+      footerAlign="bottom"
       className={cn('rounded-2xl bg-card', className)}
       topLeftBadge={
         <div className="bg-background/95 backdrop-blur-sm px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider text-foreground">
@@ -49,30 +49,37 @@ export function DishCard({
           {item.isVeg ? 'Veg' : 'Non-Veg'}
         </div>
       }
+      bottomLeftBadge={
+        showRestaurant && item.restaurantName ? (
+          <Link
+            to={`/restaurant/${item.restaurantId}`}
+            className="inline-flex max-w-full items-center rounded-full bg-background/95 px-2.5 py-1 text-[10px] font-bold leading-3 text-foreground backdrop-blur-sm hover:text-primary"
+          >
+            <span className="min-w-0 truncate">{item.restaurantName}</span>
+          </Link>
+        ) : undefined
+      }
       footerFull={
-        <div className="flex flex-col gap-3">
-          {showRestaurant && item.restaurantName ? (
-            <Link
-              to={`/restaurant/${item.restaurantId}`}
-              className="inline-flex w-fit max-w-full items-center truncate text-[11px] font-bold text-primary hover:underline"
-            >
-              {item.restaurantName}
-            </Link>
-          ) : null}
-
-          {item.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {item.tags.map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="secondary"
-                  className="text-[9px] font-bold uppercase tracking-wide"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
+        <div className="flex flex-col gap-2">
+          <div className="flex min-h-5 flex-nowrap items-center gap-1 overflow-hidden">
+            {visibleTags.map((tag) => (
+              <Badge
+                key={tag}
+                variant="secondary"
+                className="shrink-0 text-[9px] font-bold uppercase tracking-wide"
+              >
+                {tag}
+              </Badge>
+            ))}
+            {extraTagCount > 0 ? (
+              <Badge
+                variant="secondary"
+                className="shrink-0 text-[9px] font-bold"
+              >
+                +{extraTagCount}
+              </Badge>
+            ) : null}
+          </div>
 
           <div className="flex items-center justify-between gap-3">
             <span className="text-lg font-extrabold text-foreground">

@@ -1,5 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { getCart, addItemToCart, updateCartItemQuantity, removeItemFromCart, clearCart } from '../services/cart.service.js';
+import {
+  getCart,
+  addItemToCart,
+  updateCartItemQuantity,
+  removeItemFromCart,
+  clearCart,
+  quoteGuestCart,
+  mergeGuestCart,
+} from '../services/cart.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export const fetchCart = async (req: Request, res: Response, next: NextFunction) => {
@@ -8,6 +16,29 @@ export const fetchCart = async (req: Request, res: Response, next: NextFunction)
     if (!userId) throw new AppError('Authentication required', 401);
 
     const cart = await getCart(userId as string);
+    res.status(200).json({ success: true, data: cart });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const quoteCart = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { items } = req.body;
+    const quote = await quoteGuestCart(items);
+    res.status(200).json({ success: true, data: quote });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const mergeCart = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = (req as any).user?.userId;
+    if (!userId) throw new AppError('Authentication required', 401);
+
+    const { items } = req.body;
+    const cart = await mergeGuestCart(userId as string, items);
     res.status(200).json({ success: true, data: cart });
   } catch (error) {
     next(error);

@@ -351,8 +351,6 @@ export default function RestaurantPublic() {
                       key={item._id}
                       item={item}
                       showRestaurant={false}
-                      subtitleLines={2}
-                      footerAlign="content"
                     />
                   ))}
                 </div>
@@ -369,7 +367,7 @@ export default function RestaurantPublic() {
 
           {/* Right column: real delivery information only */}
           <div className="flex flex-col gap-6">
-            <Card className="rounded-2xl border border-muted/50 bg-card py-0 shadow-sm">
+            <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-4 p-5">
                 <h3 className="flex items-center gap-2 border-b pb-3 text-base font-extrabold text-foreground">
                   <MapPin className="size-5 text-primary" />
@@ -431,7 +429,7 @@ export default function RestaurantPublic() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-muted/50 bg-card py-0 shadow-sm">
+            <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-3 p-5">
                 <h3 className="text-base font-extrabold text-foreground">
                   Ordering
@@ -446,7 +444,7 @@ export default function RestaurantPublic() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-muted/50 bg-card py-0 shadow-sm">
+            <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-3 p-5">
                 <h3 className="flex items-center gap-2 border-b pb-3 text-base font-extrabold text-foreground">
                   <ShoppingBag className="size-5 text-primary" />
@@ -527,7 +525,7 @@ export default function RestaurantPublic() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl border border-muted/50 bg-card py-0 shadow-sm">
+            <Card className="rounded-2xl bg-card py-0">
               <CardContent className="p-5">
                 <h3 className="text-sm font-extrabold text-foreground">
                   Menu summary

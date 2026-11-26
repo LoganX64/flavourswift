@@ -81,15 +81,22 @@ informational only: it never autofills forms and never stores passwords in
 - `/restaurant/:id` → Menu view
 - `/restaurants` → All restaurants directory
 - `/menus` → Global menus catalog
-- `/cart` → Authenticated MongoDB cart (protected)
+- `/cart` → Guest `localStorage` cart or authenticated MongoDB cart (guests allowed)
 - `/checkout` → Profile gate, address selection and demo payment (protected)
 - `/orders` → API-backed customer order history, details, cancellation, reorder and payment result banners (protected)
 - `/user-dashboard` → Profile, addresses, payment methods, notifications
 
-`/cart` and `/checkout` require a customer session. Guests who try to open the
-cart are redirected to `/login` with a return path; signup preserves the same
-return path. Add-to-cart is available on the Menus catalog and Restaurant Public
-menu through `AddToCartButton`, which prompts guests to sign in first.
+`/cart` is public: guests can add items and see backend-quoted totals without an
+account. `/checkout` stays customer-only; guests who try to check out are sent
+to `/login` with a `/checkout` return path and their cart merges on sign-in.
+Signup preserves the same return path. Add-to-cart is available on the Menus
+catalog and Restaurant Public menu through `AddToCartButton` for guests and
+customers; owner/admin accounts are blocked. Once a dish is in the cart the
+card replaces the Add button with a persistent `− n +` stepper backed by
+`CartContext`, so the added state and quantity stay visible on every catalog
+card and can be adjusted without opening the cart. Cart contents survive sign-in:
+`AuthContext` merges the guest cart into MongoDB immediately after a customer
+login, and `CartContext` retries the merge defensively.
 
 `/orders` is customer-only and reads `GET /orders`. Checkout hands payment
 results over as `/orders?payment=<id>&status=success|failed`; the page shows the
@@ -158,8 +165,10 @@ mobile bottom nav mirrors the primary sections.
 - All API calls go through `/api`
 - API modules live in `src/api/*.api.ts` (the project's service layer)
 - Cart data and mutations are owned by `useCart` over `api/cart.api.ts`;
-  checkout and the demo payment flow are owned by `useCheckout` over
-  `api/checkout.api.ts` and `api/payment.api.ts`
+  guests quote through public `POST /cart/quote`, customers use the
+  authenticated cart routes, and login calls `POST /cart/merge`. Checkout and
+  the demo payment flow are owned by `useCheckout` over `api/checkout.api.ts`
+  and `api/payment.api.ts`
 - Customer orders are owned by `useCustomerOrders` over `api/order.api.ts`.
   It fetches the list, exposes `refresh`/`retry`/`cancelOrder`/`reorder`, and
   polls every 25 seconds only while at least one order is active and the
@@ -197,10 +206,19 @@ mobile bottom nav mirrors the primary sections.
 # 🛒 State Management
 
 - Auth → Context
-- Cart → `CartContext` backed by the authenticated MongoDB cart; `useCart`
-  exposes groups, summary, `pendingPayment`, loading/error state and mutations
-- The cart is fetched on customer login, cleared on logout and drives the
-  navbar and mobile bottom-nav item-count badge
+- Cart → `CartContext` with two sources: guests use a `localStorage` cart
+  (`flavorswift_guest_cart`, only `{ menuItemId, quantity }`) priced by the
+  backend quote endpoint; customers use the authenticated MongoDB cart.
+  `useCart` exposes groups, summary, `pendingPayment`, loading/error state and
+  mutations for both.
+- Guest cart helpers live in `utils/guest-cart.ts`: sanitize, add/update/remove
+  lines, cross-tab `storage` sync, and `mergeGuestCartIntoAccount` (clears the
+  local key only after a successful merge; failures keep local items).
+- On customer login `AuthContext` merges the guest cart through `POST /cart/merge`
+  and toasts skipped unavailable items; `CartContext` repeats the merge
+  defensively before loading the account cart. Logout clears in-memory state.
+- The cart drives the navbar and mobile bottom-nav item-count badge for guests
+  and customers; the badge reads the backend-quoted summary.
 - Money is display-only: totals, fees and tax come from the backend and are
   never computed in the client
 - While a payment is `PENDING`, cart mutations are disabled and the checkout
@@ -208,8 +226,9 @@ mobile bottom nav mirrors the primary sections.
 - Public catalog → server state via catalog hooks; filters in URL search params
 - UI → local state only
 
-The legacy `localStorage` cart (`foodieflow_cart`) and its helpers were removed
-in feature 28. No cart state is persisted in the browser.
+The legacy `foodieflow_cart` helpers were removed in feature 28. The current
+guest cart intentionally stores only item ids and quantities, never prices or
+totals, so backend pricing stays authoritative.
 
 ---
 

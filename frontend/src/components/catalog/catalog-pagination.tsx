@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface CatalogPaginationProps {
   page: number;
@@ -7,6 +8,7 @@ interface CatalogPaginationProps {
   total: number;
   itemLabel: string;
   disabled?: boolean;
+  className?: string;
   onPageChange: (page: number) => void;
 }
 
@@ -27,6 +29,7 @@ export function CatalogPagination({
   total,
   itemLabel,
   disabled = false,
+  className,
   onPageChange,
 }: CatalogPaginationProps) {
   if (totalPages <= 1) return null;
@@ -34,7 +37,12 @@ export function CatalogPagination({
   const pageNumbers = getPageNumbers(page, totalPages);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-muted/50 bg-card p-3 shadow-sm">
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-4 rounded-xl bg-card p-3',
+        className
+      )}
+    >
       <div className="text-xs font-bold text-muted-foreground/80">
         Showing page <span className="font-black text-primary">{page}</span> of{' '}
         <span className="font-black text-foreground">{totalPages}</span> ·{' '}

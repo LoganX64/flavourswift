@@ -5,7 +5,7 @@ function PageLayout({ title, children }: { title: string; children: React.ReactN
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <h1 className="text-4xl font-extrabold tracking-tight mb-8 text-center">{title}</h1>
-      <Card className="shadow-md border-primary/10">
+      <Card>
         <CardContent className="p-6 md:p-10 flex flex-col gap-6 text-muted-foreground leading-relaxed">
           {children}
         </CardContent>
