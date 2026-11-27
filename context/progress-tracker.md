@@ -9,11 +9,32 @@ change.
 
 ## Current Goal
 
-- No active feature. The compact auth-page redesign (shadowed cards, denser
-  layouts, centered login cards and compact demo credentials immediately to
-  their left) is complete; awaiting the next feature specification.
+- No active feature. The navbar identity tweak (initials/photo profile button
+  and removal of the customer role pill) is complete; awaiting the next feature
+  specification.
 
 ## Completed
+
+- Navbar identity cue & role badge cleanup — UI change:
+  - `frontend/src/components/navbar.tsx`: the desktop profile trigger is
+    icon-only again but now renders the signed-in user's profile image or
+    initials in a tinted ring (`size-8`, `bg-primary/10`, `text-primary`)
+    instead of the generic `UserCircle` glyph, so the control reads as an
+    account. Guests keep the original `UserCircle` button.
+  - The mobile top bar uses the same initials/photo circle in place of the
+    `UserCircle` icon. An inline name was tried and removed at the user's
+    request — the initials alone are the identity cue, and the full name/email
+    remain in the desktop dropdown header.
+  - Removed the role pill from the dropdown account header for customers: it
+    now renders only for `restaurantOwner` ("Partner") and `admin` ("Admin").
+    Customers no longer see a `CUSTOMER` tag.
+  - **Customer account links:** reordered and trimmed in both the desktop
+    dropdown and the mobile drawer to `Profile` (`/profile`), `My orders`
+    (`/orders`) and `Saved addresses` (`/profile?tab=addresses`). The `Cart`
+    row was removed because the navbar cart icon already covers it.
+  - **Verification:** `pnpm exec tsc -b --noEmit` and targeted
+    `pnpm exec eslint src/components/navbar.tsx` are clean. No app run or build
+    was performed; visual review is by the user.
 
 - Cart & add-button motion polish — UI change:
   - `frontend/src/components/cart-page.tsx` now uses framer-motion for cart
@@ -705,6 +726,8 @@ change.
 
 ## Next Up
 
+- Visual review of the navbar profile button (initials/photo instead of the
+  generic icon) and the dropdown without the customer role pill.
 - Visual review of the guest cart, the flat card refresh, the `/menus` filter,
   toolbar and pagination shadows, the 4-column dish grid, and the redesigned
   auth pages.
@@ -718,6 +741,13 @@ change.
   are implemented; final visual review is by the user.
 
 ## Architecture Decisions
+
+- **Navbar account affordance (2026-11-27):** The public navbar profile
+  trigger is icon-only. Authenticated users see their profile photo or
+  initials; guests see the generic `UserCircle`. Do not add the user's name as
+  text to the navbar (it was tried and rejected as clutter); the name and email
+  live in the dropdown header. The role pill is shown only for Partner and
+  Admin accounts, never for Customer.
 
 - **Guest cart (2026-11-27):** Guests can add items without an account. Their
   cart lives in `localStorage` as `{ menuItemId, quantity }` and is priced only

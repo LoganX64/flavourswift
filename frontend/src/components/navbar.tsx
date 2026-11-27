@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  MapPin,
   Menu,
   ReceiptText,
   Settings,
@@ -209,7 +210,21 @@ export function Navbar() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
-                  <UserCircle className="size-6" />
+                  {isAuthenticated ? (
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-[11px] font-extrabold text-primary ring-1 ring-primary/15">
+                      {user?.profileImage ? (
+                        <img
+                          src={user.profileImage}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        getInitials(user?.name)
+                      )}
+                    </span>
+                  ) : (
+                    <UserCircle className="size-6" />
+                  )}
                   <span className="sr-only">Profile Menu</span>
                 </Button>
               </DropdownMenuTrigger>
@@ -241,9 +256,11 @@ export function Navbar() {
                           {user?.email}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-primary">
-                        {role ? ROLE_LABELS[role] : "Guest"}
-                      </span>
+                      {role && role !== "customer" ? (
+                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-primary">
+                          {ROLE_LABELS[role]}
+                        </span>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="flex items-center gap-3">
@@ -272,20 +289,19 @@ export function Navbar() {
                     role === "customer" ? (
                       <>
                         <ProfileMenuLink
+                          to="/profile"
+                          icon={UserCircle}
+                          label="Profile"
+                        />
+                        <ProfileMenuLink
                           to="/orders"
                           icon={ReceiptText}
                           label="My orders"
                         />
                         <ProfileMenuLink
-                          to="/cart"
-                          icon={ShoppingCart}
-                          label="Cart"
-                          badge={itemCount}
-                        />
-                        <ProfileMenuLink
-                          to="/profile"
-                          icon={UserCircle}
-                          label="Profile & addresses"
+                          to="/profile?tab=addresses"
+                          icon={MapPin}
+                          label="Saved addresses"
                         />
                       </>
                     ) : (
@@ -378,7 +394,21 @@ export function Navbar() {
 
             <Button variant="ghost" size="icon" asChild>
               <Link to="/profile">
-                <UserCircle className="size-6" />
+                {isAuthenticated ? (
+                  <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-[10px] font-extrabold text-primary ring-1 ring-primary/15">
+                    {user?.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      getInitials(user?.name)
+                    )}
+                  </span>
+                ) : (
+                  <UserCircle className="size-6" />
+                )}
                 <span className="sr-only">Profile</span>
               </Link>
             </Button>
@@ -456,22 +486,21 @@ export function Navbar() {
                           {role === "customer" ? (
                             <>
                               <DrawerLink
+                                to="/profile"
+                                icon={UserCircle}
+                                label="Profile"
+                                onClick={closeMobileMenu}
+                              />
+                              <DrawerLink
                                 to="/orders"
                                 icon={ReceiptText}
                                 label="My orders"
                                 onClick={closeMobileMenu}
                               />
                               <DrawerLink
-                                to="/cart"
-                                icon={ShoppingCart}
-                                label="Cart"
-                                badge={itemCount}
-                                onClick={closeMobileMenu}
-                              />
-                              <DrawerLink
-                                to="/profile"
-                                icon={UserCircle}
-                                label="Profile & addresses"
+                                to="/profile?tab=addresses"
+                                icon={MapPin}
+                                label="Saved addresses"
                                 onClick={closeMobileMenu}
                               />
                             </>
