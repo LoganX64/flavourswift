@@ -2,13 +2,28 @@ import { useState, useRef, useContext } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Edit2Icon, SaveIcon, XIcon, CameraIcon, UserIcon, PhoneIcon } from "lucide-react"
+import {
+  CalendarDaysIcon,
+  CameraIcon,
+  CrownIcon,
+  Edit2Icon,
+  MailIcon,
+  PhoneIcon,
+  SaveIcon,
+  UserIcon,
+  XIcon,
+} from "lucide-react"
 import { AuthContext } from "@/context/AuthContext"
 import { toast } from "sonner"
+
+const ROLE_LABELS: Record<string, string> = {
+  customer: "Customer",
+  restaurantOwner: "Partner",
+  admin: "Admin",
+}
 
 export function PersonalInfo() {
   const auth = useContext(AuthContext)!
@@ -38,8 +53,8 @@ export function PersonalInfo() {
       await updateProfile({ name: form.name.trim(), phone: form.phone.trim() || undefined })
       toast.success("Profile updated successfully")
       setEditing(false)
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to update profile")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update profile")
     } finally {
       setSaving(false)
     }
@@ -65,8 +80,8 @@ export function PersonalInfo() {
       setUploading(true)
       await uploadProfileImage(file)
       toast.success("Profile image updated!")
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to upload image")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload image")
     } finally {
       setUploading(false)
       e.target.value = ""
@@ -76,115 +91,154 @@ export function PersonalInfo() {
   if (!user) {
     return (
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-48 w-full rounded-xl" />
-        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between flex flex-col gap-0 pb-2">
+    <Card className="h-full rounded-2xl shadow-sm">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <UserIcon className="size-5" />
+          </span>
           <div>
-            <CardTitle className="text-xl font-bold">Personal Information</CardTitle>
-            <CardDescription>Manage your profile details</CardDescription>
+            <CardTitle className="text-lg font-bold tracking-tight">
+              Personal Information
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Manage your profile details
+            </CardDescription>
           </div>
-          {!editing ? (
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <Edit2Icon className="size-4 mr-2" /> Edit
+        </div>
+        {!editing ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 rounded-lg px-4 font-semibold"
+            onClick={() => setEditing(true)}
+          >
+            <Edit2Icon className="size-4" /> Edit
+          </Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 rounded-lg px-3 font-semibold"
+              onClick={handleCancel}
+              disabled={saving}
+            >
+              <XIcon className="size-4" /> Cancel
             </Button>
-          ) : (
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleCancel} disabled={saving}>
-                <XIcon className="size-4 mr-1" /> Cancel
-              </Button>
-              <Button size="sm" onClick={handleSave} disabled={saving} className="bg-primary text-primary-foreground">
-                <SaveIcon className="size-4 mr-1" />
-                {saving ? "Saving…" : "Save"}
-              </Button>
-            </div>
-          )}
-        </CardHeader>
-
-        <CardContent>
-          <div className="flex flex-col sm:flex-row items-center gap-6 py-4">
-            {/* Avatar + upload */}
-            <div className="relative shrink-0">
-              <Avatar className="size-24 border-4 border-primary/10">
-                {uploading ? (
-                  <AvatarFallback>
-                    <div className="animate-spin size-6 border-2 border-primary border-t-transparent rounded-full" />
-                  </AvatarFallback>
-                ) : (
-                  <>
-                    <AvatarImage src={user.profileImage} alt={user.name} />
-                    <AvatarFallback className="text-lg font-bold bg-primary/10 text-primary">
-                      {initials}
-                    </AvatarFallback>
-                  </>
-                )}
-              </Avatar>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="absolute -bottom-1 -right-1 bg-primary text-primary-foreground rounded-full p-1.5 shadow-md hover:bg-primary/90 transition-colors disabled:opacity-50"
-                title="Change profile photo"
-              >
-                <CameraIcon className="size-3.5" />
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleImageChange}
-              />
-            </div>
-
-            {/* Form fields */}
-            <div className="flex-1 w-full flex flex-col gap-4">
-              {editing ? (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="profile-name" className="flex items-center gap-1.5 text-sm font-medium">
-                      <UserIcon className="size-3.5" /> Full Name
-                    </Label>
-                    <Input
-                      id="profile-name"
-                      value={form.name}
-                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                      placeholder="Your full name"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="profile-phone" className="flex items-center gap-1.5 text-sm font-medium">
-                      <PhoneIcon className="size-3.5" /> Phone Number
-                    </Label>
-                    <Input
-                      id="profile-phone"
-                      value={form.phone}
-                      onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                      placeholder="+1 (555) 000-0000"
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="grid gap-1 text-center sm:text-left">
-                  <h3 className="text-2xl font-semibold">{user.name}</h3>
-                  <p className="text-muted-foreground text-sm">{user.email}</p>
-                  {user.phone && <p className="text-muted-foreground text-sm">{user.phone}</p>}
-                  <div className="mt-2 flex flex-wrap gap-2 justify-center sm:justify-start">
-                    <Badge variant="secondary" className="capitalize">{user.role}</Badge>
-                    <Badge variant="outline">Member since {memberSince}</Badge>
-                  </div>
-                </div>
-              )}
-            </div>
+            <Button
+              size="sm"
+              className="h-9 gap-1.5 rounded-lg px-3 font-semibold"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              <SaveIcon className="size-4" />
+              {saving ? "Saving…" : "Save"}
+            </Button>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </CardHeader>
+
+      <CardContent>
+        <div className="flex flex-col items-center gap-5 pt-1 sm:flex-row sm:items-start sm:gap-6">
+          {/* Avatar + upload */}
+          <div className="relative shrink-0">
+            <Avatar className="size-24 bg-primary/10 ring-1 ring-primary/10 sm:size-28">
+              {uploading ? (
+                <AvatarFallback className="bg-primary/10">
+                  <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                </AvatarFallback>
+              ) : (
+                <>
+                  <AvatarImage src={user.profileImage} alt={user.name} />
+                  <AvatarFallback className="bg-primary/10 text-2xl font-bold text-primary sm:text-3xl">
+                    {initials}
+                  </AvatarFallback>
+                </>
+              )}
+            </Avatar>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="absolute -bottom-0.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
+              title="Change profile photo"
+            >
+              <CameraIcon className="size-4" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+          </div>
+
+          {/* Form fields */}
+          <div className="w-full flex-1">
+            {editing ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="profile-name" className="flex items-center gap-1.5 text-sm font-medium">
+                    <UserIcon className="size-3.5" /> Full Name
+                  </Label>
+                  <Input
+                    id="profile-name"
+                    value={form.name}
+                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="Your full name"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="profile-phone" className="flex items-center gap-1.5 text-sm font-medium">
+                    <PhoneIcon className="size-3.5" /> Phone Number
+                  </Label>
+                  <Input
+                    id="profile-phone"
+                    value={form.phone}
+                    onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="+1 (555) 000-0000"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
+                <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                  {user.name}
+                </h3>
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <MailIcon className="size-4 shrink-0" />
+                  <span className="truncate">{user.email}</span>
+                </p>
+                {user.phone ? (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <PhoneIcon className="size-4 shrink-0" />
+                    {user.phone}
+                  </p>
+                ) : null}
+                <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                    <CrownIcon className="size-3.5" />
+                    {ROLE_LABELS[user.role] ?? user.role}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                    <CalendarDaysIcon className="size-3.5" />
+                    Member since {memberSince}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   )
 }

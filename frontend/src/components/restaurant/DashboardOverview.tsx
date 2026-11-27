@@ -172,26 +172,28 @@ export function DashboardOverview() {
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Dashboard</h1>
+        <p className="mt-1.5 text-muted-foreground">
           A snapshot of your restaurant's orders and revenue.
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <Card key={stat.title} className="border shadow-none">
+          <Card key={stat.title} className="rounded-2xl shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {stat.title}
               </CardTitle>
-              <stat.icon className="size-4 text-muted-foreground" />
+              <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <stat.icon className="size-4" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold tracking-tight">
+              <div className="text-3xl font-extrabold tracking-tight">
                 {stat.value}
               </div>
-              <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+              <p className="mt-1 text-xs font-medium text-muted-foreground">
                 {stat.description}
               </p>
             </CardContent>
@@ -199,10 +201,10 @@ export function DashboardOverview() {
         ))}
       </div>
 
-      <Card className="border shadow-none">
+      <Card className="rounded-2xl shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-sm font-bold">
+            <CardTitle className="text-base font-bold">
               Orders — last 7 days
             </CardTitle>
             <CardDescription className="text-xs">
@@ -296,10 +298,10 @@ export function DashboardOverview() {
         </CardContent>
       </Card>
 
-      <Card className="border shadow-none">
+      <Card className="rounded-2xl shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-sm font-bold">Recent Orders</CardTitle>
+            <CardTitle className="text-base font-bold">Recent Orders</CardTitle>
             <CardDescription className="text-xs">
               The latest orders across every status.
             </CardDescription>

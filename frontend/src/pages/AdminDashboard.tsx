@@ -8,15 +8,6 @@ import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/sonner';
-import { Separator } from '@/components/ui/separator';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
 import {
   LayoutDashboardIcon,
   Settings2Icon,
@@ -81,35 +72,21 @@ export default function AdminDashboard() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-muted/40">
+      <div className="flex min-h-screen w-full bg-background">
         <Toaster position="top-center" />
 
         <AdminSidebar onLogout={handleLogout} />
 
         <SidebarInset className="flex w-full flex-1 flex-col overflow-x-hidden pb-16 md:pb-0">
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4 lg:px-6">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 lg:px-6">
             <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 hidden h-4 md:block"
-            />
-
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink asChild>
-                    <NavLink to="/admin/dashboard">Admin</NavLink>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>{currentSection}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <span className="relative flex h-14 items-center text-sm font-semibold text-foreground">
+              {currentSection}
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />
+            </span>
           </header>
 
-          <main className="flex-1 bg-background/50 p-4 lg:p-6">
+          <main className="flex-1 p-4 lg:p-6">
             <div className="mx-auto w-full max-w-[1400px]">
               <Outlet />
             </div>

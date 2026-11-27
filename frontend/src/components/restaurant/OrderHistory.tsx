@@ -188,7 +188,7 @@ export function OrderHistory() {
         </div>
       </div>
 
-      <Card className="border shadow-none">
+      <Card className="rounded-2xl shadow-sm">
         <CardHeader className="border-b bg-muted/20 px-6 py-4">
           <div className="flex items-center justify-between gap-4">
             <div>

@@ -70,31 +70,30 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader className="flex flex-col gap-2 border-b p-4">
-        <div className="flex items-center gap-2 px-2">
-          <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-md font-bold">
-            OF
+      <SidebarHeader className="px-4 pb-4 pt-5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground">
+            A
           </div>
-          <div className="grid text-left text-sm leading-tight">
-            <span className="font-semibold">Admin Portal</span>
-            <span className="text-xs text-muted-foreground">Platform Control</span>
-          </div>
+          <span className="font-heading text-lg font-extrabold tracking-tight">
+            Admin Panel
+          </span>
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarMenu className="p-2">
-          <SidebarMenuItem className="mb-2 px-2">
-            <SidebarMenuButton asChild>
-              <NavLink
-                to="/"
-                className="gap-3 font-medium text-primary hover:text-primary"
-                onClick={() => setOpenMobile(false)}
-              >
-                <HomeIcon className="size-4" />
+      <SidebarContent className="px-2">
+        <SidebarMenu className="gap-0.5">
+          <SidebarMenuItem className="mb-3">
+            <SidebarMenuButton
+              asChild
+              className="h-10 gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary data-active:bg-transparent data-active:font-medium data-active:text-muted-foreground"
+            >
+              <NavLink to="/" onClick={() => setOpenMobile(false)}>
+                <HomeIcon className="size-4.5" />
                 <span>Back to Home</span>
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
+
           {navItems.map((item) => {
             const isActive = item.end
               ? location.pathname === item.to
@@ -106,15 +105,15 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
                   asChild
                   isActive={isActive}
                   tooltip={item.title}
-                  className="gap-3 h-9 rounded-md px-3 transition-all data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                  className="h-10 gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:hover:bg-primary/15"
                 >
                   <NavLink
                     to={item.to}
                     end={item.end}
                     onClick={() => setOpenMobile(false)}
                   >
-                    <item.icon className="size-4" />
-                    <span className="font-medium">{item.title}</span>
+                    <item.icon className="size-4.5" />
+                    <span>{item.title}</span>
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -122,7 +121,7 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
           })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="border-t p-4">
+      <SidebarFooter className="border-t border-border/60 p-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -131,10 +130,10 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
                 setOpenMobile(false)
                 onLogout?.()
               }}
-              className="gap-3 text-destructive hover:text-destructive hover:bg-destructive/5 rounded-md px-3 h-9"
+              className="h-10 gap-3 rounded-lg px-3 font-semibold text-primary hover:bg-primary/10 hover:text-primary"
             >
-              <LogOutIcon className="size-4" />
-              <span className="font-medium">Logout</span>
+              <LogOutIcon className="size-4.5" />
+              <span>Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

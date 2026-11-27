@@ -84,7 +84,7 @@ export function OrderHistory() {
   };
 
   return (
-    <Card className="w-full">
+    <Card className="w-full rounded-2xl shadow-sm">
       <CardHeader>
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>

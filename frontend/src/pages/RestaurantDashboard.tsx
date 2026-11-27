@@ -16,15 +16,6 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 
 const mobileNavItems = [
   { to: "/restaurant/dashboard", label: "Dashboard", icon: LayoutDashboardIcon, end: true },
@@ -64,7 +55,7 @@ export default function RestaurantDashboard() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-muted/40">
+      <div className="flex min-h-screen w-full bg-background">
         <Toaster position="top-center" />
 
         <RestaurantSidebar
@@ -74,26 +65,12 @@ export default function RestaurantDashboard() {
 
         <SidebarInset className="flex flex-col flex-1 w-full pb-16 md:pb-0 overflow-x-hidden">
           {/* ── Top Header ─────────────────────────────────────── */}
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4 lg:px-6 sticky top-0 z-30">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 lg:px-6">
             <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 h-4 hidden md:block"
-            />
-
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink asChild>
-                    <NavLink to="/restaurant/dashboard">Partner</NavLink>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>{currentSection}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <span className="relative flex h-14 items-center text-sm font-semibold text-foreground">
+              {currentSection}
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />
+            </span>
 
             <div className="ml-auto flex items-center gap-2">
               <Button
@@ -109,7 +86,7 @@ export default function RestaurantDashboard() {
           </header>
 
           {/* ── Main Content ───────────────────────────────────── */}
-          <main className="flex-1 p-4 lg:p-6 bg-background/50">
+          <main className="flex-1 p-4 lg:p-6">
             <div className="max-w-[1400px] mx-auto w-full">
               <Outlet />
             </div>

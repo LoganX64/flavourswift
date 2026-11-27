@@ -9,11 +9,60 @@ change.
 
 ## Current Goal
 
-- No active feature. The navbar identity tweak (initials/photo profile button
-  and removal of the customer role pill) is complete; awaiting the next feature
+- No active feature. The dashboard shell and overview redesign (orange-tile
+  sidebars, underline top bar, icon-tiled cards) is complete across the
+  customer, admin and restaurant dashboards; awaiting the next feature
   specification.
 
 ## Completed
+
+- Dashboard shell & overview redesign — UI change:
+  - **Sidebars (all three roles):** `components/user/UserSidebar.tsx`,
+    `components/admin/AdminSidebar.tsx` and
+    `components/restaurant/RestaurantSidebar.tsx` now share one visual
+    language: an orange rounded square brand tile with a single-line title
+    ("My Account", "Admin Panel", "Partner Portal"), a neutral `Back to Home`
+    row that only gains the primary tint on hover (so it never looks selected
+    alongside the active tab), 40px rounded nav rows with peach active state
+    (`bg-primary/10`, `text-primary`) and the same primary tint on hover, plus
+    an orange footer Logout (replacing destructive red).
+    Header borders were removed; section separators remain subtle.
+  - **Top bars:** `pages/UserDashboard.tsx`, `pages/AdminDashboard.tsx` and
+    `pages/RestaurantDashboard.tsx` replace the breadcrumb/separator header
+    with a 56px bar showing the active section label over a 2px primary
+    underline. Admin/restaurant keep their existing right-side actions.
+  - **Content surfaces:** dashboard shells and main areas switched from
+    `bg-muted/*` to `bg-background`, matching the airy white reference; page
+    headings are now `text-3xl md:text-4xl` extrabold with a muted subtitle.
+  - **Customer overview:** rebuilt `components/user/DashboardOverview.tsx` to
+    the reference layout: a two-column grid with the Personal Information card
+    and a Home Address card (the `Orange-Roofed Garden Home` asset from
+    `public/assets`, Default pill, full-width Manage Addresses button),
+    followed by a headerless Recent
+    Orders section with an orange bag icon and `View All Orders` link. Order
+    rows are individual rounded cards with the restaurant image, name, status
+    badge, item summary, timestamp and a View button.
+  - **Personal Info card:** `components/user/PersonalInfo.tsx` now uses a
+    circular icon-tiled header with Edit/Save/Cancel actions, a 96–112px
+    initials avatar with camera badge, name, email/phone rows, and a peach
+    Customer/Partner/Admin pill plus a `Member since <Month Year>` pill.
+    Inline edit and image upload behavior is unchanged; the two `catch`
+    handlers were typed.
+  - **Admin/restaurant overviews:** metric cards use peach circular icon
+    tiles and `text-3xl` values; section cards are `rounded-2xl` with
+    `border-border/60`, `shadow-none` and `text-base` titles, keeping the flat
+    card rule. All data hooks, tables and charts are unchanged.
+  - **Order surfaces:** `components/user/orders/CustomerOrderCard.tsx`,
+    `components/user/OrderHistory.tsx`, `components/order-page.tsx`, the
+    restaurant `LiveOrders.tsx` / `OrderHistory.tsx` and the admin
+    `OrderManagement.tsx` card now match the dashboard cards: `rounded-2xl` +
+    `shadow-sm`, no outer border. The `/orders` filter panel, loading skeleton
+    and empty state were updated the same way. Dialog, banner and inner
+    dividers keep their semantic borders.
+  - **Verification:** `pnpm exec tsc -b --noEmit` and targeted
+    `pnpm exec eslint` on the seven touched dashboard files are clean; the
+    Home Address image swap was re-checked with the same typecheck + ESLint.
+    No app run or build was performed; visual review is by the user.
 
 - Navbar identity cue & role badge cleanup — UI change:
   - `frontend/src/components/navbar.tsx`: the desktop profile trigger is
@@ -726,6 +775,8 @@ change.
 
 ## Next Up
 
+- Visual review of the redesigned dashboard shell and overviews (customer,
+  admin and restaurant) against the supplied reference.
 - Visual review of the navbar profile button (initials/photo instead of the
   generic icon) and the dropdown without the customer role pill.
 - Visual review of the guest cart, the flat card refresh, the `/menus` filter,
@@ -742,6 +793,17 @@ change.
 
 ## Architecture Decisions
 
+- **Dashboard shell (2026-11-27):** All three authenticated dashboards share
+  one shell: orange square brand tile with a single-line title, a neutral
+  `Back to Home` row, rounded nav rows with a peach active state and a primary
+  tint on hover, an orange Logout in the footer, and a 56px top bar whose
+  active-section label carries a 2px primary underline. `Back to Home` must not
+  carry the active background, otherwise it looks selected alongside the real
+  active tab. Dashboard content sits on `bg-background` (not `bg-muted`).
+  Overview cards and the customer order surfaces use `shadow-sm` with no
+  border (`rounded-2xl`); section titles use a peach circular icon tile where
+  one exists.
+
 - **Navbar account affordance (2026-11-27):** The public navbar profile
   trigger is icon-only. Authenticated users see their profile photo or
   initials; guests see the generic `UserCircle`. Do not add the user's name as
@@ -757,10 +819,13 @@ change.
   `/cart` is guest-accessible via `ProtectedRoute allowGuests`.
 - **Card elevation (2026-11-27):** Customer-facing cards are flat: no outer
   border, ring, or shadow. `shadow-sm` is reserved for cart-page cards, the
-  `/menus` filter panel, results toolbar, and bottom pagination, plus the auth
+  `/menus` filter panel, results toolbar, and bottom pagination, the auth
   pages (`/login`, `/register`, `/restaurant/login`, `/restaurant/register`,
-  `/admin/login`) and their demo-credentials cards. Admin and restaurant
-  dashboards may keep a flat `border` with `shadow-none`.
+  `/admin/login`), their demo-credentials cards, all three dashboard overview
+  cards and the customer order surfaces (`/orders` cards, filter panel, empty
+  state). Dashboard/order cards drop the border and rely on `shadow-sm` +
+  `rounded-2xl`. Admin and restaurant dashboards may keep a flat `border` with
+  `shadow-none`.
 - **Auth login layout (2026-11-27):** `/login`, `/restaurant/login` and
   `/admin/login` center the login card in a balanced three-column grid
   (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`). At

@@ -18,7 +18,7 @@ import {
   Settings2Icon,
   LogOutIcon,
   PlusIcon,
-  CommandIcon,
+  StoreIcon,
   HomeIcon
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -67,36 +67,40 @@ export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: Restaur
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="h-16 flex flex-row items-center gap-2 px-4 border-b">
-        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <CommandIcon className="size-4" />
-        </div>
-        <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate font-semibold">Restaurant Portal</span>
-          <span className="truncate text-xs text-muted-foreground">Partner Dashboard</span>
+      <SidebarHeader className="px-4 pb-4 pt-5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <StoreIcon className="size-4.5" />
+          </div>
+          <span className="truncate font-heading text-lg font-extrabold tracking-tight group-data-[collapsible=icon]:hidden">
+            Partner Portal
+          </span>
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarMenu className="p-2">
-          <SidebarMenuItem className="mb-2 group-data-[collapsible=icon]:hidden px-2">
-            <SidebarMenuButton asChild>
-              <NavLink to="/" className="gap-3 font-medium text-primary hover:text-primary h-9 rounded-md px-3">
-                <HomeIcon className="size-4" />
+      <SidebarContent className="px-2">
+        <SidebarMenu className="gap-0.5">
+          <SidebarMenuItem className="mb-3 group-data-[collapsible=icon]:hidden">
+            <SidebarMenuButton
+              asChild
+              className="h-10 gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary data-active:bg-transparent data-active:font-medium data-active:text-muted-foreground"
+            >
+              <NavLink to="/" onClick={() => setOpenMobile(false)}>
+                <HomeIcon className="size-4.5" />
                 <span>Back to Home</span>
               </NavLink>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem className="mb-2 group-data-[collapsible=icon]:hidden px-2">
-             <Button
-                onClick={() => {
-                  onQuickCreate?.()
-                  setOpenMobile(false)
-                }}
-                className="w-full justify-start gap-2 h-9 rounded-md shadow-sm"
-              >
-                <PlusIcon className="size-4" />
-                <span>Quick Create</span>
-             </Button>
+          <SidebarMenuItem className="mb-3 group-data-[collapsible=icon]:hidden">
+            <Button
+              onClick={() => {
+                onQuickCreate?.()
+                setOpenMobile(false)
+              }}
+              className="h-10 w-full justify-start gap-2 rounded-lg font-semibold shadow-none"
+            >
+              <PlusIcon className="size-4.5" />
+              <span>Quick Create</span>
+            </Button>
           </SidebarMenuItem>
           {navItems.map((item) => {
             const isActive = item.end
@@ -109,15 +113,15 @@ export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: Restaur
                   asChild
                   isActive={isActive}
                   tooltip={item.title}
-                  className="gap-3 h-9 rounded-md px-3 transition-all data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
+                  className="h-10 gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:hover:bg-primary/15"
                 >
                   <NavLink
                     to={item.to}
                     end={item.end}
                     onClick={() => setOpenMobile(false)}
                   >
-                    <item.icon className="size-4" />
-                    <span className="font-medium group-data-[collapsible=icon]:hidden">{item.title}</span>
+                    <item.icon className="size-4.5" />
+                    <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -125,7 +129,7 @@ export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: Restaur
           })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="p-4 border-t">
+      <SidebarFooter className="border-t border-border/60 p-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -134,10 +138,10 @@ export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: Restaur
                 setOpenMobile(false)
                 onLogout?.()
               }}
-              className="gap-3 text-destructive hover:text-destructive hover:bg-destructive/5 rounded-md px-3 h-9"
+              className="h-10 gap-3 rounded-lg px-3 font-semibold text-primary hover:bg-primary/10 hover:text-primary"
             >
-              <LogOutIcon className="size-4" />
-              <span className="font-medium group-data-[collapsible=icon]:hidden">Logout</span>
+              <LogOutIcon className="size-4.5" />
+              <span className="group-data-[collapsible=icon]:hidden">Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

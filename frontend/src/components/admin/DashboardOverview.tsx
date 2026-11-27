@@ -141,8 +141,8 @@ export function DashboardOverview() {
   return (
     <div className="flex animate-in flex-col gap-6 fade-in duration-300">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Dashboard</h1>
+        <p className="mt-1.5 text-muted-foreground">
           Platform health, approvals and the latest order activity.
         </p>
       </div>
@@ -154,18 +154,20 @@ export function DashboardOverview() {
       {stats ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => (
-            <Card key={metric.title} className="border shadow-none">
+            <Card key={metric.title} className="rounded-2xl shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {metric.title}
                 </CardTitle>
-                <metric.icon className="size-4 text-muted-foreground" />
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <metric.icon className="size-4" />
+                </span>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold tracking-tight">
+                <div className="text-3xl font-extrabold tracking-tight">
                   {metric.value}
                 </div>
-                <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                <p className="mt-1 text-xs font-medium text-muted-foreground">
                   {metric.description}
                 </p>
               </CardContent>
@@ -175,10 +177,10 @@ export function DashboardOverview() {
       ) : null}
 
       {stats ? (
-        <Card className="border shadow-none">
+        <Card className="rounded-2xl shadow-sm">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-sm font-bold">
+              <CardTitle className="text-base font-bold">
                 Revenue &amp; orders — last 7 days
               </CardTitle>
               <CardDescription className="text-xs">
@@ -275,10 +277,10 @@ export function DashboardOverview() {
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="border shadow-none">
+        <Card className="rounded-2xl shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-sm font-bold">
+              <CardTitle className="text-base font-bold">
                 Restaurant approval queue
               </CardTitle>
               <CardDescription className="text-xs">
@@ -368,10 +370,10 @@ export function DashboardOverview() {
           </CardContent>
         </Card>
 
-        <Card className="border shadow-none">
+        <Card className="rounded-2xl shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-sm font-bold">Recent orders</CardTitle>
+              <CardTitle className="text-base font-bold">Recent orders</CardTitle>
               <CardDescription className="text-xs">
                 The newest paid orders across the platform.
               </CardDescription>

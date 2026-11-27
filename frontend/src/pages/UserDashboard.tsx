@@ -6,9 +6,7 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 import { UserSidebar } from "@/components/user/UserSidebar";
-import { PersonalInfo } from "@/components/user/PersonalInfo";
 import { OrderHistory } from "@/components/user/OrderHistory";
 import { SavedAddresses } from "@/components/user/SavedAddresses";
 import { PaymentMethods } from "@/components/user/PaymentMethods";
@@ -20,7 +18,6 @@ import { Toaster } from "@/components/ui/sonner";
 import {
   UserIcon,
   ShoppingBagIcon,
-  MapPinIcon,
   CreditCardIcon,
   LockIcon,
 } from "lucide-react";
@@ -90,22 +87,22 @@ export function UserDashboard() {
 
         <SidebarInset className="flex flex-col flex-1 w-full pb-16 md:pb-0 overflow-x-hidden">
           {/* ── Top Header ── */}
-          <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 lg:px-6 sticky top-0 z-30">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 lg:px-6 sticky top-0 z-30">
             <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <span className="font-semibold text-sm md:text-base">
+            <span className="relative flex h-14 items-center text-sm font-semibold text-foreground">
               {tabLabels[activeTab] ?? "My Account"}
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" />
             </span>
           </header>
 
           {/* ── Main Content ── */}
-          <main className="flex-1 p-4 lg:p-6 bg-background/50">
+          <main className="flex-1 p-4 lg:p-6">
             <div className="max-w-[1400px] mx-auto w-full">
               <div className="hidden md:block mb-6">
-                <h1 className="text-3xl font-extrabold tracking-tight">
+                <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
                   User Dashboard
                 </h1>
-                <p className="text-muted-foreground mt-1">
+                <p className="mt-1.5 text-muted-foreground">
                   Manage your account, orders, and preferences.
                 </p>
               </div>

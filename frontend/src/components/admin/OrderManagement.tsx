@@ -180,7 +180,7 @@ export function OrderManagement() {
       {error && !data ? (
         <AdminErrorState message={error} onRetry={retry} />
       ) : (
-        <Card className="border shadow-none">
+        <Card className="rounded-2xl shadow-sm">
           <CardHeader className="flex flex-col gap-4 border-b">
             <div className="flex flex-col gap-1">
               <CardTitle className="text-sm font-bold">All orders</CardTitle>

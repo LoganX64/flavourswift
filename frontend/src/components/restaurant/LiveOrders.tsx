@@ -146,7 +146,7 @@ export function LiveOrders() {
   };
 
   const OrderCard = ({ order }: { order: Order }) => (
-    <Card className="border shadow-none">
+    <Card className="rounded-2xl shadow-sm">
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

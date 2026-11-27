@@ -40,7 +40,7 @@ const DESKTOP_FILTERS: { value: DesktopFilter; label: string }[] = [
 
 function OrderCardSkeleton() {
   return (
-    <div className="rounded-3xl bg-card p-5 sm:p-6">
+    <div className="rounded-2xl bg-card p-5 shadow-sm sm:p-6">
       <div className="flex items-start gap-4">
         <Skeleton className="size-16 shrink-0 rounded-2xl sm:size-20" />
         <div className="flex-1 space-y-2">
@@ -255,7 +255,7 @@ export function OrderPage() {
 
         <div className="flex flex-col items-start gap-8 md:flex-row">
           <aside className="sticky top-24 hidden w-64 shrink-0 flex-col md:flex">
-            <div className="flex flex-col gap-2 rounded-xl bg-card p-5">
+            <div className="flex flex-col gap-2 rounded-2xl bg-card p-5 shadow-sm">
               <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
                 <Filter className="size-5 text-muted-foreground" />
                 Filters
@@ -304,7 +304,7 @@ export function OrderPage() {
                 <Button onClick={() => void retry()}>Try again</Button>
               </div>
             ) : filteredOrders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-muted-foreground/30 bg-card p-12 text-center">
+              <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-12 text-center shadow-sm">
                 <div className="mb-4 rounded-full bg-muted p-4">
                   {orders.length === 0 ? (
                     <ShoppingBag className="size-10 text-muted-foreground" />
