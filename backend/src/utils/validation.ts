@@ -463,6 +463,31 @@ export const adminOrderQuerySchema = z.object({
     }),
 });
 
+export const CUSTOMER_ORDER_GROUPS = [
+  'all',
+  'active',
+  'delivered',
+  'closed',
+  'past',
+] as const;
+
+export const customerOrderQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(50, 'Limit cannot exceed 50')
+        .default(5),
+      group: z.enum(CUSTOMER_ORDER_GROUPS).default('all'),
+      search: optionalSearchSchema,
+      restaurantId: objectIdSchema.optional(),
+    })
+    .strict(),
+});
+
 export const adminStatsQuerySchema = z.object({
   query: z
     .object({

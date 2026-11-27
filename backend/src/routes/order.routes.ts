@@ -7,6 +7,7 @@ import {
 } from '../controllers/order.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
 import {
+  customerOrderQuerySchema,
   orderFromCartSchema,
   orderIdParamSchema,
 } from '../utils/validation.js';
@@ -18,7 +19,7 @@ const router = Router();
 router.use(authenticate, authorize('customer'));
 
 router.post('/', validate(orderFromCartSchema), checkout);
-router.get('/', fetchCustomerOrders);
+router.get('/', validate(customerOrderQuerySchema), fetchCustomerOrders);
 router.get('/:id', validate(orderIdParamSchema), fetchOrderById);
 router.put('/:id/cancel', validate(orderIdParamSchema), cancelOrder);
 

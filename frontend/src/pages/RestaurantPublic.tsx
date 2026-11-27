@@ -46,7 +46,6 @@ import {
   canReorderCustomerOrder,
   formatOrderDate,
   formatOrderId,
-  getOrderRestaurantId,
 } from '@/utils/order-status';
 
 function RestaurantNotFound() {
@@ -111,21 +110,17 @@ export default function RestaurantPublic() {
     isLoading: isLoadingPreviousOrders,
     error: previousOrdersError,
   } = useCustomerOrders({
-    enabled: !isAuthLoading && isCustomer,
+    enabled: !isAuthLoading && isCustomer && Boolean(restaurant),
     poll: false,
+    limit: 3,
+    restaurantId: restaurant?._id,
   });
   const { reorder, reorderingId } = useReorder();
 
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const previousOrders = useMemo(() => {
-    if (!restaurant) return [];
-
-    return customerOrders
-      .filter((order) => getOrderRestaurantId(order) === restaurant._id)
-      .slice(0, 3);
-  }, [customerOrders, restaurant]);
+  const previousOrders = customerOrders;
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();

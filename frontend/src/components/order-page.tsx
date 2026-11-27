@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
   Filter,
   PackageSearch,
   RotateCw,
   ShoppingBag,
 } from 'lucide-react';
-import type { Order } from '@/api/order.api';
+import type { CustomerOrderGroup, Order } from '@/api/order.api';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CancelOrderDialog } from '@/components/user/orders/CancelOrderDialog';
@@ -18,13 +16,9 @@ import {
   OrderPaymentBanner,
   type PaymentBannerStatus,
 } from '@/components/user/orders/OrderPaymentBanner';
+import { OrderPagination } from '@/components/user/orders/OrderPagination';
 import { useCustomerOrders } from '@/hooks/useCustomerOrders';
 import { cn } from '@/lib/utils';
-import {
-  CUSTOMER_ACTIVE_ORDER_STATUSES,
-  CUSTOMER_CLOSED_ORDER_STATUSES,
-  CUSTOMER_PAST_ORDER_STATUSES,
-} from '@/utils/order-status';
 
 type DesktopFilter = 'all' | 'active' | 'delivered' | 'closed';
 type MobileTab = 'active' | 'past';
@@ -61,24 +55,12 @@ export function OrderPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const {
-    orders,
-    isLoading,
-    isRefreshing,
-    error,
-    cancellingId,
-    reorderingId,
-    refresh,
-    retry,
-    cancelOrder,
-    reorder,
-  } = useCustomerOrders();
-
   const [desktopFilter, setDesktopFilter] = useState<DesktopFilter>('all');
   const [mobileTab, setMobileTab] = useState<MobileTab>('active');
   const [page, setPage] = useState(1);
   const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
   // Checkout hands the payment outcome over in the URL. Capture it once during
   // the first render so the banner survives the clean-up of those params.
   const [paymentBanner, setPaymentBanner] =
@@ -97,6 +79,30 @@ export function OrderPage() {
       ? false
       : window.matchMedia('(max-width: 767px)').matches
   );
+
+  // The mobile tab and the desktop sidebar express the same status groups, so
+  // both collapse into the single `group` query param understood by the API.
+  const group: CustomerOrderGroup = isMobileView
+    ? mobileTab === 'active'
+      ? 'active'
+      : 'past'
+    : desktopFilter;
+
+  const {
+    orders,
+    page: currentPage,
+    totalPages,
+    isLoading,
+    isRefreshing,
+    isPaging,
+    error,
+    cancellingId,
+    reorderingId,
+    refresh,
+    retry,
+    cancelOrder,
+    reorder,
+  } = useCustomerOrders({ page, limit: PAGE_SIZE, group });
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');
@@ -127,45 +133,6 @@ export function OrderPage() {
     }
   }, [refresh, searchParams, setSearchParams]);
 
-  const filteredOrders = useMemo(() => {
-    if (isMobileView) {
-      const statuses =
-        mobileTab === 'active'
-          ? CUSTOMER_ACTIVE_ORDER_STATUSES
-          : CUSTOMER_PAST_ORDER_STATUSES;
-      return orders.filter((order) => statuses.includes(order.status));
-    }
-
-    switch (desktopFilter) {
-      case 'active':
-        return orders.filter((order) =>
-          CUSTOMER_ACTIVE_ORDER_STATUSES.includes(order.status)
-        );
-      case 'delivered':
-        return orders.filter((order) => order.status === 'delivered');
-      case 'closed':
-        return orders.filter((order) =>
-          CUSTOMER_CLOSED_ORDER_STATUSES.includes(order.status)
-        );
-      case 'all':
-      default:
-        return orders;
-    }
-  }, [desktopFilter, isMobileView, mobileTab, orders]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visibleOrders = filteredOrders.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  );
-
-  const pageNumbers = useMemo(() => {
-    const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
-    const end = Math.min(totalPages, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
-  }, [currentPage, totalPages]);
-
   const detailsOrder = detailsOrderId
     ? orders.find((order) => order._id === detailsOrderId) ?? null
     : null;
@@ -190,6 +157,11 @@ export function OrderPage() {
       setDesktopFilter('all');
     }
     setPage(1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -281,7 +253,10 @@ export function OrderPage() {
             </div>
           </aside>
 
-          <div className="flex w-full flex-1 flex-col gap-4 sm:gap-6">
+          <div
+            ref={listTopRef}
+            className="flex w-full flex-1 scroll-mt-24 flex-col gap-4 sm:gap-6"
+          >
             {error && orders.length > 0 ? (
               <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
                 <span className="font-medium text-destructive">{error}</span>
@@ -303,24 +278,24 @@ export function OrderPage() {
                 <p className="mb-6 max-w-md text-muted-foreground">{error}</p>
                 <Button onClick={() => void retry()}>Try again</Button>
               </div>
-            ) : filteredOrders.length === 0 ? (
+            ) : orders.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-12 text-center shadow-sm">
                 <div className="mb-4 rounded-full bg-muted p-4">
-                  {orders.length === 0 ? (
+                  {group === 'all' ? (
                     <ShoppingBag className="size-10 text-muted-foreground" />
                   ) : (
                     <PackageSearch className="size-10 text-muted-foreground" />
                   )}
                 </div>
                 <h2 className="mb-2 text-xl font-bold">
-                  {orders.length === 0 ? 'No orders yet' : 'No orders found'}
+                  {group === 'all' ? 'No orders yet' : 'No orders found'}
                 </h2>
                 <p className="mb-6 max-w-md text-muted-foreground">
-                  {orders.length === 0
+                  {group === 'all'
                     ? 'Your order history will appear here once you place an order.'
                     : 'You do not have any orders matching the selected filter.'}
                 </p>
-                {orders.length === 0 ? (
+                {group === 'all' ? (
                   <Button asChild>
                     <Link to="/restaurants">Browse restaurants</Link>
                   </Button>
@@ -335,60 +310,34 @@ export function OrderPage() {
                 )}
               </div>
             ) : (
-              visibleOrders.map((order) => (
-                <CustomerOrderCard
-                  key={order._id}
-                  order={order}
-                  onViewDetails={(selected) => setDetailsOrderId(selected._id)}
-                  onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
-                  onCancel={setCancelTarget}
-                  onReorder={(selected) => void handleReorder(selected)}
-                  isCancelling={cancellingId === order._id}
-                  isReordering={reorderingId === order._id}
-                />
-              ))
+              <div
+                key={currentPage}
+                className={cn(
+                  'flex animate-in flex-col gap-4 fade-in duration-200 transition-opacity sm:gap-6',
+                  isPaging && 'pointer-events-none opacity-60'
+                )}
+              >
+                {orders.map((order) => (
+                  <CustomerOrderCard
+                    key={order._id}
+                    order={order}
+                    onViewDetails={(selected) => setDetailsOrderId(selected._id)}
+                    onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
+                    onCancel={setCancelTarget}
+                    onReorder={(selected) => void handleReorder(selected)}
+                    isCancelling={cancellingId === order._id}
+                    isReordering={reorderingId === order._id}
+                  />
+                ))}
+              </div>
             )}
 
-            {filteredOrders.length > 0 && totalPages > 1 ? (
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-4 pb-2">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-10 rounded-xl"
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  disabled={currentPage === 1}
-                  aria-label="Previous page"
-                >
-                  <ChevronLeft className="size-5" />
-                </Button>
-
-                {pageNumbers.map((pageNumber) => (
-                  <Button
-                    key={pageNumber}
-                    variant={currentPage === pageNumber ? 'default' : 'ghost'}
-                    size="icon"
-                    className="size-10 rounded-xl font-bold"
-                    onClick={() => setPage(pageNumber)}
-                    aria-label={`Page ${pageNumber}`}
-                    aria-current={currentPage === pageNumber ? 'page' : undefined}
-                  >
-                    {pageNumber}
-                  </Button>
-                ))}
-
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-10 rounded-xl"
-                  onClick={() =>
-                    setPage((current) => Math.min(totalPages, current + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                  aria-label="Next page"
-                >
-                  <ChevronRight className="size-5" />
-                </Button>
-              </div>
+            {orders.length > 0 ? (
+              <OrderPagination
+                page={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
             ) : null}
           </div>
         </div>

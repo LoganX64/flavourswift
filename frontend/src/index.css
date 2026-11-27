@@ -125,6 +125,15 @@
 
   html {
     @apply font-sans;
+    /* Always reserve the vertical scrollbar gutter so pages whose height
+       changes (e.g. switching order pages) never shift horizontally. */
+    scrollbar-gutter: stable;
+  }
+
+  a,
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
 

@@ -433,9 +433,15 @@ All mutations return the updated `GET /cart` envelope. While a payment is
 Customer-only (`authenticate` + `authorize('customer')`).
 
 - POST `/orders` — same handler as `POST /checkout`
-- GET `/orders` — the authenticated customer's own orders, newest first.
+- GET `/orders` — a paginated page of the authenticated customer's own orders,
+  newest first.
+  - Query: `page` (default 1), `limit` (default 5, max 50), `group`
+    (`all | active | delivered | closed | past`), `search` (restaurant name or
+    full order id) and `restaurantId`. Unknown keys are rejected with `400`.
+  - Returns `{ orders, total, page, limit, totalPages }`.
   - `restaurantId` is populated with `name imageUrl`.
-  - Includes every status, including unpaid `created` and `cancelled` orders.
+  - The `all` group includes every status, including unpaid `created` and
+    `cancelled` orders.
   - Legacy orders return safe fallbacks: `subtotal ?? totalAmount`,
     `deliveryFee: 0`, `taxAmount: 0`.
 - GET `/orders/:id` — one customer-owned order with the same populated shape.

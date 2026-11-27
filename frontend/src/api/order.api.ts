@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { buildQueryString } from '@/utils/query-params';
 
 export interface OrderItem {
   menuItemId: string;
@@ -48,6 +49,29 @@ export interface Order {
 
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 
+export type CustomerOrderGroup =
+  | 'all'
+  | 'active'
+  | 'delivered'
+  | 'closed'
+  | 'past';
+
+export interface CustomerOrderQuery {
+  page?: number;
+  limit?: number;
+  group?: CustomerOrderGroup;
+  search?: string;
+  restaurantId?: string;
+}
+
+export interface PaginatedOrders {
+  orders: Order[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface CancelOrderResponse {
   orders: Order[];
   payment: {
@@ -59,11 +83,13 @@ export interface CancelOrderResponse {
 
 export const orderApi = {
   /**
-   * Fetch all orders belonging to the authenticated customer.
+   * Fetch a paginated page of orders belonging to the authenticated customer.
    * Backend derives userId from HTTP-only cookie.
    */
-  getMyOrders: (): Promise<Order[]> =>
-    apiClient<Order[]>('/orders', { method: 'GET' }),
+  getMyOrders: (params: CustomerOrderQuery = {}): Promise<PaginatedOrders> =>
+    apiClient<PaginatedOrders>(`/orders${buildQueryString(params)}`, {
+      method: 'GET',
+    }),
 
   /**
    * Fetch a single order by ID (must belong to authenticated user).

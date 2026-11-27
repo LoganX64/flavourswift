@@ -218,7 +218,7 @@ All routes require an authenticated customer.
 | :--- | :--- | :--- | :---: |
 | POST | `/checkout` | Revalidate profile/address/cart/restaurants/items; create one order per restaurant plus a `PENDING` payment; `201` new, `200` resumed | Yes (Customer) |
 | POST | `/orders` | Same checkout handler as `/checkout` | Yes (Customer) |
-| GET | `/orders` | Fetch the customer's own orders, newest first, restaurant populated (`name`, `imageUrl`) with breakdown fields and legacy fallbacks | Yes (Customer) |
+| GET | `/orders` | Paginated page of the customer's own orders, newest first, restaurant populated (`name`, `imageUrl`) with breakdown fields and legacy fallbacks. Query: `page`, `limit`, `group`, `search`, `restaurantId` | Yes (Customer) |
 | GET | `/orders/:id` | Fetch one customer-owned order; `400` malformed id, `404` not owned/missing | Yes (Customer) |
 | PUT | `/orders/:id/cancel` | Cancel an unpaid (`created`) order and every still-`created` order in its payment group; sets `Payment.status` to `CANCELLED`; idempotent | Yes (Customer) |
 
@@ -226,9 +226,23 @@ Checkout body: `{ addressId, deliveryInstructions? }` (instructions max 300
 characters). Totals are always recalculated server-side. Checkout never clears
 the cart; only a successful payment does.
 
+### `GET /orders` query parameters
+
+| Param | Default | Description |
+| :--- | :--- | :--- |
+| `page` | `1` | 1-based page number |
+| `limit` | `5` | Page size, maximum `50` |
+| `group` | `all` | `all`, `active` (`created` → `out_for_delivery`), `delivered`, `closed` (`rejected` + `cancelled`) or `past` (`delivered` + `closed`) |
+| `search` | — | Case-insensitive restaurant-name match, or a full 24-character order id |
+| `restaurantId` | — | Restrict the page to one restaurant |
+
+The response is `{ orders, total, page, limit, totalPages }`. Unknown query keys
+return `400`.
+
 Customer order rules:
 
-- `GET /orders` includes every status, including `created` and `cancelled`.
+- `GET /orders` defaults to the `all` group and therefore includes every status,
+  including `created` and `cancelled`.
   Orders without feature-28 breakdown fields return `subtotal ?? totalAmount`,
   `deliveryFee: 0` and `taxAmount: 0`.
 - `PUT /orders/:id/cancel` is allowed only while the target order is `created`.

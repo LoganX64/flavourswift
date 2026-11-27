@@ -17,6 +17,34 @@ import { notifyOrderEvent } from './order-notification.service.js';
 
 const MAX_DELIVERY_INSTRUCTIONS_LENGTH = 300;
 const CUSTOMER_ORDER_RESTAURANT_FIELDS = 'name imageUrl';
+const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export type CustomerOrderGroup =
+  | 'all'
+  | 'active'
+  | 'delivered'
+  | 'closed'
+  | 'past';
+
+export interface CustomerOrderQuery {
+  page: number;
+  limit: number;
+  group: CustomerOrderGroup;
+  search?: string;
+  restaurantId?: string;
+}
+
+const CUSTOMER_ORDER_GROUP_STATUSES: Record<
+  Exclude<CustomerOrderGroup, 'all'>,
+  string[]
+> = {
+  active: ['created', 'placed', 'accepted', 'preparing', 'out_for_delivery'],
+  delivered: ['delivered'],
+  closed: ['rejected', 'cancelled'],
+  past: ['delivered', 'rejected', 'cancelled'],
+};
 
 interface ValidatedCartLine {
   menuItemId: mongoose.Types.ObjectId;
@@ -324,17 +352,6 @@ const toCustomerOrder = (order: any) => {
   };
 };
 
-const loadCustomerOrders = async (
-  filter: Record<string, unknown>
-): Promise<ReturnType<typeof toCustomerOrder>[]> => {
-  const orders = await Order.find(filter)
-    .populate('restaurantId', CUSTOMER_ORDER_RESTAURANT_FIELDS)
-    .sort({ createdAt: -1 })
-    .lean();
-
-  return orders.map(toCustomerOrder);
-};
-
 const loadCancellationOrders = async (
   userId: string,
   orderIds: mongoose.Types.ObjectId[]
@@ -348,10 +365,69 @@ const loadCancellationOrders = async (
 };
 
 /**
- * Get all orders for a customer, newest first, with the restaurant populated.
+ * Get a paginated page of orders for a customer, newest first, with the
+ * restaurant populated. `group` maps the UI filter groups to status sets;
+ * `search` matches the restaurant name or a full order id.
  */
-export const getCustomerOrders = async (userId: string) => {
-  return loadCustomerOrders({ userId });
+export const getCustomerOrders = async (
+  userId: string,
+  query: Partial<CustomerOrderQuery> = {}
+) => {
+  const page = query.page ?? 1;
+  const limit = query.limit ?? 5;
+  const group = query.group ?? 'all';
+  const { search, restaurantId } = query;
+
+  const filter: Record<string, unknown> = { userId };
+
+  if (group !== 'all') {
+    filter.status = { $in: CUSTOMER_ORDER_GROUP_STATUSES[group] };
+  }
+
+  let restaurantScope: mongoose.Types.ObjectId[] | undefined;
+  if (restaurantId) {
+    restaurantScope = [new mongoose.Types.ObjectId(restaurantId)];
+  }
+
+  if (search) {
+    if (OBJECT_ID_PATTERN.test(search)) {
+      filter._id = search;
+    } else {
+      const regex = new RegExp(escapeRegex(search), 'i');
+      const matches = await Restaurant.find({ name: regex }).select('_id').lean();
+      const matchedIds = matches.map((match) => match._id);
+
+      restaurantScope = restaurantScope
+        ? restaurantScope.filter((id) =>
+            matchedIds.some((match) => String(match) === String(id))
+          )
+        : matchedIds;
+    }
+  }
+
+  if (restaurantScope) {
+    filter.restaurantId = { $in: restaurantScope };
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate('restaurantId', CUSTOMER_ORDER_RESTAURANT_FIELDS)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return {
+    orders: orders.map(toCustomerOrder),
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
 };
 
 /**

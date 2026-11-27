@@ -5,6 +5,7 @@ import {
   getOrderDetails,
   cancelCustomerOrder,
 } from '../services/order.service.js';
+import type { CustomerOrderQuery } from '../services/order.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export const checkout = async (req: Request, res: Response, next: NextFunction) => {
@@ -29,8 +30,9 @@ export const fetchCustomerOrders = async (req: Request, res: Response, next: Nex
     const userId = (req as any).user?.userId;
     if (!userId) throw new AppError('Authentication required', 401);
 
-    const orders = await getCustomerOrders(userId as string);
-    res.status(200).json({ success: true, data: orders });
+    const query = (req as any).validatedQuery as CustomerOrderQuery;
+    const result = await getCustomerOrders(userId as string, query);
+    res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

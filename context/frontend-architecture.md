@@ -98,10 +98,12 @@ card and can be adjusted without opening the cart. Cart contents survive sign-in
 `AuthContext` merges the guest cart into MongoDB immediately after a customer
 login, and `CartContext` retries the merge defensively.
 
-`/orders` is customer-only and reads `GET /orders`. Checkout hands payment
-results over as `/orders?payment=<id>&status=success|failed`; the page shows the
-banner once, refreshes on success and removes those params. The dashboard
-`OrderHistory` tab and `DashboardOverview` recent orders reuse the same hook and
+`/orders` is customer-only and reads `GET /orders`, which is paginated,
+filterable (`group`) and searchable (restaurant name or full order id) on the
+server. Checkout hands payment results over as
+`/orders?payment=<id>&status=success|failed`; the page shows the banner once,
+refreshes on success and removes those params. The dashboard `OrderHistory` tab
+(5 per page) and `DashboardOverview` recent orders (3) reuse the same hook and
 components. Restaurant Public shows the signed-in customer's latest three
 orders for that restaurant and a sign-in prompt for guests; no fake previous
 orders or reviews exist.
@@ -170,16 +172,24 @@ mobile bottom nav mirrors the primary sections.
   the demo payment flow are owned by `useCheckout` over `api/checkout.api.ts`
   and `api/payment.api.ts`
 - Customer orders are owned by `useCustomerOrders` over `api/order.api.ts`.
-  It fetches the list, exposes `refresh`/`retry`/`cancelOrder`/`reorder`, and
-  polls every 25 seconds only while at least one order is active and the
-  document is visible. Polling stops in hidden tabs and terminal states.
+  It takes `page`, `limit`, `group`, `search` and `restaurantId`, returns
+  `{ orders, total, page, totalPages }` and exposes
+  `refresh`/`retry`/`cancelOrder`/`reorder`. Changing the filter, search or
+  restaurant clears the previous page and shows skeletons; changing only the
+  page keeps the current list mounted (dimmed via `isPaging`) so the layout does
+  not collapse and jump to the top. Stale responses are ignored. Polling runs
+  every 25 seconds only while at least one order on the current page is active
+  and the document is visible. Polling stops in hidden tabs and terminal
+  states. When a page falls past the end (for example after a cancellation) the
+  hook fetches the last real page and reports it as `page`.
   `useReorder` adds items sequentially through `CartContext`, reports skipped
   unavailable items and never copies old prices.
 - Shared customer order UI lives in `components/user/orders/`
   (`CustomerOrderCard`, `CustomerOrderStatusBadge`, `OrderStatusTimeline`,
-  `OrderDetailsDialog`, `CancelOrderDialog`, `OrderPaymentBanner`). Status
-  labels/groups/timeline helpers live in `utils/order-status.ts`; the `/orders`
-  page and dashboard do not duplicate them.
+  `OrderDetailsDialog`, `CancelOrderDialog`, `OrderPaymentBanner`,
+  `OrderPagination`). Status labels/groups/timeline helpers live in
+  `utils/order-status.ts`; the `/orders` page and dashboard do not duplicate
+  them.
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
 - Menu create/update/availability calls in `api/menu.api.ts` send JSON
   `MenuItemPayload` bodies. `useMenuEditor` owns the mutations and the

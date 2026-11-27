@@ -27,8 +27,11 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
   const [defaultAddress, setDefaultAddress] = useState<Address | null>(null)
   const [loadingAddress, setLoadingAddress] = useState(true)
 
-  const { orders, isLoading: loadingOrders } = useCustomerOrders({ poll: false })
-  const recentOrders = orders.slice(0, 3)
+  const { orders, isLoading: loadingOrders } = useCustomerOrders({
+    poll: false,
+    limit: 3,
+  })
+  const recentOrders = orders
 
   useEffect(() => {
     addressApi.getAll()
