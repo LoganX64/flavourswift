@@ -16,6 +16,45 @@ change.
 
 ## Completed
 
+- Security tab refresh — UI change:
+  - Rebuilt `frontend/src/components/user/SecurityTab.tsx` to match the Saved
+    Addresses / Payment Methods card language: a heading + muted subtitle, then
+    a single flat `rounded-2xl bg-card shadow-sm` card (`max-w-2xl`) holding
+    both the change-password form and the password requirements.
+  - The form uses the shared icon-tile header (peach lock tile, bold `text-sm`
+    title, `text-xs` subtitle), `mt-4 gap-3` fields, `h-9` inputs, the inline
+    strength meter, and an `h-10` full-width submit button.
+  - The requirements block is an inset `rounded-xl bg-primary/5` panel inside
+    the same card, below the form, listing each rule in a two-column grid with
+    a live check dot that turns emerald as the typed password satisfies it.
+    Validation is derived from the same `PASSWORD_RULES` array, and the
+    strength score reuses those rules.
+  - Eye toggles gained aria-labels; the `any` catch was replaced with
+    `getApiErrorMessage`; removed the old `Card`/`CardContent`/`CardHeader`
+    composition and the large centered requirement panel.
+  - **Verification:** targeted `pnpm exec eslint
+    src/components/user/SecurityTab.tsx` and `pnpm exec tsc -b --noEmit` are
+    clean. No app run or build was performed; visual review is by the user.
+
+- Notifications tab refresh — UI change:
+  - Rebuilt `frontend/src/components/user/Notifications.tsx` to match the Saved
+    Addresses / Payment Methods card language: a `grid gap-3 sm:grid-cols-2`
+    of flat `rounded-2xl` + `shadow-sm` cards with `p-4` padding and no border.
+  - Each card shows a rounded icon tile (semantic tint per type: success,
+    warning, promotion, info), the title with a `New` pill for unread items,
+    a compact icon action row (mark as read, delete) and a 3-line message with
+    the date below. Clicking an unread card still marks it read.
+  - The header now uses the shared `text-2xl font-extrabold` title + `mt-1
+    text-sm` subtitle pattern with a `n new` count pill, and `Mark all as read`
+    is an `h-10` outline button.
+  - Loading skeleton and empty state match the sibling tabs (`h-32` grid
+    skeletons, flat `shadow-sm` panel with an orange bell tile). Typed the three
+    `any` catches with `getApiErrorMessage` and dropped the unused
+    `Card`/`Badge` imports.
+  - **Verification:** targeted `pnpm exec eslint
+    src/components/user/Notifications.tsx` and `pnpm exec tsc -b --noEmit` are
+    clean. No app run or build was performed; visual review is by the user.
+
 - Saved Addresses tab refresh — UI change:
   - Rebuilt `frontend/src/components/user/SavedAddresses.tsx` to match the
     dashboard card language: flat `rounded-2xl` + `shadow-sm` cards with no
