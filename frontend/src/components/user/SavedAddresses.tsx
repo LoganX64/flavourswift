@@ -12,13 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
 import {
   BriefcaseIcon,
   HomeIcon,
@@ -32,6 +26,7 @@ import { addressApi, type Address } from "@/api/address.api"
 import { toast } from "sonner"
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
 import { getApiErrorMessage } from "@/utils/api-error"
+import { cn } from "@/lib/utils"
 
 const LABEL_OPTIONS = [
   { value: "home", label: "Home", icon: HomeIcon },
@@ -153,79 +148,94 @@ export function SavedAddresses() {
               <PlusIcon className="size-4" /> Add New Address
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>{editingId ? "Edit Address" : "Add Address"}</DialogTitle>
+          <DialogContent className="max-h-[90vh] gap-4 overflow-y-auto p-5 sm:max-w-md">
+            <DialogHeader className="gap-1.5">
+              <DialogTitle>Set your delivery location</DialogTitle>
               <DialogDescription>
-                {editingId
-                  ? "Update the details for this delivery address."
-                  : "Save a delivery location so checkout is faster next time."}
+                Make sure your order reaches the right place.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-4 py-2">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="addr-label">Label</Label>
-                <Select
-                  value={form.label}
-                  onValueChange={(value) =>
-                    setForm({ ...form, label: value as AddressLabel })
-                  }
-                >
-                  <SelectTrigger id="addr-label" className="h-10 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LABEL_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="addr-line">Address Line</Label>
-                <Input
+                <Textarea
                   id="addr-line"
                   value={form.addressLine}
                   onChange={(e) => setForm({ ...form, addressLine: e.target.value })}
-                  placeholder="Street, Building, Apartment"
-                  className="h-10"
+                  placeholder="House no., street, area, landmark"
+                  className="min-h-20 resize-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">Label</span>
+                <div
+                  role="radiogroup"
+                  aria-label="Address label"
+                  className="grid grid-cols-3 gap-2"
+                >
+                  {LABEL_OPTIONS.map((option) => {
+                    const OptionIcon = option.icon
+                    const active = form.label === option.value
+                    return (
+                      <label
+                        key={option.value}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-sm font-medium transition-colors",
+                          active
+                            ? "border-primary bg-primary/5 text-primary"
+                            : "border-input text-muted-foreground hover:bg-muted/50"
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="addr-label"
+                          value={option.value}
+                          checked={active}
+                          onChange={() =>
+                            setForm({ ...form, label: option.value as AddressLabel })
+                          }
+                          className="sr-only"
+                        />
+                        <OptionIcon className="size-4" />
+                        {option.label}
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="addr-city">City</Label>
                   <Input
                     id="addr-city"
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     placeholder="City"
-                    className="h-10"
+                    className="h-9"
                   />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="addr-state">State</Label>
                   <Input
                     id="addr-state"
                     value={form.state}
                     onChange={(e) => setForm({ ...form, state: e.target.value })}
                     placeholder="State"
-                    className="h-10"
+                    className="h-9"
                   />
                 </div>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="addr-pincode">Pincode</Label>
                 <Input
                   id="addr-pincode"
                   value={form.pincode}
                   onChange={(e) => setForm({ ...form, pincode: e.target.value })}
                   placeholder="Postal Code"
-                  className="h-10"
+                  className="h-9"
                 />
               </div>
-              <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={form.isDefault}
@@ -240,14 +250,14 @@ export function SavedAddresses() {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-                className="rounded-lg"
+                className="h-9 rounded-lg"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving}
-                className="rounded-lg font-semibold"
+                className="h-9 rounded-lg font-semibold"
               >
                 {saving ? "Saving…" : "Save Address"}
               </Button>

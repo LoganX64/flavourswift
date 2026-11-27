@@ -16,6 +16,33 @@ change.
 
 ## Completed
 
+- Saved Addresses tab refresh — UI change:
+  - Rebuilt `frontend/src/components/user/SavedAddresses.tsx` to match the
+    dashboard card language: flat `rounded-2xl` + `shadow-sm` cards with no
+    border or ring, compact `p-4` padding and a `gap-3` grid.
+  - Each card shows a label-aware peach icon tile (Home/Work/Other), the label
+    with a `Default` pill, the address lines, and an icon action row (star to
+    set default, edit, delete). The redundant card subheading and footer strip
+    were removed, so non-default addresses use the star action instead of a
+    full-width button.
+  - The empty state is a flat `shadow-sm` panel with an orange icon tile and an
+    "Add your first address" action; the loading skeleton matches the new
+    height and gap.
+  - **Dialog:** replaced the native label `<select>` with a 3-way icon radio
+    group (Home/Work/Other), moved the Address Line to the top as a
+    `min-h-20` textarea, kept City/State in a two-column row and Pincode below,
+    and compacted padding/gaps/control heights (`p-5`, `gap-4`, `gap-3`,
+    `gap-1.5`, `h-9`). Copy is now `Set your delivery location` /
+    `Make sure your order reaches the right place.` The dialog keeps the
+    default checkbox and the shared `ConfirmDeleteDialog` for deletion.
+  - Typed the error handlers with `getApiErrorMessage` (removed the three
+    `any` catches), moved the address fetch into the mount effect, and added
+    aria-labels to the icon actions.
+  - **Verification:** `pnpm exec eslint
+    src/components/user/SavedAddresses.tsx` is clean. No app run or build was
+    performed, and `context/progress-tracker.md` was updated only at the
+    user's request.
+
 - Dashboard shell & overview redesign — UI change:
   - **Sidebars (all three roles):** `components/user/UserSidebar.tsx`,
     `components/admin/AdminSidebar.tsx` and
@@ -782,6 +809,8 @@ change.
 - Visual review of the guest cart, the flat card refresh, the `/menus` filter,
   toolbar and pagination shadows, the 4-column dish grid, and the redesigned
   auth pages.
+- Visual review of the redesigned Saved Addresses tab (compact flat cards,
+  icon actions and the new delivery-location dialog).
 - Await the next feature specification.
 - Run the full frontend lint when the unrelated pre-existing lint errors are
   addressed.
@@ -822,10 +851,10 @@ change.
   `/menus` filter panel, results toolbar, and bottom pagination, the auth
   pages (`/login`, `/register`, `/restaurant/login`, `/restaurant/register`,
   `/admin/login`), their demo-credentials cards, all three dashboard overview
-  cards and the customer order surfaces (`/orders` cards, filter panel, empty
-  state). Dashboard/order cards drop the border and rely on `shadow-sm` +
-  `rounded-2xl`. Admin and restaurant dashboards may keep a flat `border` with
-  `shadow-none`.
+  cards, the Saved Addresses tab cards/empty state and the customer order
+  surfaces (`/orders` cards, filter panel, empty state). Dashboard/order cards
+  drop the border and rely on `shadow-sm` + `rounded-2xl`. Admin and restaurant
+  dashboards may keep a flat `border` with `shadow-none`.
 - **Auth login layout (2026-11-27):** `/login`, `/restaurant/login` and
   `/admin/login` center the login card in a balanced three-column grid
   (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`). At
