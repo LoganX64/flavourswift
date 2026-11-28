@@ -10,6 +10,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useAuth } from "@/hooks/useAuth"
+import { getInitials } from "@/utils/initials"
 import {
   LayoutDashboardIcon,
   ActivityIcon,
@@ -18,7 +20,6 @@ import {
   Settings2Icon,
   LogOutIcon,
   PlusIcon,
-  StoreIcon,
   HomeIcon
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -63,14 +64,23 @@ interface RestaurantSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: RestaurantSidebarProps) {
   const { setOpenMobile } = useSidebar()
+  const { user } = useAuth()
   const location = useLocation()
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader className="px-4 pb-4 pt-5">
+      <SidebarHeader className="px-4 pb-4 pt-5 group-data-[collapsible=icon]:p-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <StoreIcon className="size-4.5" />
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:size-8">
+            {user?.profileImage ? (
+              <img
+                src={user.profileImage}
+                alt={user.name}
+                className="size-full object-cover"
+              />
+            ) : (
+              getInitials(user?.name, "R")
+            )}
           </div>
           <span className="truncate font-heading text-lg font-extrabold tracking-tight group-data-[collapsible=icon]:hidden">
             Partner Portal
@@ -129,7 +139,7 @@ export function RestaurantSidebar({ onQuickCreate, onLogout, ...props }: Restaur
           })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="border-t border-border/60 p-4">
+      <SidebarFooter className="border-t border-border/60 p-4 group-data-[collapsible=icon]:p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton

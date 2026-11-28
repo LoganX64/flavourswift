@@ -10,6 +10,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useAuth } from "@/hooks/useAuth"
+import { getInitials } from "@/utils/initials"
 import {
   LayoutDashboardIcon,
   ShoppingBagIcon,
@@ -66,14 +68,23 @@ interface AdminSidebarProps extends React.ComponentProps<typeof Sidebar> {
 
 export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
   const { setOpenMobile } = useSidebar()
+  const { user } = useAuth()
   const location = useLocation()
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader className="px-4 pb-4 pt-5">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground">
-            A
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary text-xs font-bold text-primary-foreground">
+            {user?.profileImage ? (
+              <img
+                src={user.profileImage}
+                alt={user.name}
+                className="size-full object-cover"
+              />
+            ) : (
+              getInitials(user?.name, "A")
+            )}
           </div>
           <span className="font-heading text-lg font-extrabold tracking-tight">
             Admin Panel

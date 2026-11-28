@@ -16,6 +16,21 @@ change.
 
 ## Completed
 
+- Sidebar persistence & collapsed alignment — UI fix:
+  - Added `frontend/src/utils/sidebar-state.ts` to read the existing
+    `sidebar_state` cookie written by `SidebarProvider`.
+  - `RestaurantDashboard`, `AdminDashboard` and `UserDashboard` now pass
+    `defaultOpen={getSidebarDefaultOpen()}`, so the sidebar keeps its
+    expanded/collapsed state after a page reload.
+  - Collapsed restaurant sidebar header/footer padding now switches to `p-2`
+    and the brand tile to `size-8`, aligning the brand and logout icons with
+    the 32px nav icons instead of overflowing the 48px icon rail.
+  - All three dashboards (`UserSidebar`, `AdminSidebar`, `RestaurantSidebar`)
+    now render the signed-in user's `profileImage` in the top brand tile when
+    available, otherwise their initials via the shared `getInitials` helper.
+  - **Verification:** targeted ESLint on the touched files,
+    `pnpm exec tsc -b --noEmit` and `pnpm build` are clean.
+
 - Restaurant settings compact refresh — UI change:
   - Rebuilt `frontend/src/components/restaurant/Settings.tsx` in the customer
     dashboard card language: flat `rounded-2xl bg-card` surfaces with

@@ -7,6 +7,7 @@ import {
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import { getSidebarDefaultOpen } from '@/utils/sidebar-state';
 import { Toaster } from '@/components/ui/sonner';
 import {
   LayoutDashboardIcon,
@@ -71,7 +72,7 @@ export default function AdminDashboard() {
   };
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={getSidebarDefaultOpen()}>
       <div className="flex min-h-screen w-full bg-background">
         <Toaster position="top-center" />
 
