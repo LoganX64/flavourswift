@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // ─── User Schemas ────────────────────────────────────────────
 
-export const userCreateSchema = z.object({
+export const userRegistrationSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1, 'Name is required'),
     email: z.string().email('Invalid email address').trim().toLowerCase(),
@@ -13,7 +13,7 @@ export const userCreateSchema = z.object({
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number')
       .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character'),
-    role: z.enum(['customer', 'restaurantOwner', 'admin']).default('customer'),
+    role: z.enum(['customer', 'restaurantOwner']).default('customer'),
     profileImage: z.string().url('Invalid URL for profile image').optional(),
     phone: z
       .string()

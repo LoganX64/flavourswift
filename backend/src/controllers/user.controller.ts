@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import {
-  createUser,
   getAllUsers,
   getUserById,
   updateUser,
@@ -62,18 +61,6 @@ export const uploadProfileImage = async (req: Request, res: Response, next: Next
     const user = await updateUserProfileImage(userId, url, publicId);
 
     res.status(200).json({ success: true, data: user });
-  } catch (error) {
-    next(error);
-  }
-};
-
-/**
- * POST /users — Create a new user.
- */
-export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const user = await createUser(req.body);
-    res.status(201).json({ success: true, data: user });
   } catch (error) {
     next(error);
   }

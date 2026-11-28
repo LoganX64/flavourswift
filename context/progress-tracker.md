@@ -1382,3 +1382,8 @@ change.
 - **Account dropdown hover timing:** Removed CSS transitions from the desktop profile dropdown rows and applied hover/focus foreground styles directly to the link rows so the color change occurs immediately.
 - **Account dropdown hover correction:** Applied important hover/focus utilities to the Radix menu items and partner CTA to ensure the intended orange/white colors win over the shared menu defaults. Removed conflicting inherited link color styling.
 
+- **Admin account provisioning hardening:** Removed the admin-only `POST /users`
+  creation route; demo administrators are provisioned through `seed-demo.ts`.
+  Public `POST /auth/register` now accepts only `customer` and
+  `restaurantOwner` roles, preventing self-assignment of the admin role. Updated
+  the backend route and architecture documentation.

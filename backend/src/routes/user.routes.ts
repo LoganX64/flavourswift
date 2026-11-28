@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import {
-  registerUser,
   fetchAllUsers,
   fetchUserById,
   updateUserById,
@@ -10,7 +9,7 @@ import {
   uploadProfileImage,
 } from '../controllers/user.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { userCreateSchema, userUpdateSchema } from '../utils/validation.js';
+import { userUpdateSchema } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
 
@@ -22,7 +21,6 @@ router.put('/me', authenticate, validate(userUpdateSchema), updateMe);
 router.post('/profile-image', authenticate, upload.single('image'), uploadProfileImage);
 
 // Admin/System endpoints
-router.post('/', authenticate, authorize('admin'), validate(userCreateSchema), registerUser);
 router.get('/', authenticate, authorize('admin'), fetchAllUsers);
 router.get('/:id', authenticate, authorize('admin'), fetchUserById);
 router.put('/:id', authenticate, authorize('admin'), validate(userUpdateSchema), updateUserById);

@@ -5,7 +5,7 @@ This document provides a comprehensive list of all API endpoints available in th
 ## 🔑 Authentication (`/auth`)
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/auth/register` | Register a new user | No |
+| POST | `/auth/register` | Register a customer or restaurant owner; admin role is rejected | No |
 | POST | `/auth/login` | Login and receive a token | No |
 | POST | `/auth/forgot-password` | Request password reset token | No |
 | POST | `/auth/reset-password/:token` | Reset password using token | No |
@@ -18,7 +18,6 @@ This document provides a comprehensive list of all API endpoints available in th
 | GET | `/users/me` | Fetch profile of current user | Yes |
 | PUT | `/users/me` | Update profile of current user | Yes |
 | POST | `/users/profile-image` | Upload/Update profile image (multipart `image`, Cloudinary; unchanged by demo limits) | Yes |
-| POST | `/users` | Create a new user (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users` | Fetch all users (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users/:id` | Fetch user by ID (Admin) | Yes(to check whether user is admin or not) |
 | PUT | `/users/:id` | Update user by ID (Admin). Rejects self role/`isActive` changes with `400` | Yes (Admin) |

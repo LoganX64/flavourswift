@@ -4,7 +4,7 @@ import { createUser } from '../services/user.service.js';
 import { User } from '../models/User.js';
 
 /**
- * POST /auth/register — Create a new account.
+ * POST /auth/register — Create a customer or restaurant-owner account.
  */
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {

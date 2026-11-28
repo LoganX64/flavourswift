@@ -207,7 +207,7 @@ the server prices it on demand through `POST /cart/quote`.
 
 ## Auth
 
-- POST `/auth/register`
+- POST `/auth/register` (customer or restaurant owner only; admins are seed-provisioned)
 - POST `/auth/login`
 - POST `/auth/logout`
 - GET  `/auth/me`
