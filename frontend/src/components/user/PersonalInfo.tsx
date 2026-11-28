@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import { AuthContext } from "@/context/AuthContext"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 const ROLE_LABELS: Record<string, string> = {
   customer: "Customer",
@@ -115,31 +116,33 @@ export function PersonalInfo() {
         </div>
         {!editing ? (
           <Button
-            variant="outline"
-            size="sm"
-            className="h-9 gap-2 rounded-lg px-4 font-semibold"
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
             onClick={() => setEditing(true)}
+            aria-label="Edit profile"
+            title="Edit profile"
           >
-            <Edit2Icon className="size-4" /> Edit
+            <Edit2Icon className="size-3.5" />
           </Button>
         ) : (
           <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 rounded-lg px-3 font-semibold"
+              className="h-7 gap-1 rounded-lg px-2.5 text-xs font-semibold"
               onClick={handleCancel}
               disabled={saving}
             >
-              <XIcon className="size-4" /> Cancel
+              <XIcon className="size-3.5" /> Cancel
             </Button>
             <Button
               size="sm"
-              className="h-9 gap-1.5 rounded-lg px-3 font-semibold"
+              className="h-7 gap-1 rounded-lg px-2.5 text-xs font-semibold"
               onClick={handleSave}
               disabled={saving}
             >
-              <SaveIcon className="size-4" />
+              <SaveIcon className="size-3.5" />
               {saving ? "Saving…" : "Save"}
             </Button>
           </div>
@@ -182,60 +185,70 @@ export function PersonalInfo() {
             />
           </div>
 
-          {/* Form fields */}
-          <div className="w-full flex-1">
-            {editing ? (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="profile-name" className="flex items-center gap-1.5 text-sm font-medium">
-                    <UserIcon className="size-3.5" /> Full Name
-                  </Label>
-                  <Input
-                    id="profile-name"
-                    value={form.name}
-                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="Your full name"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="profile-phone" className="flex items-center gap-1.5 text-sm font-medium">
-                    <PhoneIcon className="size-3.5" /> Phone Number
-                  </Label>
-                  <Input
-                    id="profile-phone"
-                    value={form.phone}
-                    onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="+1 (555) 000-0000"
-                  />
-                </div>
+          {/* View / edit share one grid cell so the card height stays fixed */}
+          <div className="grid w-full flex-1">
+            <div
+              className={cn(
+                "col-start-1 row-start-1 flex flex-col gap-4",
+                !editing && "invisible"
+              )}
+              aria-hidden={!editing}
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-name" className="flex items-center gap-1.5 text-sm font-medium">
+                  <UserIcon className="size-3.5" /> Full Name
+                </Label>
+                <Input
+                  id="profile-name"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Your full name"
+                />
               </div>
-            ) : (
-              <div className="flex flex-col items-center gap-2 text-center sm:items-start sm:text-left">
-                <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
-                  {user.name}
-                </h3>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="profile-phone" className="flex items-center gap-1.5 text-sm font-medium">
+                  <PhoneIcon className="size-3.5" /> Phone Number
+                </Label>
+                <Input
+                  id="profile-phone"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="+1 (555) 000-0000"
+                />
+              </div>
+            </div>
+
+            <div
+              className={cn(
+                "col-start-1 row-start-1 flex flex-col items-center gap-2 text-center sm:items-start sm:text-left",
+                editing && "invisible"
+              )}
+              aria-hidden={editing}
+            >
+              <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                {user.name}
+              </h3>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <MailIcon className="size-4 shrink-0" />
+                <span className="truncate">{user.email}</span>
+              </p>
+              {user.phone ? (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MailIcon className="size-4 shrink-0" />
-                  <span className="truncate">{user.email}</span>
+                  <PhoneIcon className="size-4 shrink-0" />
+                  {user.phone}
                 </p>
-                {user.phone ? (
-                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <PhoneIcon className="size-4 shrink-0" />
-                    {user.phone}
-                  </p>
-                ) : null}
-                <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                    <CrownIcon className="size-3.5" />
-                    {ROLE_LABELS[user.role] ?? user.role}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
-                    <CalendarDaysIcon className="size-3.5" />
-                    Member since {memberSince}
-                  </span>
-                </div>
+              ) : null}
+              <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                  <CrownIcon className="size-3.5" />
+                  {ROLE_LABELS[user.role] ?? user.role}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+                  <CalendarDaysIcon className="size-3.5" />
+                  Member since {memberSince}
+                </span>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </CardContent>

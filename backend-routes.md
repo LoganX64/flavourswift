@@ -324,8 +324,8 @@ Add Restaurant action.
 
 ## 🧪 Demo Data Seed
 
-The demo dataset is CLI-only: `cd backend && npm run seed:demo`. It is
-idempotent and preserves non-demo records. `npm run seed:demo -- --reset`
+The demo dataset is CLI-only: `cd backend && pnpm seed:demo`. It is
+idempotent and preserves non-demo records. `pnpm seed:demo -- --reset`
 deletes demo-scoped records only before reinserting. See `README.md` for the
 credentials, seeded entities, caps and production cleanup note.
 

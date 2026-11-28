@@ -16,6 +16,44 @@ change.
 
 ## Completed
 
+- Demo seed: more orders — data change:
+  - Expanded `backend/src/scripts/seed-demo.ts` from 9 to 15 orders (13 payments,
+    10 notifications) so the demo restaurants have richer order histories for
+    testing pagination, filters, status transitions, earnings and multi-restaurant
+    split checkouts. Added 6 orders (delivered, preparing, placed, accepted,
+    out_for_delivery, delivered) plus a split Spice Route + Bella Napoli checkout,
+    5 payments and 4 notifications. Idempotency and `--reset` verified; counts
+    updated in `README.md`.
+  - **Verification:** `npx tsc --noEmit` clean; `npm run seed:demo` and a
+    re-run left counts at 15 orders / 13 payments / 10 notifications.
+
+- Personal tab Home Address card refresh — UI change:
+  - Rebuilt the default-address card in
+    `frontend/src/components/user/DashboardOverview.tsx` to match the Saved
+    Addresses / Payment Methods language: flat `rounded-2xl bg-card p-4
+    shadow-sm sm:p-5`, a peach rounded map-pin icon tile, a `text-sm` bold
+    label with the `Default` pill, and a compact pencil action that opens the
+    addresses tab.
+  - Removed the large `Orange-Roofed Garden Home` illustration and the tall
+    `h-11` full-width button. The illustration is back beside the address at
+    `h-24 w-40 sm:h-28 sm:w-48` (wide, vertically centered with the text), and
+    the address wraps fully with `break-words` / `leading-relaxed` instead of
+    `truncate`, so long address lines are no longer cut off. The footer is a
+    compact `h-9` outline `Manage Addresses` button.
+  - The empty state now mirrors the sibling tabs (small illustration, bold
+    title, subtitle, primary "Add your first address" button), and the grid
+    and section gaps were tightened to `gap-3` / `gap-6`.
+  - `PersonalInfo.tsx`: the header Edit action is now icon-only and matches the
+    address card's pencil (`ghost`, `size-7`, muted → primary tint on hover,
+    `size-3.5` icon) with an `aria-label`/`title` of "Edit profile". The view
+    and edit contents are stacked in one grid cell (`col-start-1 row-start-1`,
+    inactive one `invisible` + `aria-hidden`), and Cancel/Save were compacted
+    to `h-7` text-xs buttons, so toggling edit no longer changes the card's
+    height.
+  - **Verification:** targeted `pnpm exec eslint
+    src/components/user/DashboardOverview.tsx` and `pnpm exec tsc -b --noEmit`
+    are clean. No app run or build was performed; visual review is by the user.
+
 - Security tab refresh — UI change:
   - Rebuilt `frontend/src/components/user/SecurityTab.tsx` to match the Saved
     Addresses / Payment Methods card language: a heading + muted subtitle, then

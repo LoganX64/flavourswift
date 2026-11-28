@@ -69,7 +69,7 @@ Requirements: MongoDB is running and `backend/.env` has a valid `MongoDB_URL`.
 
 ```bash
 cd backend
-npm run seed:demo
+pnpm seed:demo
 ```
 
 - The default run **upserts** demo records. Non-demo users, restaurants,
@@ -78,7 +78,7 @@ npm run seed:demo
 - To delete demo-scoped records and reinsert them:
 
 ```bash
-npm run seed:demo -- --reset
+pnpm seed:demo -- --reset
 ```
 
 `--reset` deletes only the demo users, restaurants owned by demo owners, their
@@ -112,9 +112,9 @@ with cost 10 and reset to these values on every seed run.
   Bella Napoli and Burger Barn, each with a Pexels cover image.
 - **12 categories** (4 per restaurant) and **24 menu items** (8 per restaurant,
   2 per category), with external image URLs, veg flags and tags.
-- **9 orders and 8 payments** covering every order and payment status, including
-  one pending payment.
-- **6 customer notifications** covering all four types (`success`, `info`,
+- **15 orders and 13 payments** covering every order and payment status, including
+  one pending payment and several multi-restaurant split checkouts.
+- **10 customer notifications** covering all four types (`success`, `info`,
   `warning`, `promotion`).
 - **2 addresses** and **2 payment methods** for the demo customer, plus an empty
   cart.

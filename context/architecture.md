@@ -122,8 +122,8 @@ as-is. There is no menu-image upload path.
 ## Demo Data (Seed-Managed)
 
 Demo content is created only by `backend/src/scripts/seed-demo.ts` through
-`npm run seed:demo`. It is idempotent (upsert by natural keys) and
-`npm run seed:demo -- --reset` deletes only demo-scoped records. Non-demo data
+`pnpm seed:demo`. It is idempotent (upsert by natural keys) and
+`pnpm seed:demo -- --reset` deletes only demo-scoped records. Non-demo data
 is never deleted.
 
 - Three approved restaurants in pincode `110001`, with 4 categories and 8 menu

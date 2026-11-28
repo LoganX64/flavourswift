@@ -59,13 +59,13 @@ const fixedId = (prefix: string, value: number): mongoose.Types.ObjectId =>
     `${prefix}${value.toString(16).padStart(24 - prefix.length, '0')}`
   );
 
-const ORDER_IDS = Array.from({ length: 9 }, (_, index) =>
+const ORDER_IDS = Array.from({ length: 15 }, (_, index) =>
   fixedId('d0de', index + 1)
 );
-const PAYMENT_IDS = Array.from({ length: 8 }, (_, index) =>
+const PAYMENT_IDS = Array.from({ length: 13 }, (_, index) =>
   fixedId('d0df', index + 1)
 );
-const NOTIFICATION_IDS = Array.from({ length: 6 }, (_, index) =>
+const NOTIFICATION_IDS = Array.from({ length: 10 }, (_, index) =>
   fixedId('d0e0', index + 1)
 );
 
@@ -510,6 +510,12 @@ const orderDates = {
   o7: daysAgo(1, 8),
   o8: daysAgo(1, 4),
   o9: daysAgo(0, 5),
+  o10: daysAgo(6, 1),
+  o11: daysAgo(5, 5),
+  o12: daysAgo(4, 2),
+  o13: daysAgo(3, 1),
+  o14: daysAgo(2, 3),
+  o15: daysAgo(0, 2),
 };
 
 const DEMO_ORDER_DEFINITIONS: DemoOrderDefinition[] = [
@@ -618,6 +624,74 @@ const DEMO_ORDER_DEFINITIONS: DemoOrderDefinition[] = [
       { restaurant: 'burger', name: 'Apple Pie', quantity: 1 },
     ],
   },
+  {
+    id: ORDER_IDS[9],
+    restaurant: 'spice',
+    status: 'delivered',
+    createdAt: orderDates.o10,
+    updatedAt: minutesAfter(orderDates.o10, 50),
+    items: [
+      { restaurant: 'spice', name: 'Samosa Chaat', quantity: 2 },
+      { restaurant: 'spice', name: 'Paneer Makhani', quantity: 1 },
+    ],
+    deliveryInstructions: 'Call on arrival.',
+  },
+  {
+    id: ORDER_IDS[10],
+    restaurant: 'bella',
+    status: 'preparing',
+    createdAt: orderDates.o11,
+    updatedAt: minutesAfter(orderDates.o11, 18),
+    items: [
+      { restaurant: 'bella', name: 'Pepperoni Pizza', quantity: 1 },
+      { restaurant: 'bella', name: 'Panna Cotta', quantity: 1 },
+    ],
+  },
+  {
+    id: ORDER_IDS[11],
+    restaurant: 'burger',
+    status: 'placed',
+    createdAt: orderDates.o12,
+    updatedAt: minutesAfter(orderDates.o12, 5),
+    items: [
+      { restaurant: 'burger', name: 'Bacon BBQ Burger', quantity: 1 },
+      { restaurant: 'burger', name: 'Onion Rings', quantity: 1 },
+    ],
+  },
+  {
+    id: ORDER_IDS[12],
+    restaurant: 'spice',
+    status: 'accepted',
+    createdAt: orderDates.o13,
+    updatedAt: minutesAfter(orderDates.o13, 12),
+    items: [
+      { restaurant: 'spice', name: 'Butter Chicken', quantity: 1 },
+      { restaurant: 'spice', name: 'Vegetable Biryani', quantity: 1 },
+    ],
+  },
+  {
+    id: ORDER_IDS[13],
+    restaurant: 'bella',
+    status: 'out_for_delivery',
+    createdAt: orderDates.o13,
+    updatedAt: minutesAfter(orderDates.o13, 35),
+    items: [
+      { restaurant: 'bella', name: 'Spaghetti Carbonara', quantity: 1 },
+      { restaurant: 'bella', name: 'Tiramisu', quantity: 2 },
+    ],
+    deliveryInstructions: 'Leave with security guard.',
+  },
+  {
+    id: ORDER_IDS[14],
+    restaurant: 'burger',
+    status: 'delivered',
+    createdAt: orderDates.o15,
+    updatedAt: minutesAfter(orderDates.o15, 40),
+    items: [
+      { restaurant: 'burger', name: 'Classic Cheeseburger', quantity: 1 },
+      { restaurant: 'burger', name: 'Chocolate Milkshake', quantity: 1 },
+    ],
+  },
 ];
 
 const DEMO_PAYMENT_DEFINITIONS: DemoPaymentDefinition[] = [
@@ -629,6 +703,11 @@ const DEMO_PAYMENT_DEFINITIONS: DemoPaymentDefinition[] = [
   { id: PAYMENT_IDS[5], orderIndexes: [6], status: 'CANCELLED' },
   { id: PAYMENT_IDS[6], orderIndexes: [7], status: 'FAILED' },
   { id: PAYMENT_IDS[7], orderIndexes: [8], status: 'PENDING' },
+  { id: PAYMENT_IDS[8], orderIndexes: [9], status: 'SUCCESS' },
+  { id: PAYMENT_IDS[9], orderIndexes: [10], status: 'SUCCESS' },
+  { id: PAYMENT_IDS[10], orderIndexes: [11], status: 'SUCCESS' },
+  { id: PAYMENT_IDS[11], orderIndexes: [12, 13], status: 'SUCCESS' },
+  { id: PAYMENT_IDS[12], orderIndexes: [14], status: 'SUCCESS' },
 ];
 
 const DEMO_NOTIFICATION_DEFINITIONS: DemoNotificationDefinition[] = [
@@ -681,6 +760,38 @@ const DEMO_NOTIFICATION_DEFINITIONS: DemoNotificationDefinition[] = [
     type: 'info',
     isRead: true,
     createdAt: minutesAfter(orderDates.o7, 10),
+  },
+  {
+    id: NOTIFICATION_IDS[6],
+    title: 'Order accepted',
+    message: 'Spice Route accepted your order.',
+    type: 'info',
+    isRead: false,
+    createdAt: minutesAfter(orderDates.o13, 12),
+  },
+  {
+    id: NOTIFICATION_IDS[7],
+    title: 'Order delivered',
+    message: 'Your order from Burger Barn was delivered. Enjoy!',
+    type: 'success',
+    isRead: false,
+    createdAt: minutesAfter(orderDates.o15, 45),
+  },
+  {
+    id: NOTIFICATION_IDS[8],
+    title: 'On the way',
+    message: 'Your order from Bella Napoli is on the way.',
+    type: 'info',
+    isRead: true,
+    createdAt: minutesAfter(orderDates.o13, 30),
+  },
+  {
+    id: NOTIFICATION_IDS[9],
+    title: 'Order placed',
+    message: 'Your order from Burger Barn has been placed.',
+    type: 'success',
+    isRead: false,
+    createdAt: minutesAfter(orderDates.o12, 5),
   },
 ];
 
