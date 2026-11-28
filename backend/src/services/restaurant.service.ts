@@ -48,22 +48,6 @@ export const createRestaurant = async (ownerId: string, data: Partial<IRestauran
 };
 
 /**
- * Fetch all restaurants
- */
-export const getAllRestaurants = async () => {
-  return Restaurant.find().lean();
-};
-
-/**
- * Fetch a single restaurant by ID. Throws 404 if not found.
- */
-export const getRestaurantById = async (id: string) => {
-  const restaurant = await Restaurant.findById(id).lean();
-  if (!restaurant) throw new AppError('Restaurant not found', 404);
-  return restaurant;
-};
-
-/**
  * Fetch the restaurant of the logged-in owner.
  */
 export const getRestaurantByOwnerId = async (ownerId: string) => {

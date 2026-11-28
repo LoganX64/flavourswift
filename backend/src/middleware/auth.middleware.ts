@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AppError } from "../utils/AppError.js";
+import { User } from "../models/User.js";
 
 /**
  * Decoded JWT payload shape.
@@ -14,7 +15,7 @@ export interface JwtPayload {
  * Middleware that verifies the JWT from the HTTP-only cookie (or Authorization header).
  * On success, attaches `req.user` with { userId, role }.
  */
-export const authenticate = (
+export const authenticate = async (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -47,14 +48,23 @@ export const authenticate = (
     }
 
     const decoded = jwt.verify(token, secret) as JwtPayload;
-    (req as any).user = decoded;
+    const user = await User.findById(decoded.userId).select("role isActive").lean();
+    if (!user || !user.isActive) {
+      throw new AppError("Invalid or expired session", 401);
+    }
+
+    (req as any).user = { userId: String(user._id), role: user.role };
     next();
   } catch (error) {
     if (error instanceof AppError) {
       next(error);
       return;
     }
-    next(new AppError("Invalid or expired token", 401));
+    if (error instanceof jwt.JsonWebTokenError) {
+      next(new AppError("Invalid or expired token", 401));
+      return;
+    }
+    next(error);
   }
 };
 
@@ -64,7 +74,7 @@ export const authenticate = (
  * guests (for example the `/auth/me` session probe) so signed-out visitors do
  * not trigger expected 401 responses in the browser console.
  */
-export const optionalAuthenticate = (
+export const optionalAuthenticate = async (
   req: Request,
   _res: Response,
   next: NextFunction,
@@ -86,11 +96,23 @@ export const optionalAuthenticate = (
     return;
   }
 
+  let decoded: JwtPayload;
   try {
-    const decoded = jwt.verify(token, secret) as JwtPayload;
-    (req as any).user = decoded;
+    decoded = jwt.verify(token, secret) as JwtPayload;
   } catch {
     // Expired or invalid session: continue as a guest.
+    next();
+    return;
+  }
+
+  try {
+    const user = await User.findById(decoded.userId).select("role isActive").lean();
+    if (user?.isActive) {
+      (req as any).user = { userId: String(user._id), role: user.role };
+    }
+  } catch (error) {
+    next(error);
+    return;
   }
 
   next();

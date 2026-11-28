@@ -43,10 +43,11 @@ This document provides a comprehensive list of all API endpoints available in th
 | PUT | `/restaurant/orders/:id/status` | Advance status. Body: `{ "status": "preparing" \| "out_for_delivery" \| "delivered" }` | Yes (Owner) |
 | GET | `/restaurant/earnings` | Fetch restaurant earnings summary (delivered food subtotals, falling back to `totalAmount` for legacy orders) | Yes (Owner) |
 | POST | `/restaurant` | Register a new restaurant; `409` when the demo restaurant cap is reached | Yes (Owner) |
-| GET | `/restaurant` | Fetch all restaurants | No |
-| GET | `/restaurant/:id` | Fetch restaurant by ID | No |
 | PUT | `/restaurant/:id` | Update restaurant by ID | Yes(to check admin is updating restaurant or not) |
 | DELETE | `/restaurant/:id` | Delete restaurant by ID | Yes(to check admin is deleting restaurant or not) |
+
+Public restaurant discovery is served only by `/restaurants`; the legacy
+`/restaurant` GET routes were removed because they returned unfiltered records.
 
 ## 🔍 Restaurant Discovery (Public) (`/restaurants`)
 | Method | Endpoint | Description | Auth Required |

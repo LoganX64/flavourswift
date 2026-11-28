@@ -1,4 +1,10 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+
+if (import.meta.env.PROD && !configuredApiUrl) {
+  throw new Error('VITE_API_URL must be configured for production builds.');
+}
+
+export const API_BASE_URL = configuredApiUrl || 'http://localhost:5000/api';
 export const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL || '';
 
 /**

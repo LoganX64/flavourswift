@@ -2,6 +2,10 @@
 
 This document defines the frontend structure, routing system, and UI architecture.
 
+Production builds require `VITE_API_URL` to be configured. Development builds
+may use the local backend fallback; production must never silently target a
+localhost API.
+
 ---
 
 # 🧱 Stack Overview

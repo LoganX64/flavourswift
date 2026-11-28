@@ -1432,3 +1432,10 @@ change.
   The seed script can populate the dedicated walkthrough deployment. Public
   admin demo credentials remain hidden; isolate the walkthrough database from
   real customer records.
+- **Production review P2 fixes:** Authentication now checks current account
+  activity and role against MongoDB on each authenticated request, immediately
+  invalidating sessions for deactivated or demoted users. Removed the legacy
+  public `/api/restaurant` GET endpoints that returned unfiltered records;
+  `/api/restaurants` remains the filtered public discovery API. Production
+  frontend builds now fail clearly when `VITE_API_URL` is missing instead of
+  silently targeting localhost.

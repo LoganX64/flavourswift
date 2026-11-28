@@ -1,8 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   createRestaurant,
-  getAllRestaurants,
-  getRestaurantById,
   updateRestaurant,
   deleteRestaurant,
   getRestaurantByOwnerId,
@@ -29,32 +27,6 @@ export const addRestaurant = async (req: Request, res: Response, next: NextFunct
     const restaurant = await createRestaurant(ownerId, req.body);
     res.status(200).json({ success: true, data: restaurant });
   } catch (error) {
-    next(error);
-  }
-};
-
-export const fetchAllRestaurants = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const restaurants = await getAllRestaurants();
-    res.status(200).json({ success: true, data: restaurants });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const fetchRestaurantById = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { id } = req.params;
-    if (!id) {
-      throw new AppError('Restaurant ID is required', 400);
-    }
-
-    const restaurant = await getRestaurantById(id as string);
-    res.status(200).json({ success: true, data: restaurant });
-  } catch (error: any) {
-    if (error.name === 'CastError') {
-      return next(new AppError('Invalid Restaurant ID format', 400));
-    }
     next(error);
   }
 };

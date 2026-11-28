@@ -592,6 +592,8 @@ notifications are best-effort and idempotent repeats never duplicate them.
 # 🔐 Authentication & Access Model
 
 - JWT stored in HTTP-only cookies
+- Every authenticated request reloads the user's current `role` and `isActive`
+  from MongoDB so deactivation or demotion takes effect immediately.
 - Role-based access: customer, restaurantOwner, admin
 - Ownership enforced via `ownerId`
 - Cart, checkout, order and payment-status routes are customer-only; the

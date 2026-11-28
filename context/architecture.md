@@ -156,7 +156,8 @@ data. Do not publish shared admin credentials; provision admin access privately.
 - User logs in via `/auth/login`
 - Backend issues JWT token
 - Token is stored in **HTTP-only cookie**
-- Each request reads cookie for authentication
+- Each request validates the cookie and checks the user's current active status
+  and role in MongoDB, so deactivation and role changes take effect immediately
 
 ---
 

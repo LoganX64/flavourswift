@@ -1,8 +1,6 @@
 import { Router } from 'express';
 import {
   addRestaurant,
-  fetchAllRestaurants,
-  fetchRestaurantById,
   updateRestaurantById,
   deleteRestaurantById,
   fetchMyRestaurant,
@@ -42,8 +40,6 @@ router.put('/orders/:id/status', authenticate, authorize('restaurantOwner'), val
 // ─── General Restaurant CRUD ────────────────────────────────
 
 router.post('/', authenticate, authorize('restaurantOwner'), validate(restaurantCreateSchema), addRestaurant);
-router.get('/', fetchAllRestaurants);
-router.get('/:id', fetchRestaurantById);
 router.put('/:id', authenticate, authorize('admin'), validate(restaurantUpdateSchema), updateRestaurantById);
 router.delete('/:id', authenticate, authorize('admin'), deleteRestaurantById);
 
