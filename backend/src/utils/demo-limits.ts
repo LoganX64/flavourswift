@@ -24,6 +24,8 @@ export const DEMO_LIMITS = {
     process.env.DEMO_MAX_MENU_ITEMS_PER_RESTAURANT,
     10
   ),
+  ordersPerCustomer: readLimit(process.env.DEMO_MAX_ORDERS_PER_CUSTOMER, 20),
+  customers: readLimit(process.env.DEMO_MAX_CUSTOMERS, 20),
 };
 
 /**
@@ -48,3 +50,9 @@ export const categoryLimitMessage = (): string =>
 
 export const menuItemLimitMessage = (): string =>
   `Demo limit reached: at most ${DEMO_LIMITS.menuItemsPerRestaurant} menu items per restaurant.`;
+
+export const orderLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.ordersPerCustomer} orders per customer.`;
+
+export const customerLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.customers} customer accounts are allowed.`;

@@ -9,6 +9,7 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { roundCurrency } from '../utils/catalog.js';
 import { calculateOrderTotals } from '../utils/pricing.js';
+import { DEMO_LIMITS, assertWithinDemoLimit, orderLimitMessage } from '../utils/demo-limits.js';
 import {
   endOptionalTransaction,
   startOptionalTransaction,
@@ -142,6 +143,13 @@ export const placeOrderFromCart = async (
   if (existingPayment) {
     return loadCheckoutResponse(existingPayment, true);
   }
+
+  const orderCount = await Order.countDocuments({ userId });
+  assertWithinDemoLimit(
+    orderCount,
+    DEMO_LIMITS.ordersPerCustomer,
+    orderLimitMessage()
+  );
 
   const cart = await Cart.findOne({ userId }).lean();
   if (!cart || cart.items.length === 0) {

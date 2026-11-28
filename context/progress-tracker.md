@@ -16,6 +16,21 @@ change.
 
 ## Completed
 
+- Customer account cap — backend change:
+  - Added a customer registration cap of 20 (`DEMO_MAX_CUSTOMERS`) in
+    `backend/src/utils/demo-limits.ts`, enforced in `createUser`
+    (`backend/src/services/user.service.ts`) with a `409` when 20 customer accounts
+    already exist.
+  - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
+
+- Order cap — backend change:
+  - Added a per-customer order cap of 20 (`DEMO_MAX_ORDERS_PER_CUSTOMER`) in
+    `backend/src/utils/demo-limits.ts`, enforced in `placeOrderFromCart`
+    (`backend/src/services/order.service.ts`) with a `409` when the customer
+    already has 20 orders. Existing pending payments still resume regardless of
+    the cap.
+  - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
+
 - Demo seed: more orders — data change:
   - Expanded `backend/src/scripts/seed-demo.ts` from 9 to 15 orders (13 payments,
     10 notifications) so the demo restaurants have richer order histories for

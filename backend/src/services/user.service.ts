@@ -1,12 +1,28 @@
 import bcrypt from 'bcryptjs';
 import { User, IUser } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  customerLimitMessage,
+} from '../utils/demo-limits.js';
 
 /**
  * Create a new user. Hashes password before storing.
  * Returns the user object without the password field.
  */
 export const createUser = async (userData: Partial<IUser>) => {
+  const role = userData.role || 'customer';
+
+  if (role === 'customer') {
+    const customerCount = await User.countDocuments({ role: 'customer' });
+    assertWithinDemoLimit(
+      customerCount,
+      DEMO_LIMITS.customers,
+      customerLimitMessage()
+    );
+  }
+
   const existingUser = await User.findOne({ email: userData.email });
   if (existingUser) {
     throw new AppError('User with this email already exists', 409);
