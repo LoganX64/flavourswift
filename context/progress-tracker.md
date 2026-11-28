@@ -16,6 +16,38 @@ change.
 
 ## Completed
 
+- Confirm-delete dialog compact refresh — UI change:
+  - `frontend/src/components/ConfirmDeleteDialog.tsx` now matches the Add Item
+    dialog language: `p-5`, `gap-4`, compact 440px width, header `gap-1` with the
+    warning title and description, and a footer without the extra top margin.
+  - **Verification:** `pnpm exec tsc -b --noEmit`, targeted ESLint and
+    `pnpm build` are clean.
+
+- Menu item dialog refresh — UI change:
+  - Rebuilt `frontend/src/components/restaurant/MenuFormDialog.tsx` into a compact
+    two-column dialog (`sm:max-w-[760px]`, `p-5`, `gap-4`, scrollable at
+    `92dvh`): a large 280px-wide image preview card on the left and the URL,
+    name/price and category fields on the right, with description and the
+    veg/tags row below.
+  - The preview now tracks the typed URL, shows a clear fallback when the URL is
+    invalid or the image fails to load, and resets the error state on every edit.
+  - Added a live `Veg` / `Non-Veg` badge with the vegetarian switch to the right
+    of the Category label; the same green `Veg` badge overlays the top-left of
+    the image preview only when vegetarian is on (no badge for non-veg). Removed
+    the old standalone Vegetarian card and put Description + Tags in one compact
+    row. Follow-up: moved the Veg/Non-Veg badge and switch inline to the right of
+    the Category select instead of floating at the far right of the label row.
+    Fixed the preview box resizing with the image: it now has a fixed 4:3 mobile /
+    220px desktop height with the image absolutely filling it via `object-cover`.
+    Kept the Veg/Non-Veg badge width fixed so the switch never moves, and used
+    framer-motion to crossfade/slide the label and animate the badge while
+    toggling (reduced-motion aware). Follow-up: replaced the single switch with
+    side-by-side Veg and Non-Veg switches (mutually exclusive), widened the
+    Category select, and the image overlay now shows a red `Non-Veg` badge as
+    well as the green `Veg` badge.
+  - **Verification:** `pnpm exec tsc -b --noEmit`, targeted ESLint and
+    `pnpm build` are clean. Visual review is by the user.
+
 - Live Orders smooth transitions — UI change:
   - Wrapped the restaurant Live Orders kanban board in a framer-motion `LayoutGroup`
     and gave each order card a shared `layoutId` (`restaurant-order-<id>`) with

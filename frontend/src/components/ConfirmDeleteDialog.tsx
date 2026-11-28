@@ -33,17 +33,15 @@ export function ConfirmDeleteDialog({
           {children}
         </div>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
+      <DialogContent className="gap-4 p-5 sm:max-w-[440px]">
+        <DialogHeader className="gap-1">
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangleIcon className="size-5" />
             {title}
           </DialogTitle>
-          <DialogDescription className="pt-2">
-            {description}
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="mt-4 sm:justify-end gap-2">
+        <DialogFooter className="gap-2 sm:justify-end">
           <Button variant="outline" onClick={(e) => { e.stopPropagation(); setOpen(false); }}>
             Cancel
           </Button>

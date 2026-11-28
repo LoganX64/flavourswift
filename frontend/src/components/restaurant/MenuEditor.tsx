@@ -463,14 +463,23 @@ export function MenuEditor() {
                     >
                       {item.category}
                     </Badge>
-                    {item.isVeg && (
-                      <Badge
-                        variant="outline"
-                        className="w-fit border-primary/40 text-[10px] font-bold uppercase tracking-wider text-primary"
-                      >
-                        Veg
-                      </Badge>
-                    )}
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        'w-fit gap-1 text-[10px] font-bold uppercase tracking-wider',
+                        item.isVeg
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border-red-200 bg-red-50 text-red-700'
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'size-1.5 rounded-full',
+                          item.isVeg ? 'bg-emerald-500' : 'bg-red-500'
+                        )}
+                      />
+                      {item.isVeg ? 'Veg' : 'Non-Veg'}
+                    </Badge>
                     {(item.tags ?? []).map((tag) => (
                       <Badge
                         key={tag}
