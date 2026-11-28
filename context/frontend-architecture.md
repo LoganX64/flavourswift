@@ -62,11 +62,10 @@ Each dashboard role owns its components under a dedicated sub-folder. No cross-r
 - `/admin/login`
 - Static/Info Pages: `/about`, `/careers`, `/contact`, `/blog`, `/support`, `/safety`, `/faq`, `/privacy`, `/terms`, `/cookies`, `/accessibility`
 
-The three login pages render `DemoCredentials` with role-specific demo
-credentials from `utils/demo-accounts.ts` and copy buttons. The card is
-informational only: it never autofills forms and never stores passwords in
-`localStorage`. Keep those constants in sync with
-`backend/src/scripts/seed-demo.ts`.
+Customer and restaurant-owner login pages render role-specific demo credentials
+from `utils/demo-accounts.ts` in production walkthrough builds. Keep these
+constants in sync with `backend/src/scripts/seed-demo.ts`. The admin login page
+does not display shared demo credentials; admin access is provisioned privately.
 
 ---
 

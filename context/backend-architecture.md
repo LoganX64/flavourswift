@@ -215,6 +215,10 @@ the server prices it on demand through `POST /cart/quote`.
 - POST `/auth/reset-password/:token`
 - PUT  `/auth/update-password`
 
+Login returns user data while the JWT is issued only in the HTTP-only cookie.
+Password reset endpoints are disabled in production until email delivery is
+configured; development reset tokens are never returned in production.
+
 ---
 
 ## System
@@ -354,6 +358,10 @@ keep a shared installation from growing without bound:
   reinserting. Non-demo records are never deleted.
 - Passwords use `bcrypt.hash(password, 10)` and are reset to the documented
   values on every run.
+- Production seeding requires `DEMO_ADMIN_PASSWORD` (at least 16 characters)
+  from the deployment secret manager; it is never printed by the seed script.
+  Customer and owner demo accounts are intended for a dedicated walkthrough
+  deployment isolated from real customer data.
 - Seeds 3 approved restaurants in pincode `110001`, 4 categories and 8 menu
   items each, orders/payments covering every status, customer notifications
   covering all 4 types, two addresses and two payment methods. One `PENDING`
@@ -626,6 +634,10 @@ notifications are best-effort and idempotent repeats never duplicate them.
 - Payment verified server-side only
 - Pricing is backend-authoritative; the frontend never computes money
 - Cart clears only after payment success
+- At most one `PENDING` payment may exist per customer; a partial unique index
+  enforces this before the API begins accepting requests. Before rollout,
+  resolve any legacy duplicate pending payments; index creation fails closed if
+  duplicates already exist.
 - Customers can cancel only their own `created` orders; `placed` and later
   statuses are immutable to customers
 - Ownership must always be enforced

@@ -1174,10 +1174,10 @@ change.
 - **Menu images are URLs:** `POST /menus` / `PUT /menus/:id` accept JSON with an
   optional `http(s)` image URL; menu file upload was removed. Cloudinary remains
   only for profile-image uploads.
-- **Demo credentials:** Shown on the three login pages through
-  `utils/demo-accounts.ts` and `components/demo-credentials.tsx`, with no
-  autofill or browser storage. They are evaluation-only and must be removed or
-  rotated before production.
+- **Demo credentials:** Customer and restaurant-owner credentials are shown on
+  their login pages for evaluator walkthroughs. Admin credentials are privately
+  provisioned and are not displayed. Keep walkthrough data isolated from real
+  customer data.
 
 - **Feature 29 endpoint approvals (2026-11-23):** Approved as instructed
   following the feature 27/28 precedent: populated customer order reads,
@@ -1387,3 +1387,18 @@ change.
   Public `POST /auth/register` now accepts only `customer` and
   `restaurantOwner` roles, preventing self-assignment of the admin role. Updated
   the backend route and architecture documentation.
+- **Production P1 security fixes:** Login now returns the JWT only in its
+  HTTP-only cookie. Password reset endpoints fail closed in production until an
+  email delivery provider exists. Checkout now has a MongoDB partial unique index
+  allowing one pending payment per user, recovers concurrent duplicate-key
+  requests by returning the winning pending checkout, and waits for database
+  and index initialization before listening. Backend TypeScript check passes;
+  frontend check still reports existing errors in untouched `sidebar.tsx`
+  (`SidebarContextProps`) and `toggle-group.tsx` (`toggleVariants` export).
+  Resolve legacy duplicate pending payment records before deploying the new
+  unique index.
+- **Production demo walkthrough:** Customer and restaurant-owner credentials
+  display on login pages and seeded accounts can authenticate in production.
+  The seed script can populate the dedicated walkthrough deployment. Public
+  admin demo credentials remain hidden; isolate the walkthrough database from
+  real customer records.

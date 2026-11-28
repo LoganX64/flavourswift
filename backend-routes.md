@@ -6,9 +6,9 @@ This document provides a comprehensive list of all API endpoints available in th
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
 | POST | `/auth/register` | Register a customer or restaurant owner; admin role is rejected | No |
-| POST | `/auth/login` | Login and receive a token | No |
-| POST | `/auth/forgot-password` | Request password reset token | No |
-| POST | `/auth/reset-password/:token` | Reset password using token | No |
+| POST | `/auth/login` | Login; JWT is issued only as an HTTP-only cookie | No |
+| POST | `/auth/forgot-password` | Request password reset (disabled in production until email delivery is configured) | No |
+| POST | `/auth/reset-password/:token` | Reset password using a development reset token (disabled in production until email delivery is configured) | No |
 | POST | `/auth/logout` | Logout and clear session | Yes |
 | GET | `/auth/me` | Fetch current authenticated user | Yes |
 

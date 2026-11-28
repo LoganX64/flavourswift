@@ -69,10 +69,10 @@ app.use('/api/categories', categoryRoutes);
 // Error handling middleware (must be last)
 app.use(errorHandler);
 
-// Start server
-connectDB();
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  logRoutes(app);
+// Start accepting requests only after the database and checkout indexes are ready.
+void connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    logRoutes(app);
+  });
 });

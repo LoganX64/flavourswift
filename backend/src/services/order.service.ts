@@ -20,6 +20,21 @@ const MAX_DELIVERY_INSTRUCTIONS_LENGTH = 300;
 const CUSTOMER_ORDER_RESTAURANT_FIELDS = 'name imageUrl';
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
+const isPendingPaymentConflict = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+  const databaseError = error as {
+    code?: number;
+    keyPattern?: Record<string, unknown>;
+    message?: string;
+  };
+
+  return (
+    databaseError.code === 11000 &&
+    (databaseError.keyPattern?.userId === 1 ||
+      databaseError.message?.includes('uniq_pending_payment_per_user') === true)
+  );
+};
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export type CustomerOrderGroup =
@@ -311,6 +326,19 @@ export const placeOrderFromCart = async (
         Order.deleteMany({ _id: { $in: createdOrderIds } }),
         Payment.deleteOne({ _id: paymentId }),
       ]).catch(() => undefined);
+    }
+
+    if (isPendingPaymentConflict(error)) {
+      const concurrentPayment = await Payment.findOne({
+        userId,
+        status: 'PENDING',
+      })
+        .sort({ createdAt: -1 })
+        .lean();
+
+      if (concurrentPayment) {
+        return loadCheckoutResponse(concurrentPayment, true);
+      }
     }
 
     throw error;

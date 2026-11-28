@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { loginUser, requestPasswordReset, resetUserPassword, updateUserPassword } from '../services/auth.service.js';
 import { createUser } from '../services/user.service.js';
 import { User } from '../models/User.js';
+import { AppError } from '../utils/AppError.js';
 
 /**
  * POST /auth/register — Create a customer or restaurant-owner account.
@@ -34,7 +35,6 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     res.status(200).json({
       success: true,
       data: {
-        token: result.token,
         user: result.user,
       },
     });
@@ -71,6 +71,13 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
  */
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new AppError(
+        'Password reset is unavailable until email delivery is configured.',
+        503
+      );
+    }
+
     const { email } = req.body;
     const resetToken = await requestPasswordReset(email);
 
@@ -91,6 +98,13 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
  */
 export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new AppError(
+        'Password reset is unavailable until email delivery is configured.',
+        503
+      );
+    }
+
     const { token } = req.params;
     const { password } = req.body;
 

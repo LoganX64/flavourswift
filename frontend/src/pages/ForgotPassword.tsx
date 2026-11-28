@@ -20,9 +20,12 @@ export default function ForgotPassword() {
       setLoading(true)
       await forgotPassword(email.trim())
       setSent(true)
-    } catch {
-      // Always show success to prevent email enumeration
-      setSent(true)
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Password reset is currently unavailable.'
+      )
     } finally {
       setLoading(false)
     }

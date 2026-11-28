@@ -25,4 +25,13 @@ const PaymentSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+PaymentSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'PENDING' },
+    name: 'uniq_pending_payment_per_user',
+  }
+);
+
 export const Payment = mongoose.model<IPayment>('Payment', PaymentSchema);

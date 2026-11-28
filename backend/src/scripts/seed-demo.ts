@@ -136,7 +136,10 @@ const USER_SEEDS: UserSeed[] = [
   },
   {
     email: DEMO_EMAILS.admin,
-    password: 'DemoAdmin123!',
+    password:
+      process.env.NODE_ENV === 'production'
+        ? process.env.DEMO_ADMIN_PASSWORD || ''
+        : 'DemoAdmin123!',
     name: 'Demo Admin',
     role: 'admin',
   },
@@ -984,6 +987,19 @@ const warnIfCapsExceeded = async (): Promise<void> => {
 };
 
 const run = async (reset: boolean): Promise<void> => {
+  if (process.env.NODE_ENV === 'production' && !process.env.DEMO_ADMIN_PASSWORD) {
+    throw new Error(
+      'Set DEMO_ADMIN_PASSWORD through the deployment secret manager before production demo seeding.'
+    );
+  }
+
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (process.env.DEMO_ADMIN_PASSWORD?.length ?? 0) < 16
+  ) {
+    throw new Error('DEMO_ADMIN_PASSWORD must be at least 16 characters in production.');
+  }
+
   await connectDB();
 
   try {
@@ -1263,7 +1279,11 @@ const run = async (reset: boolean): Promise<void> => {
     console.log('Demo logins');
     console.log('  Customer   demo.customer@flavorswift.test / DemoCustomer123!');
     console.log('  Owner      demo.owner@flavorswift.test     / DemoOwner123!');
-    console.log('  Admin      demo.admin@flavorswift.test     / DemoAdmin123!');
+    if (process.env.NODE_ENV === 'production') {
+      console.log('  Admin      demo.admin@flavorswift.test (password supplied privately)');
+    } else {
+      console.log('  Admin      demo.admin@flavorswift.test     / DemoAdmin123!');
+    }
     console.log('Seed-only owners');
     console.log('  Bella      demo.owner.bella@flavorswift.test  / DemoOwnerBella123!');
     console.log('  Burger     demo.owner.burger@flavorswift.test / DemoOwnerBurger123!');

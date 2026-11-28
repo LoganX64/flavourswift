@@ -72,6 +72,14 @@ cd backend
 pnpm seed:demo
 ```
 
+The seed script may be run against a dedicated production demo deployment to
+populate the evaluator walkthrough. Do not run `--reset` against a deployment
+containing real customer data. Shared customer and restaurant-owner demo
+credentials are shown on their login pages; admin credentials are kept private.
+Before production seeding, set `DEMO_ADMIN_PASSWORD` through the deployment
+secret manager to a password of at least 16 characters. The seed prints the
+admin email but never prints this password.
+
 - The default run **upserts** demo records. Non-demo users, restaurants,
   categories and menu items are never modified or deleted.
 - Running it again is safe and leaves the same counts.
@@ -93,7 +101,7 @@ is an unknown config, run `npx tsx src/scripts/seed-demo.ts --reset` from
 | :--- | :--- | :--- |
 | Customer | `demo.customer@flavorswift.test` | `DemoCustomer123!` |
 | Restaurant owner (primary) | `demo.owner@flavorswift.test` | `DemoOwner123!` |
-| Admin | `demo.admin@flavorswift.test` | `DemoAdmin123!` |
+| Admin | provisioned privately | not published |
 
 Seed-only owners (not shown on the login card):
 
@@ -102,9 +110,9 @@ Seed-only owners (not shown on the login card):
 | Bella Napoli | `demo.owner.bella@flavorswift.test` | `DemoOwnerBella123!` |
 | Burger Barn | `demo.owner.burger@flavorswift.test` | `DemoOwnerBurger123!` |
 
-The customer, owner and admin credentials also appear in a copyable card on
-`/login`, `/restaurant/login` and `/admin/login`. Passwords are bcrypt-hashed
-with cost 10 and reset to these values on every seed run.
+The customer and owner credentials appear in a copyable card on `/login` and
+`/restaurant/login`. Admin credentials are not publicly displayed. Passwords
+are bcrypt-hashed with cost 10 and reset to these values on every seed run.
 
 ### What gets seeded
 
@@ -151,10 +159,10 @@ not part of the repeatable seed. Existing legitimate non-demo data (for example
 
 ### Production note
 
-The demo credentials card and seeded accounts are for evaluation only. Before a
-real production launch, remove the card/seed from the deployed build, rotate or
-delete the demo accounts, and keep `ENABLE_DEMO_PAYMENTS` disabled outside
-local/demo environments.
+The demo credentials card and seeded accounts are for evaluation only. Keep the
+walkthrough deployment isolated from real customer data, and keep
+`ENABLE_DEMO_PAYMENTS` disabled on deployments that must not allow simulated
+payments.
 
 ## 🚀 Setup & Installation (Coming Soon)
 

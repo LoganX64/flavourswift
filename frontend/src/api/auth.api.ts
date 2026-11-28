@@ -28,8 +28,8 @@ export const authApi = {
   /**
    * Log in user and receive JWT via HTTP-only cookie.
    */
-  login: async (credentials: LoginCredentials): Promise<{ token: string; user: User }> => {
-    return apiClient<{ token: string; user: User }>('/auth/login', {
+  login: async (credentials: LoginCredentials): Promise<{ user: User }> => {
+    return apiClient<{ user: User }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });

@@ -136,8 +136,9 @@ is never deleted.
   backend services and return `409`.
 - No schema field marks demo records; identity is natural keys plus fixed ids.
 
-Demo credentials shown on the login pages are for evaluation only. Remove the
-card and rotate/delete the demo accounts before a real production launch.
+Customer and restaurant-owner demo credentials are shown for production
+walkthroughs. Seed only a dedicated demo deployment isolated from real customer
+data. Do not publish shared admin credentials; provision admin access privately.
 
 ---
 
