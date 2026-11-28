@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
   ChevronLeft,
@@ -12,41 +12,41 @@ import {
   Star,
   Store,
   Truck,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { DishCard } from '@/components/catalog/dish-card';
+} from "@/components/ui/select";
+import { DishCard } from "@/components/catalog/dish-card";
 import {
   CatalogEmptyState,
   CatalogErrorState,
   CatalogGridSkeleton,
-} from '@/components/catalog/catalog-states';
-import { CustomerOrderStatusBadge } from '@/components/user/orders/CustomerOrderStatusBadge';
-import { useAuth } from '@/hooks/useAuth';
-import { useCustomerOrders } from '@/hooks/useCustomerOrders';
-import { usePublicRestaurant } from '@/hooks/usePublicRestaurant';
-import { useReorder } from '@/hooks/useReorder';
-import type { Order } from '@/api/order.api';
+} from "@/components/catalog/catalog-states";
+import { CustomerOrderStatusBadge } from "@/components/user/orders/CustomerOrderStatusBadge";
+import { useAuth } from "@/hooks/useAuth";
+import { useCustomerOrders } from "@/hooks/useCustomerOrders";
+import { usePublicRestaurant } from "@/hooks/usePublicRestaurant";
+import { useReorder } from "@/hooks/useReorder";
+import type { Order } from "@/api/order.api";
 import {
   formatCurrency,
   formatDeliveryTime,
   restaurantPlaceholder,
-} from '@/utils/catalog';
+} from "@/utils/catalog";
 import {
   canReorderCustomerOrder,
   formatOrderDate,
   formatOrderId,
-} from '@/utils/order-status';
+} from "@/utils/order-status";
 
 function RestaurantNotFound() {
   return (
@@ -57,7 +57,7 @@ function RestaurantNotFound() {
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight lg:text-4xl">
         Restaurant not found
       </h1>
-      <p className="mb-8 max-w-[42rem] text-base text-muted-foreground">
+      <p className="mb-8 max-w-2xl text-base text-muted-foreground">
         This restaurant does not exist, is not approved yet, or is no longer
         available.
       </p>
@@ -65,7 +65,12 @@ function RestaurantNotFound() {
         <Button asChild size="lg" className="rounded-full px-8">
           <Link to="/restaurants">Browse restaurants</Link>
         </Button>
-        <Button asChild variant="outline" size="lg" className="rounded-full px-8">
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className="rounded-full px-8"
+        >
           <Link to="/">Go to Homepage</Link>
         </Button>
       </div>
@@ -76,7 +81,7 @@ function RestaurantNotFound() {
 function RestaurantPageSkeleton() {
   return (
     <div className="min-h-screen bg-muted/10 pb-10">
-      <Skeleton className="h-[180px] w-full rounded-none md:h-[240px]" />
+      <Skeleton className="h-45 w-full rounded-none md:h-60" />
       <div className="container mx-auto px-4 -mt-10 md:-mt-14">
         <div className="rounded-[1.25rem] border bg-card p-5 shadow-xl">
           <div className="flex flex-col gap-4 md:flex-row md:items-start">
@@ -104,7 +109,7 @@ export default function RestaurantPublic() {
     usePublicRestaurant(id);
 
   const { user, isLoading: isAuthLoading } = useAuth();
-  const isCustomer = user?.role === 'customer';
+  const isCustomer = user?.role === "customer";
   const {
     orders: customerOrders,
     isLoading: isLoadingPreviousOrders,
@@ -117,8 +122,8 @@ export default function RestaurantPublic() {
   });
   const { reorder, reorderingId } = useReorder();
 
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const previousOrders = customerOrders;
 
@@ -138,7 +143,7 @@ export default function RestaurantPublic() {
     const query = searchQuery.trim().toLowerCase();
 
     return menu.filter((item) => {
-      if (activeCategory !== 'all' && item.category !== activeCategory) {
+      if (activeCategory !== "all" && item.category !== activeCategory) {
         return false;
       }
       if (!query) return true;
@@ -149,7 +154,8 @@ export default function RestaurantPublic() {
     });
   }, [menu, activeCategory, searchQuery]);
 
-  const hasMenuFilters = searchQuery.trim().length > 0 || activeCategory !== 'all';
+  const hasMenuFilters =
+    searchQuery.trim().length > 0 || activeCategory !== "all";
 
   if (isLoading) return <RestaurantPageSkeleton />;
   if (notFound) return <RestaurantNotFound />;
@@ -158,7 +164,7 @@ export default function RestaurantPublic() {
     return (
       <div className="container mx-auto px-4 py-16">
         <CatalogErrorState
-          message={error ?? 'This restaurant could not be loaded.'}
+          message={error ?? "This restaurant could not be loaded."}
           onRetry={retry}
         />
         <div className="mt-4 text-center">
@@ -171,14 +177,14 @@ export default function RestaurantPublic() {
   }
 
   const clearMenuFilters = () => {
-    setSearchQuery('');
-    setActiveCategory('all');
+    setSearchQuery("");
+    setActiveCategory("all");
   };
 
   const handlePreviousOrderReorder = async (order: Order) => {
     const result = await reorder(order);
     if (result.addedCount > 0) {
-      navigate('/cart');
+      navigate("/cart");
     }
   };
 
@@ -186,13 +192,13 @@ export default function RestaurantPublic() {
     <div className="min-h-screen bg-muted/10 pb-10">
       {/* Cover */}
       <div className="container mx-auto px-4 md:px-8">
-        <div className="relative h-[240px] w-full overflow-hidden rounded-2xl bg-muted md:h-[320px] md:rounded-3xl">
+        <div className="relative h-60 w-full overflow-hidden rounded-2xl bg-muted md:h-80 md:rounded-3xl">
           <img
             src={restaurant.imageUrl || restaurantPlaceholder}
             alt={restaurant.name}
             className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/25 to-transparent" />
 
           <div className="absolute left-3 top-3 z-10">
             <Button
@@ -233,15 +239,15 @@ export default function RestaurantPublic() {
 
               <p className="text-[11px] font-semibold text-muted-foreground md:text-xs">
                 {restaurant.cuisines.length > 0
-                  ? restaurant.cuisines.join(', ')
-                  : 'Cuisines not listed yet'}
+                  ? restaurant.cuisines.join(", ")
+                  : "Cuisines not listed yet"}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3.5 pt-0.5 text-[11px] font-bold text-muted-foreground/80 md:justify-start">
                 <div className="flex items-center gap-1">
                   <MapPin className="size-3.5 text-primary" />
                   <span>
-                    {restaurant.addressLine}, {restaurant.city},{' '}
+                    {restaurant.addressLine}, {restaurant.city},{" "}
                     {restaurant.state} {restaurant.pincode}
                   </span>
                 </div>
@@ -250,7 +256,7 @@ export default function RestaurantPublic() {
           </div>
 
           <div className="grid w-full shrink-0 grid-cols-3 justify-items-center gap-2 border-t border-muted pt-3.5 md:w-auto md:border-t-0 md:pt-0">
-            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+            <div className="flex w-20 flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-21.25">
               <div className="flex items-center gap-0.5 text-xs font-extrabold text-emerald-700 md:text-sm">
                 {restaurant.rating > 0 ? (
                   <>
@@ -258,7 +264,7 @@ export default function RestaurantPublic() {
                     <Star className="size-3.5 fill-current" />
                   </>
                 ) : (
-                  'New'
+                  "New"
                 )}
               </div>
               <span className="mt-0.5 text-[8px] font-black uppercase tracking-wider text-muted-foreground">
@@ -266,7 +272,7 @@ export default function RestaurantPublic() {
               </span>
             </div>
 
-            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+            <div className="flex w-20 flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-21.25">
               <div className="flex items-center gap-0.5 text-xs font-extrabold text-foreground md:text-sm">
                 <Clock className="size-3.5 text-primary" />
                 <span>{restaurant.estimatedDeliveryTime}</span>
@@ -276,12 +282,12 @@ export default function RestaurantPublic() {
               </span>
             </div>
 
-            <div className="flex w-[80px] flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-[85px]">
+            <div className="flex w-20 flex-col items-center rounded-xl border border-muted/20 bg-muted/40 p-2 shadow-inner md:w-21.25">
               <div className="flex items-center gap-0.5 truncate text-xs font-extrabold text-foreground md:text-sm">
                 <Truck className="size-3.5 shrink-0 text-primary" />
                 <span>
                   {restaurant.deliveryFee === 0
-                    ? 'Free'
+                    ? "Free"
                     : formatCurrency(restaurant.deliveryFee)}
                 </span>
               </div>
@@ -293,7 +299,7 @@ export default function RestaurantPublic() {
         </div>
 
         <p className="mt-4 max-w-4xl text-center text-[11px] leading-relaxed text-muted-foreground/90 md:text-left md:text-xs">
-          {restaurant.description || 'No description provided yet.'}
+          {restaurant.description || "No description provided yet."}
         </p>
       </div>
 
@@ -302,7 +308,7 @@ export default function RestaurantPublic() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="flex flex-col gap-4 lg:col-span-2">
             <div className="mb-6 flex flex-wrap items-center gap-3">
-              <div className="relative w-full sm:w-[260px]">
+              <div className="relative w-full sm:w-65">
                 <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                 <Input
                   placeholder="Search dishes..."
@@ -313,7 +319,7 @@ export default function RestaurantPublic() {
               </div>
 
               <Select value={activeCategory} onValueChange={setActiveCategory}>
-                <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-card text-xs font-semibold sm:w-[200px]">
+                <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-card text-xs font-semibold sm:w-50">
                   <SelectValue placeholder="All categories" />
                 </SelectTrigger>
                 <SelectContent>
@@ -353,7 +359,9 @@ export default function RestaurantPublic() {
                 <CatalogEmptyState
                   title="No dishes match"
                   description="Try a different search keyword or category."
-                  actionLabel={hasMenuFilters ? 'Clear menu filters' : undefined}
+                  actionLabel={
+                    hasMenuFilters ? "Clear menu filters" : undefined
+                  }
                   onAction={hasMenuFilters ? clearMenuFilters : undefined}
                 />
               )}
@@ -398,7 +406,7 @@ export default function RestaurantPublic() {
                   </span>
                   <span className="font-extrabold text-foreground">
                     {restaurant.deliveryFee === 0
-                      ? 'Free'
+                      ? "Free"
                       : formatCurrency(restaurant.deliveryFee)}
                   </span>
                 </div>
@@ -446,8 +454,7 @@ export default function RestaurantPublic() {
                   Previous orders
                 </h3>
 
-                {isAuthLoading ||
-                (isCustomer && isLoadingPreviousOrders) ? (
+                {isAuthLoading || (isCustomer && isLoadingPreviousOrders) ? (
                   <div className="flex flex-col gap-2">
                     <Skeleton className="h-20 w-full rounded-xl" />
                     <Skeleton className="h-20 w-full rounded-xl" />
@@ -458,7 +465,11 @@ export default function RestaurantPublic() {
                       Sign in to see your previous orders from this restaurant
                       and reorder your favourites.
                     </p>
-                    <Button asChild variant="outline" className="w-full font-bold">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="w-full font-bold"
+                    >
                       <Link to="/login">Sign in</Link>
                     </Button>
                   </>
@@ -487,7 +498,7 @@ export default function RestaurantPublic() {
                         <p className="mt-1 line-clamp-2 text-xs font-semibold text-foreground">
                           {order.items
                             .map((item) => `${item.quantity}× ${item.name}`)
-                            .join(', ')}
+                            .join(", ")}
                         </p>
                         <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-border pt-2 text-xs">
                           <span className="text-muted-foreground">
@@ -502,7 +513,9 @@ export default function RestaurantPublic() {
                             variant="outline"
                             size="sm"
                             className="mt-2 w-full border-primary/20 font-bold text-primary hover:bg-primary/5"
-                            onClick={() => void handlePreviousOrderReorder(order)}
+                            onClick={() =>
+                              void handlePreviousOrderReorder(order)
+                            }
                             disabled={reorderingId === order._id}
                           >
                             {reorderingId === order._id ? (

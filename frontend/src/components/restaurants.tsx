@@ -1,20 +1,17 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, MapPin } from 'lucide-react';
-import { Button } from './ui/button';
-import { Skeleton } from './ui/skeleton';
-import { RestaurantCard } from './catalog/restaurant-card';
-import {
-  CatalogEmptyState,
-  CatalogErrorState,
-} from './catalog/catalog-states';
-import { usePublicRestaurants } from '@/hooks/usePublicRestaurants';
-import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, MapPin } from "lucide-react";
+import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
+import { RestaurantCard } from "./catalog/restaurant-card";
+import { CatalogEmptyState, CatalogErrorState } from "./catalog/catalog-states";
+import { usePublicRestaurants } from "@/hooks/usePublicRestaurants";
+import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
 
 function RestaurantCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-2xl bg-card">
       <div className="p-2 pb-0">
-        <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+        <Skeleton className="aspect-4/3 w-full rounded-2xl" />
       </div>
       <div className="flex flex-col gap-3 p-4">
         <Skeleton className="h-5 w-2/3" />
@@ -52,7 +49,7 @@ export const Restaurants = () => {
   const { location, clearLocation } = useDeliveryLocation();
 
   const { restaurants, isLoading, error, retry } = usePublicRestaurants({
-    sort: 'rating',
+    sort: "rating",
     limit: 6,
     pincode: location?.pincode,
   });
@@ -75,7 +72,7 @@ export const Restaurants = () => {
           </p>
         </div>
         <Button
-          onClick={() => navigate('/restaurants')}
+          onClick={() => navigate("/restaurants")}
           variant="ghost"
           className="text-primary hover:text-primary-hover font-bold flex items-center gap-1 p-0 h-auto hover:bg-transparent underline underline-offset-4 decoration-2"
         >
@@ -93,9 +90,9 @@ export const Restaurants = () => {
           description={
             location
               ? `No approved restaurants deliver to ${location.label} yet. Try a different pincode or browse everything.`
-              : 'No restaurants are listed yet. Please check back soon.'
+              : "No restaurants are listed yet. Please check back soon."
           }
-          actionLabel={location ? 'Clear delivery location' : undefined}
+          actionLabel={location ? "Clear delivery location" : undefined}
           onAction={location ? clearLocation : undefined}
         >
           <Button asChild variant="outline" size="sm" className="font-bold">
@@ -108,7 +105,7 @@ export const Restaurants = () => {
           <div className="hidden md:block">
             <div
               className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
               {restaurants.map((restaurant) => (
                 <div

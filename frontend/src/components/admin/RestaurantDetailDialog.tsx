@@ -5,12 +5,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { RestaurantStatusBadge } from '@/components/admin/AdminStatusBadge';
-import type { AdminRestaurant } from '@/api/admin.api';
-import { formatOrderDate } from '@/utils/order-status';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { RestaurantStatusBadge } from "@/components/admin/AdminStatusBadge";
+import type { AdminRestaurant } from "@/api/admin.api";
+import { formatOrderDate } from "@/utils/order-status";
 
 interface RestaurantDetailDialogProps {
   restaurant: AdminRestaurant | null;
@@ -22,7 +22,10 @@ export function RestaurantDetailDialog({
   onClose,
 }: RestaurantDetailDialogProps) {
   return (
-    <Dialog open={Boolean(restaurant)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={Boolean(restaurant)}
+      onOpenChange={(open) => !open && onClose()}
+    >
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         {restaurant ? (
           <>
@@ -42,13 +45,13 @@ export function RestaurantDetailDialog({
                   Owner
                 </p>
                 <p className="mt-2 text-sm font-semibold">
-                  {restaurant.ownerId?.name ?? 'Unknown owner'}
+                  {restaurant.ownerId?.name ?? "Unknown owner"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {restaurant.ownerId?.email ?? 'No email available'}
+                  {restaurant.ownerId?.email ?? "No email available"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {restaurant.ownerId?.phone ?? 'No phone available'}
+                  {restaurant.ownerId?.phone ?? "No phone available"}
                 </p>
               </div>
 
@@ -56,10 +59,12 @@ export function RestaurantDetailDialog({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Address
                 </p>
-                <p className="mt-2 text-sm font-medium">{restaurant.addressLine}</p>
+                <p className="mt-2 text-sm font-medium">
+                  {restaurant.addressLine}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {restaurant.city}
-                  {restaurant.state ? `, ${restaurant.state}` : ''} ·{' '}
+                  {restaurant.state ? `, ${restaurant.state}` : ""} ·{" "}
                   {restaurant.pincode}
                 </p>
               </div>
@@ -70,7 +75,7 @@ export function RestaurantDetailDialog({
                 About
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {restaurant.description || 'No description provided.'}
+                {restaurant.description || "No description provided."}
               </p>
             </div>
 
@@ -78,11 +83,11 @@ export function RestaurantDetailDialog({
 
             <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
               <p>
-                <span className="font-semibold text-foreground">Rating:</span>{' '}
+                <span className="font-semibold text-foreground">Rating:</span>{" "}
                 {restaurant.rating.toFixed(1)} / 5
               </p>
               <p>
-                <span className="font-semibold text-foreground">Joined:</span>{' '}
+                <span className="font-semibold text-foreground">Joined:</span>{" "}
                 {formatOrderDate(restaurant.createdAt)}
               </p>
             </div>

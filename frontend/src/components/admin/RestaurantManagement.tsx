@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CheckCircle2Icon,
   EyeIcon,
@@ -11,7 +11,7 @@ import {
   StoreIcon,
   XCircleIcon,
   XIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -19,50 +19,47 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   DataTableColumnToggle,
   DataTableFilters,
   DataTablePagination,
   DataTableSurface,
   DataTableToolbar,
-} from '@/components/ui/data-table';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+} from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
-} from '@/components/admin/AdminFeedback';
-import { RestaurantStatusBadge } from '@/components/admin/AdminStatusBadge';
-import { ConfirmActionDialog } from '@/components/admin/ConfirmActionDialog';
-import { RestaurantDetailDialog } from '@/components/admin/RestaurantDetailDialog';
-import { useAdminRestaurants } from '@/hooks/useAdminRestaurants';
-import type {
-  AdminRestaurant,
-  AdminRestaurantFilters,
-} from '@/api/admin.api';
-import { formatOrderDate } from '@/utils/order-status';
-import { getRestaurantStatus } from '@/utils/admin-status';
-import { cn } from '@/lib/utils';
+} from "@/components/admin/AdminFeedback";
+import { RestaurantStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { ConfirmActionDialog } from "@/components/admin/ConfirmActionDialog";
+import { RestaurantDetailDialog } from "@/components/admin/RestaurantDetailDialog";
+import { useAdminRestaurants } from "@/hooks/useAdminRestaurants";
+import type { AdminRestaurant, AdminRestaurantFilters } from "@/api/admin.api";
+import { formatOrderDate } from "@/utils/order-status";
+import { getRestaurantStatus } from "@/utils/admin-status";
+import { cn } from "@/lib/utils";
 
-type RestaurantStatusFilter = 'all' | 'pending' | 'approved' | 'rejected';
-type RestaurantColumn = 'owner' | 'joined';
-type ConfirmAction = 'reject' | 'deactivate';
+type RestaurantStatusFilter = "all" | "pending" | "approved" | "rejected";
+type RestaurantColumn = "owner" | "joined";
+type ConfirmAction = "reject" | "deactivate";
 
 interface ConfirmState {
   action: ConfirmAction;
@@ -76,10 +73,10 @@ const STATUS_OPTIONS: Array<{
   value: RestaurantStatusFilter;
   label: string;
 }> = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'rejected', label: 'Rejected' },
+  { value: "all", label: "All statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 const parsePage = (value: string | null): number => {
@@ -95,26 +92,25 @@ const parseLimit = (value: string | null): number => {
 };
 
 const parseStatus = (value: string | null): RestaurantStatusFilter => {
-  if (value === 'pending' || value === 'approved' || value === 'rejected') {
+  if (value === "pending" || value === "approved" || value === "rejected") {
     return value;
   }
-  return 'all';
+  return "all";
 };
 
 export function RestaurantManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const page = parsePage(searchParams.get('page'));
-  const limit = parseLimit(searchParams.get('limit'));
-  const status = parseStatus(searchParams.get('status'));
-  const search = searchParams.get('search') ?? '';
+  const page = parsePage(searchParams.get("page"));
+  const limit = parseLimit(searchParams.get("limit"));
+  const status = parseStatus(searchParams.get("status"));
+  const search = searchParams.get("search") ?? "";
 
   const [searchDraft, setSearchDraft] = useState({
     url: search,
     value: search,
   });
-  const searchInput =
-    searchDraft.url === search ? searchDraft.value : search;
+  const searchInput = searchDraft.url === search ? searchDraft.value : search;
   const [selectedRestaurant, setSelectedRestaurant] =
     useState<AdminRestaurant | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
@@ -134,7 +130,7 @@ export function RestaurantManagement() {
           const next = new URLSearchParams(current);
 
           for (const [key, value] of Object.entries(updates)) {
-            if (value === null || value === '') {
+            if (value === null || value === "") {
               next.delete(key);
             } else {
               next.set(key, value);
@@ -143,10 +139,10 @@ export function RestaurantManagement() {
 
           return next;
         },
-        { replace: true }
+        { replace: true },
       );
     },
-    [setSearchParams]
+    [setSearchParams],
   );
 
   useEffect(() => {
@@ -163,12 +159,12 @@ export function RestaurantManagement() {
   const filters = useMemo<AdminRestaurantFilters>(() => {
     const next: AdminRestaurantFilters = { page, limit };
 
-    if (status === 'pending') {
+    if (status === "pending") {
       next.isApproved = false;
       next.isActive = true;
-    } else if (status === 'approved') {
+    } else if (status === "approved") {
       next.isApproved = true;
-    } else if (status === 'rejected') {
+    } else if (status === "rejected") {
       next.isApproved = false;
       next.isActive = false;
     }
@@ -192,12 +188,12 @@ export function RestaurantManagement() {
     deactivate,
   } = useAdminRestaurants(filters);
 
-  const hasFilters = status !== 'all' || search.trim().length > 0;
+  const hasFilters = status !== "all" || search.trim().length > 0;
 
   const handleStatusChange = (value: string) => {
     const nextStatus = parseStatus(value);
     updateParams({
-      status: nextStatus === 'all' ? null : nextStatus,
+      status: nextStatus === "all" ? null : nextStatus,
       page: null,
     });
   };
@@ -214,7 +210,7 @@ export function RestaurantManagement() {
   };
 
   const clearFilters = () => {
-    setSearchDraft({ url: '', value: '' });
+    setSearchDraft({ url: "", value: "" });
     updateParams({ status: null, search: null, page: null });
   };
 
@@ -227,7 +223,7 @@ export function RestaurantManagement() {
 
     setIsConfirming(true);
     const success =
-      confirmState.action === 'reject'
+      confirmState.action === "reject"
         ? await reject(confirmState.restaurant._id)
         : await deactivate(confirmState.restaurant._id);
     setIsConfirming(false);
@@ -249,10 +245,10 @@ export function RestaurantManagement() {
     pageRestaurantIds.length > 0 &&
     pageRestaurantIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageRestaurantIds.some((id) =>
-    selectedIds.has(id)
+    selectedIds.has(id),
   );
 
-  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+  const toggleAllOnPage = (checked: boolean | "indeterminate") => {
     setSelectedIds((current) => {
       const next = new Set(current);
       for (const id of pageRestaurantIds) {
@@ -268,7 +264,7 @@ export function RestaurantManagement() {
 
   const toggleRowSelection = (
     restaurantId: string,
-    checked: boolean | 'indeterminate'
+    checked: boolean | "indeterminate",
   ) => {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -285,9 +281,9 @@ export function RestaurantManagement() {
     const restaurantStatus = getRestaurantStatus(restaurant);
     const isBusy = pendingId === restaurant._id;
     const canApprove =
-      restaurantStatus === 'pending' ||
-      restaurantStatus === 'rejected' ||
-      restaurantStatus === 'inactive';
+      restaurantStatus === "pending" ||
+      restaurantStatus === "rejected" ||
+      restaurantStatus === "inactive";
 
     return (
       <DropdownMenu>
@@ -318,29 +314,27 @@ export function RestaurantManagement() {
               onSelect={() => void handleApprove(restaurant)}
             >
               <CheckCircle2Icon className="size-4" />
-              {restaurantStatus === 'inactive' ? 'Activate' : 'Approve'}
+              {restaurantStatus === "inactive" ? "Activate" : "Approve"}
             </DropdownMenuItem>
           ) : null}
 
-          {restaurantStatus === 'pending' ? (
+          {restaurantStatus === "pending" ? (
             <DropdownMenuItem
               variant="destructive"
               disabled={isBusy}
-              onSelect={() =>
-                setConfirmState({ action: 'reject', restaurant })
-              }
+              onSelect={() => setConfirmState({ action: "reject", restaurant })}
             >
               <XCircleIcon className="size-4" />
               Reject
             </DropdownMenuItem>
           ) : null}
 
-          {restaurantStatus === 'approved' ? (
+          {restaurantStatus === "approved" ? (
             <DropdownMenuItem
               variant="destructive"
               disabled={isBusy}
               onSelect={() =>
-                setConfirmState({ action: 'deactivate', restaurant })
+                setConfirmState({ action: "deactivate", restaurant })
               }
             >
               <PowerIcon className="size-4" />
@@ -367,7 +361,7 @@ export function RestaurantManagement() {
         <div className="flex flex-col gap-4">
           <DataTableToolbar>
             <DataTableFilters>
-              <div className="relative w-full sm:w-[280px]">
+              <div className="relative w-full sm:w-70">
                 <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -414,13 +408,13 @@ export function RestaurantManagement() {
               <DataTableColumnToggle
                 columns={[
                   {
-                    id: 'owner',
-                    label: 'Owner',
+                    id: "owner",
+                    label: "Owner",
                     visible: visibleColumns.owner,
                   },
                   {
-                    id: 'joined',
-                    label: 'Joined',
+                    id: "joined",
+                    label: "Joined",
                     visible: visibleColumns.joined,
                   },
                 ]}
@@ -434,7 +428,7 @@ export function RestaurantManagement() {
                 disabled={isLoading}
               >
                 <RotateCwIcon
-                  className={cn('size-4', isLoading && 'animate-spin')}
+                  className={cn("size-4", isLoading && "animate-spin")}
                 />
                 Refresh
               </Button>
@@ -455,13 +449,13 @@ export function RestaurantManagement() {
                 icon={StoreIcon}
                 title={
                   hasFilters
-                    ? 'No restaurants match your filters'
-                    : 'No restaurants registered yet'
+                    ? "No restaurants match your filters"
+                    : "No restaurants registered yet"
                 }
                 description={
                   hasFilters
-                    ? 'Try a different search term or status filter.'
-                    : 'New restaurant registrations will appear here for review.'
+                    ? "Try a different search term or status filter."
+                    : "New restaurant registrations will appear here for review."
                 }
                 action={
                   hasFilters ? (
@@ -482,7 +476,7 @@ export function RestaurantManagement() {
                         <Checkbox
                           checked={
                             allOnPageSelected ||
-                            (someOnPageSelected && 'indeterminate')
+                            (someOnPageSelected && "indeterminate")
                           }
                           onCheckedChange={toggleAllOnPage}
                           aria-label="Select all restaurants on this page"
@@ -507,7 +501,7 @@ export function RestaurantManagement() {
                         key={restaurant._id}
                         data-state={
                           selectedIds.has(restaurant._id)
-                            ? 'selected'
+                            ? "selected"
                             : undefined
                         }
                       >
@@ -531,7 +525,9 @@ export function RestaurantManagement() {
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {restaurant.city}
-                                {restaurant.state ? `, ${restaurant.state}` : ''}
+                                {restaurant.state
+                                  ? `, ${restaurant.state}`
+                                  : ""}
                               </span>
                             </div>
                           </div>
@@ -540,11 +536,11 @@ export function RestaurantManagement() {
                           <TableCell>
                             <div className="flex flex-col gap-0.5">
                               <span className="text-sm font-medium">
-                                {restaurant.ownerId?.name ?? 'Unknown owner'}
+                                {restaurant.ownerId?.name ?? "Unknown owner"}
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {restaurant.ownerId?.email ??
-                                  'No email available'}
+                                  "No email available"}
                               </span>
                             </div>
                           </TableCell>
@@ -595,17 +591,17 @@ export function RestaurantManagement() {
           if (!open && !isConfirming) setConfirmState(null);
         }}
         title={
-          confirmState?.action === 'reject'
-            ? 'Reject this restaurant?'
-            : 'Deactivate this restaurant?'
+          confirmState?.action === "reject"
+            ? "Reject this restaurant?"
+            : "Deactivate this restaurant?"
         }
         description={
-          confirmState?.action === 'reject'
+          confirmState?.action === "reject"
             ? `${confirmState.restaurant.name} will be marked rejected and hidden from customers. You can approve it again later.`
-            : `${confirmState?.restaurant.name ?? 'This restaurant'} will be hidden from customers until it is activated again.`
+            : `${confirmState?.restaurant.name ?? "This restaurant"} will be hidden from customers until it is activated again.`
         }
         confirmLabel={
-          confirmState?.action === 'reject' ? 'Reject restaurant' : 'Deactivate'
+          confirmState?.action === "reject" ? "Reject restaurant" : "Deactivate"
         }
         onConfirm={() => void handleConfirm()}
         isLoading={isConfirming}

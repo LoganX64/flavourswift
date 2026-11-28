@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
   MoreHorizontalIcon,
   PencilIcon,
@@ -6,7 +6,7 @@ import {
   SearchIcon,
   UsersIcon,
   XIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -14,79 +14,73 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   DataTableColumnToggle,
   DataTableFilters,
   DataTablePagination,
   DataTableSurface,
   DataTableToolbar,
-} from '@/components/ui/data-table';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
-} from '@/components/admin/AdminFeedback';
+} from "@/components/admin/AdminFeedback";
 import {
   RoleBadge,
   UserStatusBadge,
-} from '@/components/admin/AdminStatusBadge';
-import { UserEditDialog } from '@/components/admin/UserEditDialog';
-import { useAdminUsers } from '@/hooks/useAdminUsers';
-import { useAuth } from '@/hooks/useAuth';
-import type { AdminUser, AdminUserRole } from '@/api/admin.api';
-import { formatOrderDate } from '@/utils/order-status';
-import { getInitials } from '@/utils/initials';
-import { cn } from '@/lib/utils';
+} from "@/components/admin/AdminStatusBadge";
+import { UserEditDialog } from "@/components/admin/UserEditDialog";
+import { useAdminUsers } from "@/hooks/useAdminUsers";
+import { useAuth } from "@/hooks/useAuth";
+import type { AdminUser, AdminUserRole } from "@/api/admin.api";
+import { formatOrderDate } from "@/utils/order-status";
+import { getInitials } from "@/utils/initials";
+import { cn } from "@/lib/utils";
 
-type RoleFilter = 'all' | AdminUserRole;
-type StatusFilter = 'all' | 'active' | 'inactive';
-type UserColumn = 'phone' | 'role' | 'status' | 'joined';
+type RoleFilter = "all" | AdminUserRole;
+type StatusFilter = "all" | "active" | "inactive";
+type UserColumn = "phone" | "role" | "status" | "joined";
 
 const ROLE_OPTIONS: Array<{ value: RoleFilter; label: string }> = [
-  { value: 'all', label: 'All roles' },
-  { value: 'customer', label: 'Customer' },
-  { value: 'restaurantOwner', label: 'Restaurant Owner' },
-  { value: 'admin', label: 'Admin' },
+  { value: "all", label: "All roles" },
+  { value: "customer", label: "Customer" },
+  { value: "restaurantOwner", label: "Restaurant Owner" },
+  { value: "admin", label: "Admin" },
 ];
 
 const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
 ];
 
 export function UserManagement() {
   const { user: currentUser } = useAuth();
-  const {
-    users,
-    isLoading,
-    error,
-    retry,
-    pendingId,
-    updateUser,
-  } = useAdminUsers();
+  const { users, isLoading, error, retry, pendingId, updateUser } =
+    useAdminUsers();
 
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -113,15 +107,15 @@ export function UserManagement() {
           return false;
         }
 
-        if (roleFilter !== 'all' && user.role !== roleFilter) {
+        if (roleFilter !== "all" && user.role !== roleFilter) {
           return false;
         }
 
-        if (statusFilter === 'active' && !user.isActive) {
+        if (statusFilter === "active" && !user.isActive) {
           return false;
         }
 
-        if (statusFilter === 'inactive' && user.isActive) {
+        if (statusFilter === "inactive" && user.isActive) {
           return false;
         }
 
@@ -129,7 +123,7 @@ export function UserManagement() {
       })
       .sort(
         (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
   }, [roleFilter, search, statusFilter, users]);
 
@@ -139,20 +133,18 @@ export function UserManagement() {
     () =>
       filteredUsers.slice(
         (safePage - 1) * pageSize,
-        (safePage - 1) * pageSize + pageSize
+        (safePage - 1) * pageSize + pageSize,
       ),
-    [filteredUsers, pageSize, safePage]
+    [filteredUsers, pageSize, safePage],
   );
 
   const hasFilters =
-    search.trim().length > 0 ||
-    roleFilter !== 'all' ||
-    statusFilter !== 'all';
+    search.trim().length > 0 || roleFilter !== "all" || statusFilter !== "all";
 
   const clearFilters = () => {
-    setSearch('');
-    setRoleFilter('all');
-    setStatusFilter('all');
+    setSearch("");
+    setRoleFilter("all");
+    setStatusFilter("all");
     setPage(1);
   };
 
@@ -165,11 +157,10 @@ export function UserManagement() {
 
   const pageUserIds = pagedUsers.map((user) => user._id);
   const allOnPageSelected =
-    pageUserIds.length > 0 &&
-    pageUserIds.every((id) => selectedIds.has(id));
+    pageUserIds.length > 0 && pageUserIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageUserIds.some((id) => selectedIds.has(id));
 
-  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+  const toggleAllOnPage = (checked: boolean | "indeterminate") => {
     setSelectedIds((current) => {
       const next = new Set(current);
       for (const id of pageUserIds) {
@@ -185,7 +176,7 @@ export function UserManagement() {
 
   const toggleRowSelection = (
     userId: string,
-    checked: boolean | 'indeterminate'
+    checked: boolean | "indeterminate",
   ) => {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -213,7 +204,7 @@ export function UserManagement() {
         <div className="flex flex-col gap-4">
           <DataTableToolbar>
             <DataTableFilters>
-              <div className="relative w-full sm:w-[280px]">
+              <div className="relative w-full sm:w-70">
                 <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
@@ -287,16 +278,20 @@ export function UserManagement() {
             <div className="flex items-center gap-2">
               <DataTableColumnToggle
                 columns={[
-                  { id: 'phone', label: 'Phone', visible: visibleColumns.phone },
-                  { id: 'role', label: 'Role', visible: visibleColumns.role },
                   {
-                    id: 'status',
-                    label: 'Status',
+                    id: "phone",
+                    label: "Phone",
+                    visible: visibleColumns.phone,
+                  },
+                  { id: "role", label: "Role", visible: visibleColumns.role },
+                  {
+                    id: "status",
+                    label: "Status",
                     visible: visibleColumns.status,
                   },
                   {
-                    id: 'joined',
-                    label: 'Joined',
+                    id: "joined",
+                    label: "Joined",
                     visible: visibleColumns.joined,
                   },
                 ]}
@@ -310,7 +305,7 @@ export function UserManagement() {
                 disabled={isLoading}
               >
                 <RotateCwIcon
-                  className={cn('size-4', isLoading && 'animate-spin')}
+                  className={cn("size-4", isLoading && "animate-spin")}
                 />
                 Refresh
               </Button>
@@ -330,12 +325,12 @@ export function UserManagement() {
               <AdminEmptyState
                 icon={UsersIcon}
                 title={
-                  hasFilters ? 'No users match your filters' : 'No users found'
+                  hasFilters ? "No users match your filters" : "No users found"
                 }
                 description={
                   hasFilters
-                    ? 'Try a different search term, role or status.'
-                    : 'Registered accounts will appear here.'
+                    ? "Try a different search term, role or status."
+                    : "Registered accounts will appear here."
                 }
                 action={
                   hasFilters ? (
@@ -356,7 +351,7 @@ export function UserManagement() {
                         <Checkbox
                           checked={
                             allOnPageSelected ||
-                            (someOnPageSelected && 'indeterminate')
+                            (someOnPageSelected && "indeterminate")
                           }
                           onCheckedChange={toggleAllOnPage}
                           aria-label="Select all users on this page"
@@ -383,7 +378,7 @@ export function UserManagement() {
                       <TableRow
                         key={user._id}
                         data-state={
-                          selectedIds.has(user._id) ? 'selected' : undefined
+                          selectedIds.has(user._id) ? "selected" : undefined
                         }
                       >
                         <TableCell>
@@ -417,7 +412,7 @@ export function UserManagement() {
                         </TableCell>
                         {visibleColumns.phone ? (
                           <TableCell className="text-sm text-muted-foreground">
-                            {user.phone || '—'}
+                            {user.phone || "—"}
                           </TableCell>
                         ) : null}
                         {visibleColumns.role ? (
@@ -484,13 +479,13 @@ export function UserManagement() {
       )}
 
       <UserEditDialog
-        key={editingUser?._id ?? 'no-user'}
+        key={editingUser?._id ?? "no-user"}
         open={Boolean(editingUser)}
         onOpenChange={(open) => {
           if (!open) setEditingUser(null);
         }}
         user={editingUser}
-        currentUserId={currentUser?._id ?? ''}
+        currentUserId={currentUser?._id ?? ""}
         isSaving={pendingId === editingUser?._id}
         onSave={updateUser}
       />

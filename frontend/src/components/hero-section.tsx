@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ChevronDown,
   CreditCard,
@@ -10,10 +10,10 @@ import {
   ShoppingBag,
   Sparkles,
   Truck,
-} from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 import {
   Dialog,
   DialogContent,
@@ -21,50 +21,56 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from './ui/dialog';
-import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
+} from "./ui/dialog";
+import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
 
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 
 const HERO_IMAGES: Array<{ src: string; alt: string; scaleClass?: string }> = [
   {
-    src: '/assets/indian-food-thali-on-transparent-background.png',
-    alt: 'Indian food thali',
-    scaleClass: 'scale-[1.2]',
+    src: "/assets/indian-food-thali-on-transparent-background.png",
+    alt: "Indian food thali",
+    scaleClass: "scale-[1.2]",
   },
   {
-    src: '/assets/roasted-chicken-dinner-platter-delicious-feast.png',
-    alt: 'Roasted chicken platter',
+    src: "/assets/roasted-chicken-dinner-platter-delicious-feast.png",
+    alt: "Roasted chicken platter",
   },
   {
-    src: '/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png',
-    alt: 'Korean fried chicken with sesame seeds and green onions',
+    src: "/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png",
+    alt: "Korean fried chicken with sesame seeds and green onions",
   },
   {
-    src: '/assets/delicious-sesame-chicken-wings-platter.png',
-    alt: 'Sesame chicken wings platter',
+    src: "/assets/delicious-sesame-chicken-wings-platter.png",
+    alt: "Sesame chicken wings platter",
   },
 ];
 
 const HERO_IMAGE_VARIANTS: Variants = {
-  center: { scale: 1, rotateY: 0, opacity: 1, filter: 'blur(0px)', zIndex: 20 },
-  hidden: { scale: 0.72, rotateY: 35, opacity: 0, filter: 'blur(16px)', zIndex: 10 },
+  center: { scale: 1, rotateY: 0, opacity: 1, filter: "blur(0px)", zIndex: 20 },
+  hidden: {
+    scale: 0.72,
+    rotateY: 35,
+    opacity: 0,
+    filter: "blur(16px)",
+    zIndex: 10,
+  },
 };
 
 const HERO_IMAGE_TRANSITION = {
-  scale: { type: 'spring', stiffness: 60, damping: 20, mass: 1 },
-  rotateY: { type: 'spring', stiffness: 60, damping: 20, mass: 1 },
-  opacity: { duration: 1, ease: 'easeInOut' },
-  filter: { duration: 1, ease: 'easeInOut' },
+  scale: { type: "spring", stiffness: 60, damping: 20, mass: 1 },
+  rotateY: { type: "spring", stiffness: 60, damping: 20, mass: 1 },
+  opacity: { duration: 1, ease: "easeInOut" },
+  filter: { duration: 1, ease: "easeInOut" },
 } as const;
 
 export const HeroSection = () => {
   const navigate = useNavigate();
   const { location, setLocation, clearLocation } = useDeliveryLocation();
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [locationOpen, setLocationOpen] = useState(false);
-  const [pincodeDraft, setPincodeDraft] = useState('');
+  const [pincodeDraft, setPincodeDraft] = useState("");
   const [locationError, setLocationError] = useState<string | null>(null);
   const [activeImage, setActiveImage] = useState(0);
   const shouldReduceMotion = useReducedMotion();
@@ -80,7 +86,7 @@ export const HeroSection = () => {
   }, [shouldReduceMotion]);
 
   const openLocationDialog = () => {
-    setPincodeDraft(location?.pincode ?? '');
+    setPincodeDraft(location?.pincode ?? "");
     setLocationError(null);
     setLocationOpen(true);
   };
@@ -95,7 +101,7 @@ export const HeroSection = () => {
     }
 
     if (!PINCODE_PATTERN.test(pincode)) {
-      setLocationError('Enter a valid pincode (3–10 letters or numbers).');
+      setLocationError("Enter a valid pincode (3–10 letters or numbers).");
       return;
     }
 
@@ -113,8 +119,8 @@ export const HeroSection = () => {
     }
 
     document
-      .getElementById('restaurants')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      .getElementById("restaurants")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -128,12 +134,12 @@ export const HeroSection = () => {
         >
           <MapPin className="size-5 text-primary" />
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-muted-foreground tracking-[0.1em] uppercase leading-none mb-1">
+            <span className="text-[10px] font-bold text-muted-foreground tracking-widest uppercase leading-none mb-1">
               Delivering to
             </span>
             <div className="flex items-center gap-1">
               <span className="text-xl font-bold text-foreground tracking-tight leading-tight">
-                {location ? location.label : 'Set delivery location'}
+                {location ? location.label : "Set delivery location"}
               </span>
               <ChevronDown className="size-4 text-muted-foreground" />
             </div>
@@ -199,12 +205,15 @@ export const HeroSection = () => {
               >
                 <MapPin className="size-4 shrink-0 text-primary" />
                 <span className="truncate text-sm font-medium text-foreground">
-                  {location ? location.label : 'Select location'}
+                  {location ? location.label : "Select location"}
                 </span>
                 <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground lg:ml-1" />
               </button>
 
-              <Button type="submit" className="h-11 shrink-0 rounded-xl px-6 font-semibold">
+              <Button
+                type="submit"
+                className="h-11 shrink-0 rounded-xl px-6 font-semibold"
+              >
                 Find Food
               </Button>
             </div>
@@ -228,7 +237,7 @@ export const HeroSection = () => {
 
         {/* Food Showcase - Right */}
         <div className="relative flex h-full items-center justify-center">
-          <div className="relative aspect-square w-full max-w-[300px] [perspective:1400px] lg:max-w-[420px] xl:max-w-[460px]">
+          <div className="relative aspect-square w-full max-w-75 perspective-[1400px] lg:max-w-105 xl:max-w-115">
             {HERO_IMAGES.map((image, index) => {
               const isActive = index === activeImage;
 
@@ -236,16 +245,18 @@ export const HeroSection = () => {
                 <motion.div
                   key={image.src}
                   initial={false}
-                  animate={isActive ? 'center' : 'hidden'}
+                  animate={isActive ? "center" : "hidden"}
                   variants={HERO_IMAGE_VARIANTS}
-                  transition={shouldReduceMotion ? { duration: 0 } : HERO_IMAGE_TRANSITION}
+                  transition={
+                    shouldReduceMotion ? { duration: 0 } : HERO_IMAGE_TRANSITION
+                  }
                   aria-hidden={!isActive}
                   className="absolute inset-0"
                 >
                   <img
                     src={image.src}
                     alt={image.alt}
-                    className={`size-full object-contain drop-shadow-2xl ${image.scaleClass ?? ''}`}
+                    className={`size-full object-contain drop-shadow-2xl ${image.scaleClass ?? ""}`}
                   />
                 </motion.div>
               );
@@ -274,7 +285,7 @@ export const HeroSection = () => {
                 setLocationError(null);
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === "Enter") {
                   event.preventDefault();
                   savePincode();
                 }

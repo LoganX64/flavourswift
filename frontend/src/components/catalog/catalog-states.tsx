@@ -1,7 +1,7 @@
-import { AlertCircle, RotateCcw, SearchX } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AlertCircle, RotateCcw, SearchX } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CatalogGridSkeletonProps {
   count?: number;
@@ -16,12 +16,9 @@ export function CatalogGridSkeleton({ count = 6 }: CatalogGridSkeletonProps) {
       aria-label="Loading catalog"
     >
       {Array.from({ length: count }).map((_, index) => (
-        <div
-          key={index}
-          className="overflow-hidden rounded-2xl bg-card"
-        >
+        <div key={index} className="overflow-hidden rounded-2xl bg-card">
           <div className="p-2 pb-0">
-            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+            <Skeleton className="aspect-4/3 w-full rounded-2xl" />
           </div>
           <div className="flex flex-col gap-3 p-4">
             <Skeleton className="h-5 w-2/3" />
@@ -44,7 +41,10 @@ interface CatalogErrorStateProps {
 }
 
 /** Retryable catalog error state. Filters are preserved by the caller. */
-export function CatalogErrorState({ message, onRetry }: CatalogErrorStateProps) {
+export function CatalogErrorState({
+  message,
+  onRetry,
+}: CatalogErrorStateProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-[2rem] border-2 border-dashed border-muted bg-card/60 px-6 py-16 text-center shadow-inner">
       <div className="flex size-14 items-center justify-center rounded-2xl border bg-background shadow-sm">

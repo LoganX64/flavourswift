@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,19 +7,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { cn } from '@/lib/utils';
-import { formatOrderId } from '@/utils/order-status';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { formatOrderId } from "@/utils/order-status";
 
 const REJECTION_REASONS = [
-  'Restaurant is too busy',
-  'Items are out of stock',
-  'Cannot deliver to this address',
-  'Closing soon',
-  'Other',
+  "Restaurant is too busy",
+  "Items are out of stock",
+  "Cannot deliver to this address",
+  "Closing soon",
+  "Other",
 ];
 
 interface RejectOrderDialogProps {
@@ -27,13 +27,19 @@ interface RejectOrderDialogProps {
   onOpenChange: (open: boolean) => void;
   orderId?: string;
   isSubmitting?: boolean;
-  onConfirm: (payload: { reason: string; note?: string }) => void | Promise<void>;
+  onConfirm: (payload: {
+    reason: string;
+    note?: string;
+  }) => void | Promise<void>;
 }
 
 interface RejectOrderFormProps {
   orderId?: string;
   isSubmitting: boolean;
-  onConfirm: (payload: { reason: string; note?: string }) => void | Promise<void>;
+  onConfirm: (payload: {
+    reason: string;
+    note?: string;
+  }) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -44,31 +50,33 @@ function RejectOrderForm({
   onClose,
 }: RejectOrderFormProps) {
   const [reason, setReason] = useState(REJECTION_REASONS[0]);
-  const [note, setNote] = useState('');
-  const [error, setError] = useState('');
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
 
   const handleSubmit = async () => {
     if (!reason) {
-      setError('Please select a reason.');
+      setError("Please select a reason.");
       return;
     }
 
-    if (reason === 'Other' && !note.trim()) {
-      setError('Please add a note explaining the rejection.');
+    if (reason === "Other" && !note.trim()) {
+      setError("Please add a note explaining the rejection.");
       return;
     }
 
-    setError('');
+    setError("");
     await onConfirm({
-      reason: reason === 'Other' ? note.trim() : reason,
+      reason: reason === "Other" ? note.trim() : reason,
       note: note.trim() || undefined,
     });
   };
 
   return (
-    <DialogContent className="sm:max-w-[480px]">
+    <DialogContent className="sm:max-w-120">
       <DialogHeader>
-        <DialogTitle>Reject order {orderId ? formatOrderId(orderId) : ''}</DialogTitle>
+        <DialogTitle>
+          Reject order {orderId ? formatOrderId(orderId) : ""}
+        </DialogTitle>
         <DialogDescription>
           Tell the customer why this order cannot be fulfilled. The reason is
           saved with the order.
@@ -87,13 +95,13 @@ function RejectOrderForm({
                 type="button"
                 onClick={() => {
                   setReason(option);
-                  setError('');
+                  setError("");
                 }}
                 className={cn(
-                  'rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors',
+                  "rounded-md border px-3 py-2 text-left text-sm font-medium transition-colors",
                   reason === option
-                    ? 'border-primary bg-primary/5 text-primary'
-                    : 'border-border hover:bg-muted'
+                    ? "border-primary bg-primary/5 text-primary"
+                    : "border-border hover:bg-muted",
                 )}
               >
                 {option}
@@ -107,17 +115,17 @@ function RejectOrderForm({
             htmlFor="rejection-note"
             className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
           >
-            Note {reason === 'Other' ? '(required)' : '(optional)'}
+            Note {reason === "Other" ? "(required)" : "(optional)"}
           </Label>
           <Textarea
             id="rejection-note"
             value={note}
             onChange={(event) => {
               setNote(event.target.value);
-              setError('');
+              setError("");
             }}
             placeholder="Add any extra details for the customer..."
-            className="min-h-[90px] resize-none bg-muted/40"
+            className="min-h-22.5 resize-none bg-muted/40"
             maxLength={500}
           />
         </div>
@@ -126,11 +134,7 @@ function RejectOrderForm({
       </div>
 
       <DialogFooter className="gap-2">
-        <Button
-          variant="outline"
-          onClick={onClose}
-          disabled={isSubmitting}
-        >
+        <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
           Cancel
         </Button>
         <Button
@@ -157,7 +161,7 @@ export function RejectOrderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
         <RejectOrderForm
-          key={orderId ?? 'new'}
+          key={orderId ?? "new"}
           orderId={orderId}
           isSubmitting={isSubmitting}
           onConfirm={onConfirm}

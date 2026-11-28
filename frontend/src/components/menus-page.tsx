@@ -1,27 +1,27 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
   type Variants,
-} from 'framer-motion';
+} from "framer-motion";
 import {
   ChevronLeft,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Utensils,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -29,43 +29,40 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { DishCard } from '@/components/catalog/dish-card';
+} from "@/components/ui/dialog";
+import { DishCard } from "@/components/catalog/dish-card";
 import {
   CatalogEmptyState,
   CatalogErrorState,
   CatalogGridSkeleton,
-} from '@/components/catalog/catalog-states';
-import { CatalogPagination } from '@/components/catalog/catalog-pagination';
+} from "@/components/catalog/catalog-states";
+import { CatalogPagination } from "@/components/catalog/catalog-pagination";
 import {
   FilterCheckbox,
   FilterChip,
   FilterSection,
   PriceRangeFilter,
-} from '@/components/catalog/filters';
-import { useMenuCatalog } from '@/hooks/useMenuCatalog';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatCurrency } from '@/utils/catalog';
-import {
-  parseOptionalNumber,
-  parsePageParam,
-} from '@/utils/query-params';
-import type { PublicMenuSort } from '@/api/menu.api';
+} from "@/components/catalog/filters";
+import { useMenuCatalog } from "@/hooks/useMenuCatalog";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { formatCurrency } from "@/utils/catalog";
+import { parseOptionalNumber, parsePageParam } from "@/utils/query-params";
+import type { PublicMenuSort } from "@/api/menu.api";
 
 const PAGE_SIZE = 6;
-const DEFAULT_SORT: PublicMenuSort = 'newest';
+const DEFAULT_SORT: PublicMenuSort = "newest";
 const SORT_OPTIONS: { value: PublicMenuSort; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'price_asc', label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'name', label: 'Name A–Z' },
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+  { value: "name", label: "Name A–Z" },
 ];
 
 /** Fade used by loading, error and empty panels. */
 const PANEL_VARIANTS: Variants = {
   hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { duration: 0.2, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeInOut' } },
+  show: { opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: "easeInOut" } },
 };
 
 /** Staggered grid entrance for a freshly filtered result set. */
@@ -75,12 +72,12 @@ const GRID_VARIANTS: Variants = {
     opacity: 1,
     transition: { duration: 0.15, staggerChildren: 0.05, delayChildren: 0.02 },
   },
-  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: "easeIn" } },
 };
 
 const CARD_VARIANTS: Variants = {
   hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
   exit: { opacity: 0, y: -10, transition: { duration: 0.15 } },
 };
 
@@ -104,20 +101,21 @@ export function MenusPage() {
   const gridVariants = shouldReduceMotion ? STATIC_VARIANTS : GRID_VARIANTS;
   const cardVariants = shouldReduceMotion ? STATIC_VARIANTS : CARD_VARIANTS;
 
-  const searchValue = searchParams.get('search') ?? '';
+  const searchValue = searchParams.get("search") ?? "";
   const debouncedSearch = useDebouncedValue(searchValue.trim(), 350);
-  const category = searchParams.get('category') ?? '';
-  const vegParam = searchParams.get('veg');
-  const veg = vegParam === 'true' ? true : vegParam === 'false' ? false : undefined;
+  const category = searchParams.get("category") ?? "";
+  const vegParam = searchParams.get("veg");
+  const veg =
+    vegParam === "true" ? true : vegParam === "false" ? false : undefined;
 
-  const urlMinPrice = searchParams.get('minPrice') ?? '';
-  const urlMaxPrice = searchParams.get('maxPrice') ?? '';
+  const urlMinPrice = searchParams.get("minPrice") ?? "";
+  const urlMaxPrice = searchParams.get("maxPrice") ?? "";
   const minPrice = parseOptionalNumber(urlMinPrice);
   const maxPrice = parseOptionalNumber(urlMaxPrice);
   const validPriceRange =
     minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice;
-  const sort = readSort(searchParams.get('sort'));
-  const page = parsePageParam(searchParams.get('page'));
+  const sort = readSort(searchParams.get("sort"));
+  const page = parsePageParam(searchParams.get("page"));
 
   const {
     items,
@@ -145,116 +143,117 @@ export function MenusPage() {
 
   const updateParams = (
     mutate: (params: URLSearchParams) => void,
-    options: { replace?: boolean; resetPage?: boolean } = {}
+    options: { replace?: boolean; resetPage?: boolean } = {},
   ) => {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
         mutate(next);
-        if (options.resetPage) next.delete('page');
+        if (options.resetPage) next.delete("page");
         return next;
       },
-      { replace: options.replace ?? false }
+      { replace: options.replace ?? false },
     );
   };
 
   const handleSearchChange = (value: string) => {
     updateParams(
       (params) => {
-        if (value) params.set('search', value);
-        else params.delete('search');
+        if (value) params.set("search", value);
+        else params.delete("search");
       },
-      { replace: true, resetPage: true }
+      { replace: true, resetPage: true },
     );
   };
 
   const toggleCategory = (nextCategory: string) => {
     updateParams(
       (params) => {
-        if (category === nextCategory) params.delete('category');
-        else params.set('category', nextCategory);
+        if (category === nextCategory) params.delete("category");
+        else params.set("category", nextCategory);
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const setVegFilter = (value: boolean | null) => {
     updateParams(
       (params) => {
-        if (value === null) params.delete('veg');
-        else params.set('veg', String(value));
+        if (value === null) params.delete("veg");
+        else params.set("veg", String(value));
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const applyPriceRange = (
     nextMin: number | undefined,
-    nextMax: number | undefined
+    nextMax: number | undefined,
   ) => {
     updateParams(
       (params) => {
-        if (nextMin === undefined) params.delete('minPrice');
-        else params.set('minPrice', String(nextMin));
+        if (nextMin === undefined) params.delete("minPrice");
+        else params.set("minPrice", String(nextMin));
 
-        if (nextMax === undefined) params.delete('maxPrice');
-        else params.set('maxPrice', String(nextMax));
+        if (nextMax === undefined) params.delete("maxPrice");
+        else params.set("maxPrice", String(nextMax));
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const handleSortChange = (value: string) => {
     updateParams(
       (params) => {
-        if (value === DEFAULT_SORT) params.delete('sort');
-        else params.set('sort', value);
+        if (value === DEFAULT_SORT) params.delete("sort");
+        else params.set("sort", value);
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const handlePageChange = (nextPage: number) => {
     updateParams(
       (params) => {
-        if (nextPage > 1) params.set('page', String(nextPage));
-        else params.delete('page');
+        if (nextPage > 1) params.set("page", String(nextPage));
+        else params.delete("page");
       },
-      { resetPage: false }
+      { resetPage: false },
     );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const resetFilters = () => {
     updateParams(
       (params) => {
         [
-          'search',
-          'category',
-          'veg',
-          'minPrice',
-          'maxPrice',
-          'sort',
-          'page',
+          "search",
+          "category",
+          "veg",
+          "minPrice",
+          "maxPrice",
+          "sort",
+          "page",
         ].forEach((key) => params.delete(key));
       },
-      { replace: true }
+      { replace: true },
     );
   };
 
-  const activeFilters: { key: string; label: string; remove: () => void }[] = [];
+  const activeFilters: { key: string; label: string; remove: () => void }[] =
+    [];
 
   if (searchValue.trim()) {
     activeFilters.push({
-      key: 'search',
+      key: "search",
       label: `Search: "${searchValue.trim()}"`,
-      remove: () => handleSearchChange(''),
+      remove: () => handleSearchChange(""),
     });
   }
 
   if (category) {
     activeFilters.push({
-      key: 'category',
+      key: "category",
       label: category,
       remove: () => toggleCategory(category),
     });
@@ -262,8 +261,8 @@ export function MenusPage() {
 
   if (veg !== undefined) {
     activeFilters.push({
-      key: 'veg',
-      label: veg ? 'Veg only' : 'Non-veg only',
+      key: "veg",
+      label: veg ? "Veg only" : "Non-veg only",
       remove: () => setVegFilter(null),
     });
   }
@@ -277,7 +276,7 @@ export function MenusPage() {
           : `Up to ${formatCurrency(maxPrice as number)}`;
 
     activeFilters.push({
-      key: 'price',
+      key: "price",
       label: priceLabel,
       remove: () => applyPriceRange(undefined, undefined),
     });
@@ -325,7 +324,7 @@ export function MenusPage() {
               type="button"
               variant="link"
               onClick={() =>
-                updateParams((params) => params.delete('category'), {
+                updateParams((params) => params.delete("category"), {
                   resetPage: true,
                 })
               }
@@ -337,7 +336,7 @@ export function MenusPage() {
         }
       >
         {facets.categories.length > 0 ? (
-          <div className="flex max-h-[140px] flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex max-h-35 flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {facets.categories.map((categoryName) => (
               <FilterCheckbox
                 key={categoryName}
@@ -351,8 +350,8 @@ export function MenusPage() {
         ) : (
           <p className="text-[11px] font-semibold text-muted-foreground">
             {isLoading
-              ? 'Loading categories…'
-              : 'No menu categories available yet.'}
+              ? "Loading categories…"
+              : "No menu categories available yet."}
           </p>
         )}
       </FilterSection>
@@ -463,10 +462,10 @@ export function MenusPage() {
 
                   <div className="hidden items-center gap-1.5 text-xs font-bold text-muted-foreground lg:flex">
                     <span>Found</span>
-                    <span className="inline-flex min-w-[2.5rem] justify-center rounded-md bg-primary/10 px-2 py-0.5 font-black tabular-nums text-primary">
-                      {displayTotal ?? '—'}
+                    <span className="inline-flex min-w-10 justify-center rounded-md bg-primary/10 px-2 py-0.5 font-black tabular-nums text-primary">
+                      {displayTotal ?? "—"}
                     </span>
-                    <span>{displayTotal === 1 ? 'dish' : 'dishes'}</span>
+                    <span>{displayTotal === 1 ? "dish" : "dishes"}</span>
                   </div>
 
                   {activeFilters.length > 0 ? (
@@ -501,7 +500,7 @@ export function MenusPage() {
                     onValueChange={handleSortChange}
                     disabled={isLoading}
                   >
-                    <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-[170px]">
+                    <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-42.5">
                       <SelectValue placeholder="Sort dishes" />
                     </SelectTrigger>
                     <SelectContent>
@@ -568,15 +567,15 @@ export function MenusPage() {
                   <CatalogEmptyState
                     title={
                       hasFilters
-                        ? 'No dishes match these filters'
-                        : 'No dishes available yet'
+                        ? "No dishes match these filters"
+                        : "No dishes available yet"
                     }
                     description={
                       hasFilters
-                        ? 'Try removing a filter, widening the price range or searching for a different dish.'
-                        : 'Approved restaurants have not published any available dishes yet. Check back soon.'
+                        ? "Try removing a filter, widening the price range or searching for a different dish."
+                        : "Approved restaurants have not published any available dishes yet. Check back soon."
                     }
-                    actionLabel={hasFilters ? 'Reset filters' : undefined}
+                    actionLabel={hasFilters ? "Reset filters" : undefined}
                     onAction={hasFilters ? resetFilters : undefined}
                   />
                 </motion.div>
@@ -587,7 +586,7 @@ export function MenusPage() {
               page={page}
               totalPages={totalPages}
               total={total}
-              itemLabel={total === 1 ? 'dish' : 'dishes'}
+              itemLabel={total === 1 ? "dish" : "dishes"}
               disabled={isLoading}
               className="shadow-sm"
               onPageChange={handlePageChange}

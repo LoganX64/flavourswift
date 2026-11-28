@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import {
   ActivityIcon,
   ArrowRightIcon,
@@ -8,7 +8,7 @@ import {
   MinusIcon,
   TrendingDownIcon,
   TrendingUpIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Card,
   CardAction,
@@ -17,9 +17,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -27,10 +27,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { DataTableSurface } from '@/components/ui/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { DataTableSurface } from "@/components/ui/data-table";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Area,
   AreaChart,
@@ -39,22 +39,22 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+} from "recharts";
 import {
   getRestaurantEarnings,
   type EarningsSummary,
   type Order,
-} from '@/api/restaurant.api';
-import { OrderStatusBadge } from '@/components/restaurant/OrderStatusBadge';
-import { useRestaurantOrders } from '@/hooks/useRestaurantOrders';
-import { getApiErrorMessage } from '@/utils/api-error';
+} from "@/api/restaurant.api";
+import { OrderStatusBadge } from "@/components/restaurant/OrderStatusBadge";
+import { useRestaurantOrders } from "@/hooks/useRestaurantOrders";
+import { getApiErrorMessage } from "@/utils/api-error";
 import {
   ACTIVE_ORDER_STATUSES,
   formatCurrency,
   formatOrderDate,
   formatOrderId,
   getCustomerName,
-} from '@/utils/order-status';
+} from "@/utils/order-status";
 import {
   TREND_BADGE_STYLES,
   formatTrendPercent,
@@ -62,7 +62,7 @@ import {
   getTrendSummary,
   percentChange,
   type TrendDirection,
-} from '@/utils/trend';
+} from "@/utils/trend";
 
 const startOfDay = (date: Date) => {
   const copy = new Date(date);
@@ -71,10 +71,7 @@ const startOfDay = (date: Date) => {
 };
 
 const sumRevenue = (orders: Order[]) =>
-  orders.reduce(
-    (sum, order) => sum + (order.subtotal ?? order.totalAmount),
-    0
-  );
+  orders.reduce((sum, order) => sum + (order.subtotal ?? order.totalAmount), 0);
 
 export function DashboardOverview() {
   const { orders, isLoading: ordersLoading } = useRestaurantOrders({
@@ -94,7 +91,7 @@ export function DashboardOverview() {
         const data = await getRestaurantEarnings();
         if (!cancelled) setEarnings(data);
       } catch (error) {
-        toast.error(getApiErrorMessage(error, 'Failed to load earnings'));
+        toast.error(getApiErrorMessage(error, "Failed to load earnings"));
       } finally {
         if (!cancelled) setEarningsLoading(false);
       }
@@ -108,9 +105,11 @@ export function DashboardOverview() {
   }, []);
 
   const isLoading = ordersLoading || earningsLoading;
-  const deliveredOrders = orders.filter((order) => order.status === 'delivered');
+  const deliveredOrders = orders.filter(
+    (order) => order.status === "delivered",
+  );
   const activeOrders = orders.filter((order) =>
-    ACTIVE_ORDER_STATUSES.includes(order.status)
+    ACTIVE_ORDER_STATUSES.includes(order.status),
   );
   const averageOrderValue =
     deliveredOrders.length > 0
@@ -132,16 +131,14 @@ export function DashboardOverview() {
       const dayOrders = orders.filter((order) => {
         const createdAt = new Date(order.createdAt);
         return (
-          order.status !== 'created' &&
-          createdAt >= day &&
-          createdAt < nextDay
+          order.status !== "created" && createdAt >= day && createdAt < nextDay
         );
       });
 
       return {
-        date: day.toLocaleDateString('en-US', { weekday: 'short' }),
+        date: day.toLocaleDateString("en-US", { weekday: "short" }),
         orders: dayOrders.length,
-        delivered: dayOrders.filter((order) => order.status === 'delivered')
+        delivered: dayOrders.filter((order) => order.status === "delivered")
           .length,
       };
     });
@@ -166,12 +163,12 @@ export function DashboardOverview() {
 
     const currentDelivered = orders.filter(
       (order) =>
-        order.status === 'delivered' && inRange(order, currentStart, tomorrow)
+        order.status === "delivered" && inRange(order, currentStart, tomorrow),
     );
     const previousDelivered = orders.filter(
       (order) =>
-        order.status === 'delivered' &&
-        inRange(order, previousStart, currentStart)
+        order.status === "delivered" &&
+        inRange(order, previousStart, currentStart),
     );
 
     const currentRevenue = sumRevenue(currentDelivered);
@@ -187,7 +184,7 @@ export function DashboardOverview() {
       revenue: percentChange(currentRevenue, previousRevenue),
       delivered: percentChange(
         currentDelivered.length,
-        previousDelivered.length
+        previousDelivered.length,
       ),
       average: percentChange(currentAverage, previousAverage),
     };
@@ -195,36 +192,36 @@ export function DashboardOverview() {
 
   const stats = [
     {
-      title: 'Total Revenue',
+      title: "Total Revenue",
       value: formatCurrency(earnings.totalEarnings),
       trend: trends.revenue,
       live: false,
       summary: getTrendSummary(trends.revenue),
-      description: `${earnings.orderCount} delivered order${earnings.orderCount === 1 ? '' : 's'} all time`,
+      description: `${earnings.orderCount} delivered order${earnings.orderCount === 1 ? "" : "s"} all time`,
     },
     {
-      title: 'Delivered Orders',
+      title: "Delivered Orders",
       value: deliveredOrders.length.toString(),
       trend: trends.delivered,
       live: false,
       summary: getTrendSummary(trends.delivered),
-      description: 'Completed and paid, all time',
+      description: "Completed and paid, all time",
     },
     {
-      title: 'Active Orders',
+      title: "Active Orders",
       value: activeOrders.length.toString(),
       trend: null,
       live: true,
-      summary: 'Orders awaiting your action',
-      description: 'Across all live stages',
+      summary: "Orders awaiting your action",
+      description: "Across all live stages",
     },
     {
-      title: 'Average Order Value',
+      title: "Average Order Value",
       value: formatCurrency(averageOrderValue),
       trend: trends.average,
       live: false,
       summary: getTrendSummary(trends.average),
-      description: 'Food subtotal per delivered order',
+      description: "Food subtotal per delivered order",
     },
   ];
 
@@ -240,8 +237,8 @@ export function DashboardOverview() {
             <Skeleton key={index} className="h-32 w-full" />
           ))}
         </div>
-        <Skeleton className="h-[340px] w-full" />
-        <Skeleton className="h-[300px] w-full" />
+        <Skeleton className="h-85 w-full" />
+        <Skeleton className="h-75 w-full" />
       </div>
     );
   }
@@ -249,7 +246,9 @@ export function DashboardOverview() {
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Dashboard</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+          Dashboard
+        </h1>
         <p className="mt-1.5 text-muted-foreground">
           A snapshot of your restaurant's orders and revenue.
         </p>
@@ -257,20 +256,20 @@ export function DashboardOverview() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => {
-          const direction: TrendDirection | 'live' = stat.live
-            ? 'live'
+          const direction: TrendDirection | "live" = stat.live
+            ? "live"
             : getTrendDirection(stat.trend);
           const TrendIcon =
-            direction === 'down'
+            direction === "down"
               ? TrendingDownIcon
-              : direction === 'live'
+              : direction === "live"
                 ? ActivityIcon
-                : direction === 'flat'
+                : direction === "flat"
                   ? MinusIcon
                   : TrendingUpIcon;
           const badgeClass =
-            direction === 'live'
-              ? 'border-border bg-muted/50 text-muted-foreground'
+            direction === "live"
+              ? "border-border bg-muted/50 text-muted-foreground"
               : TREND_BADGE_STYLES[direction];
 
           return (
@@ -285,22 +284,22 @@ export function DashboardOverview() {
                 <CardAction>
                   <Badge
                     variant="outline"
-                    className={cn('gap-1 font-semibold', badgeClass)}
+                    className={cn("gap-1 font-semibold", badgeClass)}
                   >
                     <TrendIcon />
-                    {stat.live ? 'Live' : formatTrendPercent(stat.trend)}
+                    {stat.live ? "Live" : formatTrendPercent(stat.trend)}
                   </Badge>
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-col items-start gap-1.5">
                 <div
                   className={cn(
-                    'flex items-center gap-2 text-sm font-semibold',
-                    direction === 'down'
-                      ? 'text-destructive'
-                      : direction === 'live'
-                        ? 'text-muted-foreground'
-                        : 'text-foreground'
+                    "flex items-center gap-2 text-sm font-semibold",
+                    direction === "down"
+                      ? "text-destructive"
+                      : direction === "live"
+                        ? "text-muted-foreground"
+                        : "text-foreground",
                   )}
                 >
                   {stat.summary}
@@ -334,7 +333,7 @@ export function DashboardOverview() {
         </CardHeader>
         <CardContent className="px-2 pb-4">
           {hasChartData ? (
-            <div className="h-[280px] w-full">
+            <div className="h-70 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={chartData}
@@ -363,22 +362,22 @@ export function DashboardOverview() {
                     dataKey="date"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                   />
                   <YAxis
                     allowDecimals={false}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                     width={28}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'var(--popover)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      color: 'var(--popover-foreground)',
+                      backgroundColor: "var(--popover)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                      color: "var(--popover-foreground)",
                     }}
                   />
                   <Area
@@ -402,7 +401,7 @@ export function DashboardOverview() {
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="flex h-[280px] flex-col items-center justify-center gap-2 text-center">
+            <div className="flex h-70-col items-center justify-center gap-2 text-center">
               <InboxIcon className="size-8 text-muted-foreground/50" />
               <p className="text-sm font-medium text-muted-foreground">
                 No orders in the last 7 days

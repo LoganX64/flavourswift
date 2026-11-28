@@ -93,17 +93,17 @@ function CartItemRow({
   return (
     <motion.div
       initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
+      animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
       transition={{
         duration: shouldReduceMotion ? 0 : 0.22,
-        ease: 'easeInOut',
+        ease: "easeInOut",
       }}
       className="overflow-hidden"
     >
       <div
         className={`flex items-start gap-2.5 py-3 sm:gap-3 ${
-          isLast ? 'pb-0' : 'border-b border-dotted border-border'
+          isLast ? "pb-0" : "border-b border-dotted border-border"
         }`}
       >
         <img
@@ -137,7 +137,7 @@ function CartItemRow({
             {item.isAvailable ? (
               <div
                 className={`flex items-center gap-2 rounded-full bg-primary/10 px-1 py-1 transition-opacity duration-150 ${
-                  busy ? 'opacity-70' : 'opacity-100'
+                  busy ? "opacity-70" : "opacity-100"
                 }`}
               >
                 <Button
@@ -162,7 +162,7 @@ function CartItemRow({
                       exit={{ opacity: 0, y: -8 }}
                       transition={{
                         duration: shouldReduceMotion ? 0 : 0.15,
-                        ease: 'easeOut',
+                        ease: "easeOut",
                       }}
                       className="absolute inset-0 flex items-center justify-center"
                     >
@@ -189,7 +189,7 @@ function CartItemRow({
 
             <div className="flex items-center gap-2">
               <span className="text-sm font-extrabold text-foreground">
-                {item.isAvailable ? formatCurrency(item.lineTotal) : '—'}
+                {item.isAvailable ? formatCurrency(item.lineTotal) : "—"}
               </span>
               <Button
                 variant="ghost"
@@ -267,7 +267,9 @@ function CartGroupCard({
           <div className="flex justify-between text-muted-foreground">
             <span>Delivery</span>
             <span className="font-semibold text-foreground">
-              {group.deliveryFee === 0 ? 'Free' : formatCurrency(group.deliveryFee)}
+              {group.deliveryFee === 0
+                ? "Free"
+                : formatCurrency(group.deliveryFee)}
             </span>
           </div>
           <div className="flex justify-between text-muted-foreground">
@@ -312,7 +314,7 @@ export function CartPage() {
   const isGuest = !isAuthenticated;
   const isPending = Boolean(pendingPayment);
   const hasAvailableItems = groups.some((group) =>
-    group.items.some((item) => item.isAvailable)
+    group.items.some((item) => item.isAvailable),
   );
   const isEmpty = groups.length === 0 || summary.itemCount === 0;
   const checkoutDisabled = !hasAvailableItems || isMutating;
@@ -324,10 +326,7 @@ export function CartPage() {
 
   useEffect(() => {
     if (!isEmpty) {
-      const resetTimer = window.setTimeout(
-        () => setEmptyDelayPassed(false),
-        0
-      );
+      const resetTimer = window.setTimeout(() => setEmptyDelayPassed(false), 0);
       return () => window.clearTimeout(resetTimer);
     }
 
@@ -337,11 +336,11 @@ export function CartPage() {
 
   const handleCheckout = () => {
     if (isGuest) {
-      navigate('/login', { state: { from: { pathname: '/checkout' } } });
+      navigate("/login", { state: { from: { pathname: "/checkout" } } });
       return;
     }
 
-    navigate('/checkout');
+    navigate("/checkout");
   };
 
   const handleQuantityChange = async (item: CartItem, nextQuantity: number) => {
@@ -356,7 +355,7 @@ export function CartPage() {
         await updateItem(item.menuItemId, nextQuantity);
       }
     } catch (caught) {
-      toast.error('Could not update cart', {
+      toast.error("Could not update cart", {
         description: getApiErrorMessage(caught),
       });
     } finally {
@@ -372,7 +371,7 @@ export function CartPage() {
       await removeItem(item.menuItemId);
       toast.success(`${item.name} removed from ${groupName}`);
     } catch (caught) {
-      toast.error('Could not remove item', {
+      toast.error("Could not remove item", {
         description: getApiErrorMessage(caught),
       });
     } finally {
@@ -383,9 +382,9 @@ export function CartPage() {
   const handleClear = async () => {
     try {
       await clear();
-      toast.success('Cart cleared');
+      toast.success("Cart cleared");
     } catch (caught) {
-      toast.error('Could not clear cart', {
+      toast.error("Could not clear cart", {
         description: getApiErrorMessage(caught),
       });
     }
@@ -415,7 +414,7 @@ export function CartPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{
           duration: shouldReduceMotion ? 0 : 0.2,
-          ease: 'easeOut',
+          ease: "easeOut",
         }}
         className="container mx-auto flex flex-col items-center px-4 py-16 text-center"
       >
@@ -463,7 +462,7 @@ export function CartPage() {
                 </div>
               </div>
               <Button asChild className="shrink-0">
-                <Link to="/login" state={{ from: { pathname: '/checkout' } }}>
+                <Link to="/login" state={{ from: { pathname: "/checkout" } }}>
                   Sign in to checkout
                 </Link>
               </Button>
@@ -498,7 +497,11 @@ export function CartPage() {
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {error}
             </span>
-            <Button variant="outline" size="sm" onClick={() => void refreshCart()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refreshCart()}
+            >
               Retry
             </Button>
           </div>
@@ -516,7 +519,7 @@ export function CartPage() {
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{
                     duration: shouldReduceMotion ? 0 : 0.2,
-                    ease: 'easeOut',
+                    ease: "easeOut",
                   }}
                 >
                   <CartGroupCard
@@ -534,7 +537,9 @@ export function CartPage() {
           <div className="order-3 lg:order-2 lg:col-span-5 xl:col-span-4">
             <Card className="sticky top-24 gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
               <CardHeader className="border-b border-border px-4 pb-3 pt-4">
-                <CardTitle className="text-lg font-bold">Order Summary</CardTitle>
+                <CardTitle className="text-lg font-bold">
+                  Order Summary
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4 px-4 pb-4 pt-4">
                 <div className="flex flex-col gap-2.5 font-mono text-sm text-muted-foreground">
@@ -548,7 +553,7 @@ export function CartPage() {
                     <span>Delivery Fee</span>
                     <span className="font-medium text-foreground">
                       {summary.deliveryFee === 0
-                        ? 'Free'
+                        ? "Free"
                         : formatCurrency(summary.deliveryFee)}
                     </span>
                   </div>
@@ -561,7 +566,9 @@ export function CartPage() {
                 </div>
 
                 <div className="flex items-end justify-between border-t border-dotted border-border pt-4">
-                  <span className="text-base font-bold text-foreground">Total</span>
+                  <span className="text-base font-bold text-foreground">
+                    Total
+                  </span>
                   <span className="text-2xl font-black tracking-tight text-primary">
                     {formatCurrency(summary.total)}
                   </span>
@@ -583,10 +590,10 @@ export function CartPage() {
                 >
                   <span>
                     {isGuest
-                      ? 'Sign in to Checkout'
+                      ? "Sign in to Checkout"
                       : isPending
-                        ? 'Complete payment'
-                        : 'Proceed to Checkout'}
+                        ? "Complete payment"
+                        : "Proceed to Checkout"}
                   </span>
                   <ArrowRight className="size-5" />
                 </Button>
@@ -615,8 +622,8 @@ export function CartPage() {
 
                 <p className="mt-2 text-center text-xs text-muted-foreground">
                   {isGuest
-                    ? 'Sign in to place your order. Your guest cart stays saved on this device.'
-                    : 'By proceeding, you agree to our Terms of Service.'}
+                    ? "Sign in to place your order. Your guest cart stays saved on this device."
+                    : "By proceeding, you agree to our Terms of Service."}
                 </p>
               </CardFooter>
             </Card>
@@ -624,7 +631,7 @@ export function CartPage() {
         </div>
       </div>
 
-      <div className="fixed bottom-[60px] left-0 right-0 z-40 flex items-center justify-between border-t border-border bg-background p-4 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] md:bottom-0 lg:hidden">
+      <div className="fixed bottom-15 left-0 right-0 z-40 flex items-center justify-between border-t border-border bg-background p-4 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] md:bottom-0 lg:hidden">
         <div className="flex flex-col">
           <span className="font-mono text-xs font-medium tracking-wide text-muted-foreground">
             TOTAL
@@ -639,10 +646,10 @@ export function CartPage() {
           onClick={handleCheckout}
         >
           {isGuest
-            ? 'Sign in to checkout'
+            ? "Sign in to checkout"
             : isPending
-              ? 'Complete payment'
-              : 'Checkout'}
+              ? "Complete payment"
+              : "Checkout"}
           <ArrowRight className="size-5" />
         </Button>
       </div>

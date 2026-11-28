@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import type { Transition } from 'framer-motion';
-import { Loader2, Minus, Plus, ShoppingCart } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useAuth } from '@/hooks/useAuth';
-import { useCart } from '@/hooks/useCart';
-import { getApiErrorMessage } from '@/utils/api-error';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import type { Transition } from "framer-motion";
+import { Loader2, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/useCart";
+import { getApiErrorMessage } from "@/utils/api-error";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const MAX_QUANTITY = 99;
 
@@ -17,8 +17,8 @@ interface AddToCartButtonProps {
   quantity?: number;
   label?: string;
   className?: string;
-  size?: React.ComponentProps<typeof Button>['size'];
-  variant?: React.ComponentProps<typeof Button>['variant'];
+  size?: React.ComponentProps<typeof Button>["size"];
+  variant?: React.ComponentProps<typeof Button>["variant"];
   disabled?: boolean;
 }
 
@@ -33,20 +33,20 @@ export function AddToCartButton({
   menuItemId,
   name,
   quantity = 1,
-  label = 'Add',
+  label = "Add",
   className,
-  size = 'sm',
-  variant = 'default',
+  size = "sm",
+  variant = "default",
   disabled = false,
 }: AddToCartButtonProps) {
   const { user } = useAuth();
   const { groups, addItem, updateItem } = useCart();
-  const [pending, setPending] = useState<'add' | 'increment' | 'decrement' | null>(
-    null
-  );
+  const [pending, setPending] = useState<
+    "add" | "increment" | "decrement" | null
+  >(null);
   const shouldReduceMotion = useReducedMotion() ?? false;
 
-  const isCustomer = user?.role === 'customer';
+  const isCustomer = user?.role === "customer";
   const isBlockedRole = Boolean(user) && !isCustomer;
 
   const cartQuantity = groups.reduce((total, group) => {
@@ -60,25 +60,25 @@ export function AddToCartButton({
   const enterTransition: Transition = {
     duration: shouldReduceMotion ? 0 : 0.2,
     delay: shouldReduceMotion ? 0 : 0.06,
-    ease: 'easeOut',
+    ease: "easeOut",
   };
 
   const exitTransition: Transition = {
     duration: shouldReduceMotion ? 0 : 0.12,
-    ease: 'easeIn',
+    ease: "easeIn",
   };
 
   const handleAdd = async () => {
-    setPending('add');
+    setPending("add");
 
     try {
       await addItem(menuItemId, quantity);
       toast.success(`${name} added to cart`, {
-        description: !user ? 'Sign in to place order' : undefined,
+        description: !user ? "Sign in to place order" : undefined,
         icon: <ShoppingCart className="size-4 text-primary" />,
       });
     } catch (error) {
-      toast.error('Could not add item', {
+      toast.error("Could not add item", {
         description: getApiErrorMessage(error),
       });
     } finally {
@@ -89,12 +89,12 @@ export function AddToCartButton({
   const handleIncrement = async () => {
     if (cartQuantity >= MAX_QUANTITY) return;
 
-    setPending('increment');
+    setPending("increment");
 
     try {
       await updateItem(menuItemId, cartQuantity + 1);
     } catch (error) {
-      toast.error('Could not update cart', {
+      toast.error("Could not update cart", {
         description: getApiErrorMessage(error),
       });
     } finally {
@@ -103,13 +103,13 @@ export function AddToCartButton({
   };
 
   const handleDecrement = async () => {
-    setPending('decrement');
+    setPending("decrement");
 
     try {
       // Quantity 0 removes the line for both guest and customer carts.
       await updateItem(menuItemId, cartQuantity - 1);
     } catch (error) {
-      toast.error('Could not update cart', {
+      toast.error("Could not update cart", {
         description: getApiErrorMessage(error),
       });
     } finally {
@@ -133,7 +133,7 @@ export function AddToCartButton({
   }
 
   return (
-    <div className="relative h-8 w-[88px]">
+    <div className="relative h-8 w-22">
       <AnimatePresence initial={false}>
         {isInCart ? (
           <motion.div
@@ -142,10 +142,10 @@ export function AddToCartButton({
             animate={{ opacity: 1, y: 0, transition: enterTransition }}
             exit={{ opacity: 0, y: -6, transition: exitTransition }}
             className={cn(
-              'absolute inset-0 flex items-center justify-between rounded-full bg-primary/10 px-1.5',
-              className
+              "absolute inset-0 flex items-center justify-between rounded-full bg-primary/10 px-1.5",
+              className,
             )}
-            title={disabled ? 'This item is currently unavailable' : undefined}
+            title={disabled ? "This item is currently unavailable" : undefined}
           >
             <Button
               type="button"
@@ -156,7 +156,7 @@ export function AddToCartButton({
               onClick={handleDecrement}
               aria-label={`Decrease ${name} quantity`}
             >
-              {pending === 'decrement' ? (
+              {pending === "decrement" ? (
                 <Loader2 className="size-3 animate-spin" />
               ) : (
                 <Minus className="size-3" />
@@ -176,7 +176,7 @@ export function AddToCartButton({
                   exit={{ opacity: 0, y: -8 }}
                   transition={{
                     duration: shouldReduceMotion ? 0 : 0.15,
-                    ease: 'easeOut',
+                    ease: "easeOut",
                   }}
                   className="absolute inset-0 flex items-center justify-center"
                 >
@@ -194,7 +194,7 @@ export function AddToCartButton({
               onClick={handleIncrement}
               aria-label={`Increase ${name} quantity`}
             >
-              {pending === 'increment' ? (
+              {pending === "increment" ? (
                 <Loader2 className="size-3 animate-spin" />
               ) : (
                 <Plus className="size-3" />
@@ -213,16 +213,16 @@ export function AddToCartButton({
               type="button"
               size={size}
               variant={variant}
-              className={cn('h-full w-full rounded-full', className)}
+              className={cn("h-full w-full rounded-full", className)}
               disabled={disabled || isBusy}
               onClick={handleAdd}
             >
-              {pending === 'add' ? (
+              {pending === "add" ? (
                 <Loader2 className="mr-1 size-3.5 animate-spin" />
               ) : !disabled ? (
                 <Plus className="mr-1 size-3.5" />
               ) : null}
-              {pending === 'add' ? 'Adding...' : label}
+              {pending === "add" ? "Adding..." : label}
             </Button>
           </motion.div>
         )}

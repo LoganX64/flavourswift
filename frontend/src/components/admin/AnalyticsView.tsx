@@ -8,21 +8,21 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+} from "recharts";
 import {
   ChartBarIcon,
   DollarSignIcon,
   ShoppingBagIcon,
   StoreIcon,
   TrendingUpIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -30,42 +30,42 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
-import { DataTableSurface } from '@/components/ui/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { DataTableSurface } from "@/components/ui/data-table";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
-} from '@/components/admin/AdminFeedback';
-import { AdminOrderStatusBadge } from '@/components/admin/AdminStatusBadge';
-import { useAdminStats } from '@/hooks/useAdminStats';
-import type { AdminStatsRange } from '@/api/admin.api';
-import { formatCurrency } from '@/utils/order-status';
+} from "@/components/admin/AdminFeedback";
+import { AdminOrderStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { useAdminStats } from "@/hooks/useAdminStats";
+import type { AdminStatsRange } from "@/api/admin.api";
+import { formatCurrency } from "@/utils/order-status";
 
 const RANGE_OPTIONS: Array<{ value: AdminStatsRange; label: string }> = [
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
 ];
 
 const formatChartDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
   });
 
 export function AnalyticsView() {
   const { range, setRange, data, isLoading, error, retry } =
-    useAdminStats('30d');
+    useAdminStats("30d");
 
   const chartData =
     data?.series.map((point) => ({
@@ -74,46 +74,44 @@ export function AnalyticsView() {
     })) ?? [];
 
   const hasRangeActivity = Boolean(
-    data && (data.rangeTotals.orders > 0 || data.rangeTotals.revenue > 0)
+    data && (data.rangeTotals.orders > 0 || data.rangeTotals.revenue > 0),
   );
 
   const totalStatusCount =
     data?.statusBreakdown.reduce((sum, entry) => sum + entry.count, 0) ?? 0;
 
   const deliveredCount =
-    data?.statusBreakdown.find((entry) => entry.status === 'delivered')?.count ??
-    0;
+    data?.statusBreakdown.find((entry) => entry.status === "delivered")
+      ?.count ?? 0;
 
   const averageDeliveredOrderValue =
-    data && deliveredCount > 0
-      ? data.rangeTotals.revenue / deliveredCount
-      : 0;
+    data && deliveredCount > 0 ? data.rangeTotals.revenue / deliveredCount : 0;
 
   const metrics = data
     ? [
         {
-          title: 'Orders in range',
+          title: "Orders in range",
           value: data.rangeTotals.orders.toLocaleString(),
           description: RANGE_OPTIONS.find((option) => option.value === range)
             ?.label,
           icon: ShoppingBagIcon,
         },
         {
-          title: 'Delivered revenue',
+          title: "Delivered revenue",
           value: formatCurrency(data.rangeTotals.revenue),
-          description: 'Only delivered orders are counted',
+          description: "Only delivered orders are counted",
           icon: DollarSignIcon,
         },
         {
-          title: 'Average delivered order',
+          title: "Average delivered order",
           value: formatCurrency(averageDeliveredOrderValue),
-          description: 'Delivered revenue per delivered order',
+          description: "Delivered revenue per delivered order",
           icon: TrendingUpIcon,
         },
         {
-          title: 'Active restaurants',
+          title: "Active restaurants",
           value: data.totals.activeRestaurants.toLocaleString(),
-          description: 'Approved and currently active',
+          description: "Approved and currently active",
           icon: StoreIcon,
         },
       ]
@@ -161,10 +159,10 @@ export function AnalyticsView() {
               <Skeleton key={index} className="h-32 w-full" />
             ))}
           </div>
-          <Skeleton className="h-[360px] w-full" />
+          <Skeleton className="h-90 w-full" />
           <div className="grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-[300px] w-full" />
-            <Skeleton className="h-[300px] w-full" />
+            <Skeleton className="h-75 w-full" />
+            <Skeleton className="h-75 w-full" />
           </div>
         </div>
       ) : data ? (
@@ -202,7 +200,7 @@ export function AnalyticsView() {
             </CardHeader>
             <CardContent className="px-2 pb-4">
               {hasRangeActivity ? (
-                <div className="h-[320px] w-full">
+                <div className="h-80 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                       data={chartData}
@@ -219,7 +217,7 @@ export function AnalyticsView() {
                         tickLine={false}
                         tick={{
                           fontSize: 11,
-                          fill: 'var(--muted-foreground)',
+                          fill: "var(--muted-foreground)",
                         }}
                         interval="preserveStartEnd"
                       />
@@ -230,7 +228,7 @@ export function AnalyticsView() {
                         tickLine={false}
                         tick={{
                           fontSize: 11,
-                          fill: 'var(--muted-foreground)',
+                          fill: "var(--muted-foreground)",
                         }}
                         width={32}
                       />
@@ -241,26 +239,26 @@ export function AnalyticsView() {
                         tickLine={false}
                         tick={{
                           fontSize: 11,
-                          fill: 'var(--muted-foreground)',
+                          fill: "var(--muted-foreground)",
                         }}
                         width={56}
                         tickFormatter={(value) => formatCurrency(Number(value))}
                       />
                       <Tooltip
                         formatter={(value, name) =>
-                          name === 'Revenue'
+                          name === "Revenue"
                             ? formatCurrency(Number(value))
                             : value
                         }
                         contentStyle={{
-                          backgroundColor: 'var(--popover)',
-                          border: '1px solid var(--border)',
-                          borderRadius: '8px',
-                          fontSize: '12px',
-                          color: 'var(--popover-foreground)',
+                          backgroundColor: "var(--popover)",
+                          border: "1px solid var(--border)",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                          color: "var(--popover-foreground)",
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: '12px' }} />
+                      <Legend wrapperStyle={{ fontSize: "12px" }} />
                       <Bar
                         yAxisId="orders"
                         dataKey="orders"
@@ -356,7 +354,9 @@ export function AnalyticsView() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="px-4 py-3">Restaurant</TableHead>
+                          <TableHead className="px-4 py-3">
+                            Restaurant
+                          </TableHead>
                           <TableHead className="text-right">Orders</TableHead>
                           <TableHead className="text-right">Revenue</TableHead>
                         </TableRow>

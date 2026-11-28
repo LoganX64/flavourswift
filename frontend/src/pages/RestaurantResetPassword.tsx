@@ -27,8 +27,8 @@ export default function RestaurantResetPassword() {
       await resetPassword(token, form.password)
       toast.success("Password reset successfully! Redirecting to login…")
       setTimeout(() => navigate("/restaurant/login", { replace: true }), 1500)
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to reset password. The link may have expired.")
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to reset password. The link may have expired.")
     } finally {
       setLoading(false)
     }

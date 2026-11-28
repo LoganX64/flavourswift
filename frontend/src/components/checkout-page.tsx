@@ -93,8 +93,8 @@ function PaymentOption({
       aria-pressed={selected}
       className={`flex w-full items-start gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
         selected
-          ? 'border-primary bg-primary/5'
-          : 'border-muted bg-background hover:border-primary/50'
+          ? "border-primary bg-primary/5"
+          : "border-muted bg-background hover:border-primary/50"
       }`}
     >
       <div className="mt-0.5 shrink-0">
@@ -107,10 +107,10 @@ function PaymentOption({
       <div className="flex-1">
         <div className="mb-1 flex items-center gap-2">
           <Icon
-            className={`size-5 ${selected ? 'text-primary' : 'text-muted-foreground'}`}
+            className={`size-5 ${selected ? "text-primary" : "text-muted-foreground"}`}
           />
           <span
-            className={`font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}
+            className={`font-semibold ${selected ? "text-primary" : "text-foreground"}`}
           >
             {title}
           </span>
@@ -153,7 +153,7 @@ export function CheckoutPage() {
     refreshCart,
   } = useCheckout();
 
-  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [paymentMethod, setPaymentMethod] = useState("card");
 
   if (isLoadingData || (isCartLoading && groups.length === 0)) {
     return <CheckoutSkeleton />;
@@ -212,7 +212,12 @@ export function CheckoutPage() {
       <div className="container mx-auto max-w-6xl px-4 py-8 pb-32 md:px-8 md:py-12 lg:pb-12">
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="-ml-2 shrink-0 rounded-full hover:bg-muted" asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-ml-2 shrink-0 rounded-full hover:bg-muted"
+              asChild
+            >
               <Link to="/cart" aria-label="Back to cart">
                 <ArrowLeft className="size-6" />
               </Link>
@@ -264,14 +269,36 @@ export function CheckoutPage() {
                     delivery address before an order can be placed.
                   </p>
                   <div className="flex flex-col gap-2 text-sm">
-                    <span className={hasName ? 'text-muted-foreground' : 'font-semibold text-destructive'}>
-                      {hasName ? '✓ Name saved' : '• Add your name'}
+                    <span
+                      className={
+                        hasName
+                          ? "text-muted-foreground"
+                          : "font-semibold text-destructive"
+                      }
+                    >
+                      {hasName ? "✓ Name saved" : "• Add your name"}
                     </span>
-                    <span className={hasPhone ? 'text-muted-foreground' : 'font-semibold text-destructive'}>
-                      {hasPhone ? '✓ Phone number saved' : '• Add a phone number'}
+                    <span
+                      className={
+                        hasPhone
+                          ? "text-muted-foreground"
+                          : "font-semibold text-destructive"
+                      }
+                    >
+                      {hasPhone
+                        ? "✓ Phone number saved"
+                        : "• Add a phone number"}
                     </span>
-                    <span className={hasAddress ? 'text-muted-foreground' : 'font-semibold text-destructive'}>
-                      {hasAddress ? '✓ Delivery address saved' : '• Add a delivery address'}
+                    <span
+                      className={
+                        hasAddress
+                          ? "text-muted-foreground"
+                          : "font-semibold text-destructive"
+                      }
+                    >
+                      {hasAddress
+                        ? "✓ Delivery address saved"
+                        : "• Add a delivery address"}
                     </span>
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
@@ -281,7 +308,11 @@ export function CheckoutPage() {
                       </Button>
                     ) : null}
                     {!hasAddress ? (
-                      <Button asChild size="sm" variant={!hasName || !hasPhone ? 'outline' : 'default'}>
+                      <Button
+                        asChild
+                        size="sm"
+                        variant={!hasName || !hasPhone ? "outline" : "default"}
+                      >
                         <Link to="/profile?tab=addresses">Add an address</Link>
                       </Button>
                     ) : null}
@@ -296,7 +327,12 @@ export function CheckoutPage() {
                   <CardTitle className="flex items-center gap-2 text-xl font-bold">
                     <MapPin className="size-5 text-primary" /> Delivery details
                   </CardTitle>
-                  <Button variant="ghost" size="sm" asChild className="h-8 rounded-full px-3 text-primary hover:bg-primary/10">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    asChild
+                    className="h-8 rounded-full px-3 text-primary hover:bg-primary/10"
+                  >
                     <Link to="/profile?tab=addresses">
                       <Plus className="mr-2 size-4" /> Add address
                     </Link>
@@ -306,15 +342,25 @@ export function CheckoutPage() {
               <CardContent className="flex flex-col gap-6 pt-6">
                 {addressError ? (
                   <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <span className="font-medium text-destructive">{addressError}</span>
-                    <Button variant="outline" size="sm" onClick={() => void reloadAddresses()}>
+                    <span className="font-medium text-destructive">
+                      {addressError}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void reloadAddresses()}
+                    >
                       Retry
                     </Button>
                   </div>
                 ) : null}
 
                 {addresses.length > 0 ? (
-                  <div className="flex flex-col gap-3" role="radiogroup" aria-label="Delivery address">
+                  <div
+                    className="flex flex-col gap-3"
+                    role="radiogroup"
+                    aria-label="Delivery address"
+                  >
                     {addresses.map((address) => {
                       const selected = activeAddressId === address._id;
                       return (
@@ -326,8 +372,8 @@ export function CheckoutPage() {
                           onClick={() => setSelectedAddressId(address._id)}
                           className={`flex w-full items-start gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
                             selected
-                              ? 'border-primary bg-primary/5'
-                              : 'border-muted bg-background hover:border-primary/50'
+                              ? "border-primary bg-primary/5"
+                              : "border-muted bg-background hover:border-primary/50"
                           }`}
                         >
                           <div className="mt-0.5 shrink-0">
@@ -339,9 +385,14 @@ export function CheckoutPage() {
                           </div>
                           <div className="flex-1">
                             <div className="mb-1 flex flex-wrap items-center gap-2">
-                              <span className="font-bold capitalize">{address.label}</span>
+                              <span className="font-bold capitalize">
+                                {address.label}
+                              </span>
                               {address.isDefault ? (
-                                <Badge variant="secondary" className="text-[10px] uppercase">
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] uppercase"
+                                >
                                   Default
                                 </Badge>
                               ) : null}
@@ -358,7 +409,8 @@ export function CheckoutPage() {
                   </div>
                 ) : !addressError ? (
                   <p className="text-sm text-muted-foreground">
-                    No saved addresses yet. Add one from your profile to continue.
+                    No saved addresses yet. Add one from your profile to
+                    continue.
                   </p>
                 ) : null}
 
@@ -391,10 +443,12 @@ export function CheckoutPage() {
                 <div className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
                   <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
                   <div>
-                    <p className="text-sm font-bold">Demo payment — no real charge</p>
+                    <p className="text-sm font-bold">
+                      Demo payment — no real charge
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      The selected label is for display only. The server records a
-                      mock payment and waits for demo confirmation.
+                      The selected label is for display only. The server records
+                      a mock payment and waits for demo confirmation.
                     </p>
                   </div>
                 </div>
@@ -404,7 +458,7 @@ export function CheckoutPage() {
                   icon={CreditCard}
                   title="Credit / Debit Card"
                   description="Demo card payment — no card details are collected or charged."
-                  selected={paymentMethod === 'card'}
+                  selected={paymentMethod === "card"}
                   onSelect={setPaymentMethod}
                 />
                 <PaymentOption
@@ -412,7 +466,7 @@ export function CheckoutPage() {
                   icon={Banknote}
                   title="Cash on Delivery"
                   description="Demo flow only. The order is still confirmed through the demo payment step."
-                  selected={paymentMethod === 'cash'}
+                  selected={paymentMethod === "cash"}
                   onSelect={setPaymentMethod}
                 />
               </CardContent>
@@ -422,13 +476,18 @@ export function CheckoutPage() {
           <div className="lg:col-span-5 xl:col-span-4">
             <Card className="sticky top-28 overflow-hidden rounded-3xl">
               <CardHeader className="border-b bg-muted/30 pb-5">
-                <CardTitle className="text-xl font-bold">Order summary</CardTitle>
+                <CardTitle className="text-xl font-bold">
+                  Order summary
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-6 px-6 pt-6">
-                <div className="no-scrollbar flex max-h-[300px] flex-col gap-4 overflow-y-auto pr-2">
+                <div className="no-scrollbar flex max-h-75 flex-col gap-4 overflow-y-auto pr-2">
                   {groups.flatMap((group) =>
                     group.items.map((item) => (
-                      <div key={item.menuItemId} className="flex items-center gap-3">
+                      <div
+                        key={item.menuItemId}
+                        className="flex items-center gap-3"
+                      >
                         <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
                           <img
                             src={item.image || dishPlaceholder}
@@ -438,9 +497,14 @@ export function CheckoutPage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="line-clamp-1 text-sm font-semibold">{item.name}</p>
+                            <p className="line-clamp-1 text-sm font-semibold">
+                              {item.name}
+                            </p>
                             {!item.isAvailable ? (
-                              <Badge variant="destructive" className="text-[9px] uppercase">
+                              <Badge
+                                variant="destructive"
+                                className="text-[9px] uppercase"
+                              >
                                 Unavailable
                               </Badge>
                             ) : null}
@@ -450,10 +514,12 @@ export function CheckoutPage() {
                           </p>
                         </div>
                         <div className="shrink-0 text-sm font-bold">
-                          {item.isAvailable ? formatCurrency(item.lineTotal) : '—'}
+                          {item.isAvailable
+                            ? formatCurrency(item.lineTotal)
+                            : "—"}
                         </div>
                       </div>
-                    ))
+                    )),
                   )}
                 </div>
 
@@ -470,7 +536,7 @@ export function CheckoutPage() {
                     <span>Delivery fee</span>
                     <span className="font-medium text-foreground">
                       {summary.deliveryFee === 0
-                        ? 'Free'
+                        ? "Free"
                         : formatCurrency(summary.deliveryFee)}
                     </span>
                   </div>
@@ -483,7 +549,9 @@ export function CheckoutPage() {
                 </div>
 
                 <div className="flex items-end justify-between border-t border-dotted pt-4">
-                  <span className="text-lg font-bold text-foreground">Total</span>
+                  <span className="text-lg font-bold text-foreground">
+                    Total
+                  </span>
                   <span className="text-3xl font-black tracking-tight text-primary">
                     {formatCurrency(summary.total)}
                   </span>
@@ -491,10 +559,10 @@ export function CheckoutPage() {
 
                 {hasUnavailableItems && !pendingPayment ? (
                   <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-xs font-medium text-destructive">
-                    Your cart contains unavailable items. Remove them from the{' '}
+                    Your cart contains unavailable items. Remove them from the{" "}
                     <Link to="/cart" className="underline">
                       cart
-                    </Link>{' '}
+                    </Link>{" "}
                     before placing this order.
                   </div>
                 ) : null}
@@ -518,7 +586,7 @@ export function CheckoutPage() {
                       Placing order...
                     </>
                   ) : pendingPayment ? (
-                    'Complete pending payment'
+                    "Complete pending payment"
                   ) : (
                     `Place order • ${formatCurrency(summary.total)}`
                   )}
@@ -533,7 +601,7 @@ export function CheckoutPage() {
         </div>
       </div>
 
-      <div className="fixed bottom-[60px] left-0 right-0 z-40 border-t border-border bg-background p-4 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] md:bottom-0 lg:hidden">
+      <div className="fixed bottom-15 left-0 right-0 z-40 border-t border-border bg-background p-4 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] md:bottom-0 lg:hidden">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-sm text-muted-foreground">Total</span>
           <span className="text-2xl font-black text-primary">
@@ -551,7 +619,7 @@ export function CheckoutPage() {
               Placing order...
             </>
           ) : pendingPayment ? (
-            'Complete pending payment'
+            "Complete pending payment"
           ) : (
             `Place order • ${formatCurrency(summary.total)}`
           )}
@@ -583,9 +651,11 @@ export function CheckoutPage() {
                   {formatCurrency(paymentSession.amount)}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {paymentSession.orderCount}{' '}
-                  {paymentSession.orderCount === 1 ? 'restaurant order' : 'restaurant orders'} · Mock
-                  payment
+                  {paymentSession.orderCount}{" "}
+                  {paymentSession.orderCount === 1
+                    ? "restaurant order"
+                    : "restaurant orders"}{" "}
+                  · Mock payment
                 </p>
               </div>
               <p className="break-all rounded-xl border bg-background p-3 font-mono text-[10px] text-muted-foreground">
@@ -598,18 +668,18 @@ export function CheckoutPage() {
             <Button
               variant="outline"
               disabled={Boolean(payingOutcome)}
-              onClick={() => void confirmPayment('FAILED')}
+              onClick={() => void confirmPayment("FAILED")}
             >
-              {payingOutcome === 'FAILED' ? (
+              {payingOutcome === "FAILED" ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
               Simulate failure
             </Button>
             <Button
               disabled={Boolean(payingOutcome)}
-              onClick={() => void confirmPayment('SUCCESS')}
+              onClick={() => void confirmPayment("SUCCESS")}
             >
-              {payingOutcome === 'SUCCESS' ? (
+              {payingOutcome === "SUCCESS" ? (
                 <Loader2 className="mr-2 size-4 animate-spin" />
               ) : null}
               Pay now (demo)

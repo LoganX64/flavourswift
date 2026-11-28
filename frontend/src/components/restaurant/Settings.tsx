@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useEffect, useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   CheckIcon,
   EyeIcon,
@@ -16,19 +16,19 @@ import {
   PhoneIcon,
   ShieldIcon,
   StoreIcon,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   getRestaurantMe,
   updateRestaurantMe,
   type Restaurant,
-} from '@/api/restaurant.api';
-import { authApi } from '@/api/auth.api';
-import { updateMyPassword, updateMyProfile } from '@/api/user.api';
-import { addressApi, type Address } from '@/api/address.api';
-import { getApiErrorMessage } from '@/utils/api-error';
-import { isValidHttpUrl } from '@/utils/url';
-import { toast } from 'sonner';
+} from "@/api/restaurant.api";
+import { authApi } from "@/api/auth.api";
+import { updateMyPassword, updateMyProfile } from "@/api/user.api";
+import { addressApi, type Address } from "@/api/address.api";
+import { getApiErrorMessage } from "@/utils/api-error";
+import { isValidHttpUrl } from "@/utils/url";
+import { toast } from "sonner";
 
 interface ProfileFormState {
   userName: string;
@@ -57,45 +57,45 @@ interface PasswordFormState {
 type PasswordErrors = Partial<Record<keyof PasswordFormState, string>>;
 
 const emptyProfileForm: ProfileFormState = {
-  userName: '',
-  userEmail: '',
-  userPhone: '',
-  restaurantName: '',
-  restaurantDescription: '',
-  cuisines: '',
-  imageUrl: '',
-  deliveryFee: '2.99',
-  estimatedDeliveryTime: '30',
-  addressLine: '',
-  city: '',
-  state: '',
-  pincode: '',
+  userName: "",
+  userEmail: "",
+  userPhone: "",
+  restaurantName: "",
+  restaurantDescription: "",
+  cuisines: "",
+  imageUrl: "",
+  deliveryFee: "2.99",
+  estimatedDeliveryTime: "30",
+  addressLine: "",
+  city: "",
+  state: "",
+  pincode: "",
 };
 
 const emptyPasswordForm: PasswordFormState = {
-  currentPassword: '',
-  newPassword: '',
-  confirmPassword: '',
+  currentPassword: "",
+  newPassword: "",
+  confirmPassword: "",
 };
 
 const PHONE_PATTERN = /^\+?[0-9]{10,15}$/;
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 const PASSWORD_RULES = [
-  { label: 'Minimum 8 characters', test: (value: string) => value.length >= 8 },
+  { label: "Minimum 8 characters", test: (value: string) => value.length >= 8 },
   {
-    label: 'At least one uppercase letter (A–Z)',
+    label: "At least one uppercase letter (A–Z)",
     test: (value: string) => /[A-Z]/.test(value),
   },
   {
-    label: 'At least one lowercase letter (a–z)',
+    label: "At least one lowercase letter (a–z)",
     test: (value: string) => /[a-z]/.test(value),
   },
   {
-    label: 'At least one number (0–9)',
+    label: "At least one number (0–9)",
     test: (value: string) => /[0-9]/.test(value),
   },
   {
-    label: 'At least one special character (!@#$ etc.)',
+    label: "At least one special character (!@#$ etc.)",
     test: (value: string) => /[^A-Za-z0-9]/.test(value),
   },
 ] as const;
@@ -103,7 +103,7 @@ const PASSWORD_RULES = [
 function parseCuisines(value: string): string[] {
   const seen = new Set<string>();
   return value
-    .split(',')
+    .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => {
       if (!entry) return false;
@@ -151,29 +151,29 @@ export function Settings() {
       setAddress(existingAddress);
 
       const data: ProfileFormState = {
-        userName: currentUser.name || '',
-        userEmail: currentUser.email || '',
-        userPhone: currentUser.phone || '',
-        restaurantName: currentRestaurant?.name || '',
-        restaurantDescription: currentRestaurant?.description || '',
-        cuisines: (currentRestaurant?.cuisines ?? []).join(', '),
-        imageUrl: currentRestaurant?.imageUrl || '',
+        userName: currentUser.name || "",
+        userEmail: currentUser.email || "",
+        userPhone: currentUser.phone || "",
+        restaurantName: currentRestaurant?.name || "",
+        restaurantDescription: currentRestaurant?.description || "",
+        cuisines: (currentRestaurant?.cuisines ?? []).join(", "),
+        imageUrl: currentRestaurant?.imageUrl || "",
         deliveryFee: String(currentRestaurant?.deliveryFee ?? 2.99),
         estimatedDeliveryTime: String(
-          currentRestaurant?.estimatedDeliveryTime ?? 30
+          currentRestaurant?.estimatedDeliveryTime ?? 30,
         ),
         addressLine:
-          existingAddress?.addressLine || currentRestaurant?.addressLine || '',
-        city: existingAddress?.city || currentRestaurant?.city || '',
-        state: existingAddress?.state || currentRestaurant?.state || '',
-        pincode: existingAddress?.pincode || currentRestaurant?.pincode || '',
+          existingAddress?.addressLine || currentRestaurant?.addressLine || "",
+        city: existingAddress?.city || currentRestaurant?.city || "",
+        state: existingAddress?.state || currentRestaurant?.state || "",
+        pincode: existingAddress?.pincode || currentRestaurant?.pincode || "",
       };
 
       setFormData(data);
       setInitialData(data);
       setProfileErrors({});
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to load details'));
+      toast.error(getApiErrorMessage(error, "Failed to load details"));
     } finally {
       setIsLoading(false);
     }
@@ -186,7 +186,7 @@ export function Settings() {
   }, []);
 
   const handleInputChange = (
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { id, value } = event.target;
     setFormData((current) => ({ ...current, [id]: value }));
@@ -196,66 +196,72 @@ export function Settings() {
   const addressRequired =
     Boolean(restaurant) ||
     Boolean(address) ||
-    [formData.addressLine, formData.city, formData.state, formData.pincode].some(
-      (value) => value.trim().length > 0
-    );
+    [
+      formData.addressLine,
+      formData.city,
+      formData.state,
+      formData.pincode,
+    ].some((value) => value.trim().length > 0);
 
   const validateProfile = (): ProfileErrors => {
     const errors: ProfileErrors = {};
 
     if (!formData.userName.trim()) {
-      errors.userName = 'Owner name is required.';
+      errors.userName = "Owner name is required.";
     }
 
     if (!PHONE_PATTERN.test(formData.userPhone.trim())) {
-      errors.userPhone = 'Enter 10–15 digits, optionally starting with +.';
+      errors.userPhone = "Enter 10–15 digits, optionally starting with +.";
     }
 
     if (restaurant && !formData.restaurantName.trim()) {
-      errors.restaurantName = 'Restaurant name is required.';
+      errors.restaurantName = "Restaurant name is required.";
     }
 
     if (restaurant) {
       const cuisines = parseCuisines(formData.cuisines);
       if (cuisines.length > 10) {
-        errors.cuisines = 'Add at most 10 cuisines.';
+        errors.cuisines = "Add at most 10 cuisines.";
       } else if (cuisines.some((cuisine) => cuisine.length > 40)) {
-        errors.cuisines = 'Each cuisine must be 40 characters or fewer.';
+        errors.cuisines = "Each cuisine must be 40 characters or fewer.";
       }
 
-      if (formData.imageUrl.trim() && !isValidHttpUrl(formData.imageUrl.trim())) {
-        errors.imageUrl = 'Enter a valid http(s) image URL.';
+      if (
+        formData.imageUrl.trim() &&
+        !isValidHttpUrl(formData.imageUrl.trim())
+      ) {
+        errors.imageUrl = "Enter a valid http(s) image URL.";
       }
 
       const deliveryFee = Number(formData.deliveryFee);
       if (
-        formData.deliveryFee.trim() === '' ||
+        formData.deliveryFee.trim() === "" ||
         !Number.isFinite(deliveryFee) ||
         deliveryFee < 0
       ) {
-        errors.deliveryFee = 'Delivery fee must be 0 or more.';
+        errors.deliveryFee = "Delivery fee must be 0 or more.";
       }
 
       const deliveryTime = Number(formData.estimatedDeliveryTime);
       if (
-        formData.estimatedDeliveryTime.trim() === '' ||
+        formData.estimatedDeliveryTime.trim() === "" ||
         !Number.isInteger(deliveryTime) ||
         deliveryTime < 1 ||
         deliveryTime > 240
       ) {
         errors.estimatedDeliveryTime =
-          'Delivery time must be a whole number between 1 and 240 minutes.';
+          "Delivery time must be a whole number between 1 and 240 minutes.";
       }
     }
 
     if (addressRequired) {
       if (!formData.addressLine.trim()) {
-        errors.addressLine = 'Street address is required.';
+        errors.addressLine = "Street address is required.";
       }
-      if (!formData.city.trim()) errors.city = 'City is required.';
-      if (!formData.state.trim()) errors.state = 'State is required.';
+      if (!formData.city.trim()) errors.city = "City is required.";
+      if (!formData.state.trim()) errors.state = "State is required.";
       if (!PINCODE_PATTERN.test(formData.pincode.trim())) {
-        errors.pincode = 'Enter a valid pincode.';
+        errors.pincode = "Enter a valid pincode.";
       }
     }
 
@@ -266,7 +272,7 @@ export function Settings() {
     const errors = validateProfile();
     if (Object.keys(errors).length > 0) {
       setProfileErrors(errors);
-      toast.error('Please fix the highlighted fields.');
+      toast.error("Please fix the highlighted fields.");
       return;
     }
 
@@ -280,7 +286,7 @@ export function Settings() {
 
       if (addressRequired) {
         const addressPayload = {
-          label: 'home' as const,
+          label: "home" as const,
           addressLine: formData.addressLine.trim(),
           city: formData.city.trim(),
           state: formData.state.trim(),
@@ -311,9 +317,9 @@ export function Settings() {
       }
 
       await fetchData();
-      toast.success('Profile updated successfully.');
+      toast.success("Profile updated successfully.");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to update profile'));
+      toast.error(getApiErrorMessage(error, "Failed to update profile"));
     } finally {
       setIsSaving(false);
     }
@@ -323,20 +329,20 @@ export function Settings() {
     const errors: PasswordErrors = {};
 
     if (!passwordForm.currentPassword) {
-      errors.currentPassword = 'Current password is required.';
+      errors.currentPassword = "Current password is required.";
     }
 
     if (!passwordForm.newPassword) {
-      errors.newPassword = 'New password is required.';
+      errors.newPassword = "New password is required.";
     } else if (
       !PASSWORD_RULES.every((rule) => rule.test(passwordForm.newPassword))
     ) {
       errors.newPassword =
-        'Use at least 8 characters with uppercase, lowercase, a number and a special character.';
+        "Use at least 8 characters with uppercase, lowercase, a number and a special character.";
     }
 
     if (passwordForm.confirmPassword !== passwordForm.newPassword) {
-      errors.confirmPassword = 'Passwords do not match.';
+      errors.confirmPassword = "Passwords do not match.";
     }
 
     return errors;
@@ -356,11 +362,11 @@ export function Settings() {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
-      toast.success('Password changed successfully.');
+      toast.success("Password changed successfully.");
       setPasswordForm(emptyPasswordForm);
       setPasswordErrors({});
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to change password'));
+      toast.error(getApiErrorMessage(error, "Failed to change password"));
     } finally {
       setIsChangingPassword(false);
     }
@@ -368,37 +374,37 @@ export function Settings() {
 
   const hasChanges = initialData
     ? (Object.keys(formData) as Array<keyof ProfileFormState>).some(
-        (key) => formData[key] !== initialData[key]
+        (key) => formData[key] !== initialData[key],
       )
     : false;
 
   const passwordStrength = PASSWORD_RULES.reduce(
     (score, rule) => (rule.test(passwordForm.newPassword) ? score + 1 : score),
-    0
+    0,
   );
   const passwordStrengthLabel = [
-    '',
-    'Very Weak',
-    'Weak',
-    'Fair',
-    'Strong',
-    'Very Strong',
+    "",
+    "Very Weak",
+    "Weak",
+    "Fair",
+    "Strong",
+    "Very Strong",
   ][passwordStrength];
   const passwordStrengthColor = [
-    '',
-    'bg-red-500',
-    'bg-orange-500',
-    'bg-yellow-500',
-    'bg-blue-500',
-    'bg-green-500',
+    "",
+    "bg-red-500",
+    "bg-orange-500",
+    "bg-yellow-500",
+    "bg-blue-500",
+    "bg-green-500",
   ][passwordStrength];
 
   if (isLoading) {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-[420px] w-full rounded-2xl" />
-        <Skeleton className="h-[360px] w-full rounded-2xl" />
+        <Skeleton className="h-105 w-full rounded-2xl" />
+        <Skeleton className="h-90 w-full rounded-2xl" />
       </div>
     );
   }
@@ -407,14 +413,14 @@ export function Settings() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-10 animate-in fade-in duration-300">
       <section className="flex flex-col items-center gap-4 rounded-2xl bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
         <Avatar className="size-16 shrink-0 border-2 border-background shadow-sm sm:size-20">
-          <AvatarImage src={restaurant?.imageUrl || ''} />
+          <AvatarImage src={restaurant?.imageUrl || ""} />
           <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
-            {restaurant?.name?.substring(0, 2).toUpperCase() || 'RE'}
+            {restaurant?.name?.substring(0, 2).toUpperCase() || "RE"}
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-col gap-1 text-center sm:text-left">
           <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-            {restaurant?.name || 'Restaurant Name'}
+            {restaurant?.name || "Restaurant Name"}
           </h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
             Manage your restaurant profile and account settings.
@@ -422,13 +428,13 @@ export function Settings() {
           <div className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
             <span
               className={cn(
-                'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold",
                 restaurant?.isApproved
-                  ? 'bg-emerald-500/10 text-emerald-700'
-                  : 'bg-amber-500/10 text-amber-700'
+                  ? "bg-emerald-500/10 text-emerald-700"
+                  : "bg-amber-500/10 text-amber-700",
               )}
             >
-              {restaurant?.isApproved ? 'Verified Partner' : 'Pending Approval'}
+              {restaurant?.isApproved ? "Verified Partner" : "Pending Approval"}
             </span>
             {restaurant?.isActive && (
               <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
@@ -668,7 +674,9 @@ export function Settings() {
             <LockIcon className="size-4.5" />
           </span>
           <div>
-            <h2 className="text-sm font-bold tracking-tight">Change Password</h2>
+            <h2 className="text-sm font-bold tracking-tight">
+              Change Password
+            </h2>
             <p className="text-xs text-muted-foreground">
               Update your password to keep your account secure.
             </p>
@@ -687,7 +695,7 @@ export function Settings() {
             <div className="relative">
               <Input
                 id="currentPassword"
-                type={showCurrentPassword ? 'text' : 'password'}
+                type={showCurrentPassword ? "text" : "password"}
                 value={passwordForm.currentPassword}
                 onChange={(event) => {
                   setPasswordForm((current) => ({
@@ -707,8 +715,8 @@ export function Settings() {
                 onClick={() => setShowCurrentPassword((current) => !current)}
                 aria-label={
                   showCurrentPassword
-                    ? 'Hide current password'
-                    : 'Show current password'
+                    ? "Hide current password"
+                    : "Show current password"
                 }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
               >
@@ -727,7 +735,7 @@ export function Settings() {
             <div className="relative">
               <Input
                 id="newPassword"
-                type={showNewPassword ? 'text' : 'password'}
+                type={showNewPassword ? "text" : "password"}
                 value={passwordForm.newPassword}
                 onChange={(event) => {
                   setPasswordForm((current) => ({
@@ -746,7 +754,7 @@ export function Settings() {
                 type="button"
                 onClick={() => setShowNewPassword((current) => !current)}
                 aria-label={
-                  showNewPassword ? 'Hide new password' : 'Show new password'
+                  showNewPassword ? "Hide new password" : "Show new password"
                 }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
               >
@@ -764,16 +772,16 @@ export function Settings() {
                     <div
                       key={step}
                       className={cn(
-                        'h-1.5 flex-1 rounded-full transition-all',
+                        "h-1.5 flex-1 rounded-full transition-all",
                         step <= passwordStrength
                           ? passwordStrengthColor
-                          : 'bg-muted'
+                          : "bg-muted",
                       )}
                     />
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Strength:{' '}
+                  Strength:{" "}
                   <span className="font-medium">{passwordStrengthLabel}</span>
                 </p>
               </div>
@@ -786,7 +794,7 @@ export function Settings() {
             <div className="relative">
               <Input
                 id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
+                type={showConfirmPassword ? "text" : "password"}
                 value={passwordForm.confirmPassword}
                 onChange={(event) => {
                   setPasswordForm((current) => ({
@@ -800,11 +808,10 @@ export function Settings() {
                 }}
                 placeholder="Re-enter new password"
                 className={cn(
-                  'pr-10',
+                  "pr-10",
                   passwordForm.confirmPassword &&
-                    passwordForm.confirmPassword !==
-                      passwordForm.newPassword &&
-                    'border-destructive focus-visible:ring-destructive'
+                    passwordForm.confirmPassword !== passwordForm.newPassword &&
+                    "border-destructive focus-visible:ring-destructive",
                 )}
               />
               <button
@@ -812,8 +819,8 @@ export function Settings() {
                 onClick={() => setShowConfirmPassword((current) => !current)}
                 aria-label={
                   showConfirmPassword
-                    ? 'Hide confirm password'
-                    : 'Show confirm password'
+                    ? "Hide confirm password"
+                    : "Show confirm password"
                 }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
               >
@@ -844,7 +851,7 @@ export function Settings() {
             ) : (
               <LockIcon className="size-4" />
             )}
-            {isChangingPassword ? 'Updating…' : 'Update Password'}
+            {isChangingPassword ? "Updating…" : "Update Password"}
           </Button>
         </form>
 
@@ -870,16 +877,16 @@ export function Settings() {
                 <li
                   key={rule.label}
                   className={cn(
-                    'flex items-start gap-2 text-xs transition-colors',
-                    met ? 'text-emerald-600' : 'text-muted-foreground'
+                    "flex items-start gap-2 text-xs transition-colors",
+                    met ? "text-emerald-600" : "text-muted-foreground",
                   )}
                 >
                   <span
                     className={cn(
-                      'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full transition-colors',
+                      "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full transition-colors",
                       met
-                        ? 'bg-emerald-100 text-emerald-600'
-                        : 'bg-muted text-muted-foreground'
+                        ? "bg-emerald-100 text-emerald-600"
+                        : "bg-muted text-muted-foreground",
                     )}
                   >
                     <CheckIcon className="size-2.5" />

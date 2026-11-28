@@ -1,62 +1,62 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from '@/components/ui/sidebar';
-import { AdminSidebar } from '@/components/admin/AdminSidebar';
-import { useAuth } from '@/hooks/useAuth';
-import { cn } from '@/lib/utils';
-import { getSidebarDefaultOpen } from '@/utils/sidebar-state';
-import { Toaster } from '@/components/ui/sonner';
+} from "@/components/ui/sidebar";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
+import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
+import { Toaster } from "@/components/ui/sonner";
 import {
   LayoutDashboardIcon,
   Settings2Icon,
   ShoppingBagIcon,
   StoreIcon,
   UsersIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 const mobileNavItems = [
   {
-    to: '/admin/dashboard',
-    label: 'Dashboard',
+    to: "/admin/dashboard",
+    label: "Dashboard",
     icon: LayoutDashboardIcon,
     end: true,
   },
   {
-    to: '/admin/dashboard/restaurants',
-    label: 'Restaurants',
+    to: "/admin/dashboard/restaurants",
+    label: "Restaurants",
     icon: StoreIcon,
     end: false,
   },
   {
-    to: '/admin/dashboard/orders',
-    label: 'Orders',
+    to: "/admin/dashboard/orders",
+    label: "Orders",
     icon: ShoppingBagIcon,
     end: false,
   },
   {
-    to: '/admin/dashboard/users',
-    label: 'Users',
+    to: "/admin/dashboard/users",
+    label: "Users",
     icon: UsersIcon,
     end: false,
   },
   {
-    to: '/admin/dashboard/settings',
-    label: 'Settings',
+    to: "/admin/dashboard/settings",
+    label: "Settings",
     icon: Settings2Icon,
     end: false,
   },
 ];
 
 const sectionTitles: Record<string, string> = {
-  '/admin/dashboard': 'Dashboard',
-  '/admin/dashboard/restaurants': 'Restaurants',
-  '/admin/dashboard/orders': 'Orders',
-  '/admin/dashboard/users': 'Users',
-  '/admin/dashboard/analytics': 'Analytics',
-  '/admin/dashboard/settings': 'Settings',
+  "/admin/dashboard": "Dashboard",
+  "/admin/dashboard/restaurants": "Restaurants",
+  "/admin/dashboard/orders": "Orders",
+  "/admin/dashboard/users": "Users",
+  "/admin/dashboard/analytics": "Analytics",
+  "/admin/dashboard/settings": "Settings",
 };
 
 export default function AdminDashboard() {
@@ -64,11 +64,11 @@ export default function AdminDashboard() {
   const location = useLocation();
   const { logout } = useAuth();
 
-  const currentSection = sectionTitles[location.pathname] ?? 'Dashboard';
+  const currentSection = sectionTitles[location.pathname] ?? "Dashboard";
 
   const handleLogout = async () => {
     await logout();
-    navigate('/admin/login', { replace: true });
+    navigate("/admin/login", { replace: true });
   };
 
   return (
@@ -88,7 +88,7 @@ export default function AdminDashboard() {
           </header>
 
           <main className="flex-1 p-4 lg:p-6">
-            <div className="mx-auto w-full max-w-[1400px]">
+            <div className="mx-auto w-full max-w-350">
               <Outlet />
             </div>
           </main>
@@ -102,10 +102,10 @@ export default function AdminDashboard() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex h-full flex-1 flex-col items-center justify-center gap-0.5 transition-colors',
+                  "flex h-full flex-1 flex-col items-center justify-center gap-0.5 transition-colors",
                   isActive
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground",
                 )
               }
             >

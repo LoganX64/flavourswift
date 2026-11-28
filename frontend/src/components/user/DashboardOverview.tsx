@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowRightIcon,
   ClockIcon,
@@ -9,41 +9,46 @@ import {
   PencilIcon,
   PlusIcon,
   ShoppingBagIcon,
-} from "lucide-react"
-import { addressApi, type Address } from "@/api/address.api"
-import { PersonalInfo } from "./PersonalInfo"
-import { CustomerOrderStatusBadge } from "./orders/CustomerOrderStatusBadge"
-import { useCustomerOrders } from "@/hooks/useCustomerOrders"
-import { restaurantPlaceholder } from "@/utils/catalog"
+} from "lucide-react";
+import { addressApi, type Address } from "@/api/address.api";
+import { PersonalInfo } from "./PersonalInfo";
+import { CustomerOrderStatusBadge } from "./orders/CustomerOrderStatusBadge";
+import { useCustomerOrders } from "@/hooks/useCustomerOrders";
+import { restaurantPlaceholder } from "@/utils/catalog";
 import {
   formatCurrency,
   formatOrderDate,
   getOrderRestaurantImage,
   getOrderRestaurantName,
-} from "@/utils/order-status"
+} from "@/utils/order-status";
 
 /** Flat house image used by the default-address card. */
-const HOME_ILLUSTRATION = "/assets/Orange-Roofed%20Garden%20Home.png"
+const HOME_ILLUSTRATION = "/assets/Orange-Roofed%20Garden%20Home.png";
 
-export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) => void }) {
-  const [defaultAddress, setDefaultAddress] = useState<Address | null>(null)
-  const [loadingAddress, setLoadingAddress] = useState(true)
+export function DashboardOverview({
+  onTabChange,
+}: {
+  onTabChange: (tab: string) => void;
+}) {
+  const [defaultAddress, setDefaultAddress] = useState<Address | null>(null);
+  const [loadingAddress, setLoadingAddress] = useState(true);
 
   const { orders, isLoading: loadingOrders } = useCustomerOrders({
     poll: false,
     limit: 3,
-  })
-  const recentOrders = orders
+  });
+  const recentOrders = orders;
 
   useEffect(() => {
-    addressApi.getAll()
+    addressApi
+      .getAll()
       .then((addresses) => {
-        const def = addresses.find(a => a.isDefault) || addresses[0] || null;
-        setDefaultAddress(def)
+        const def = addresses.find((a) => a.isDefault) || addresses[0] || null;
+        setDefaultAddress(def);
       })
       .catch((err) => console.error("Failed to load addresses", err))
-      .finally(() => setLoadingAddress(false))
-  }, [])
+      .finally(() => setLoadingAddress(false));
+  }, []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,7 +57,7 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
         <PersonalInfo />
 
         {loadingAddress ? (
-          <Skeleton className="h-full min-h-[200px] w-full rounded-2xl" />
+          <Skeleton className="h-full min-h-50 w-full rounded-2xl" />
         ) : defaultAddress ? (
           <div className="flex h-full flex-col rounded-2xl bg-card p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-2">
@@ -91,11 +96,12 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
                 className="h-24 w-40 shrink-0 object-contain sm:h-28 sm:w-48"
               />
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-medium leading-relaxed text-foreground">
+                <p className="wrap-break-word text-sm font-medium leading-relaxed text-foreground">
                   {defaultAddress.addressLine}
                 </p>
-                <p className="mt-0.5 break-words text-xs text-muted-foreground">
-                  {defaultAddress.city}, {defaultAddress.state} {defaultAddress.pincode}
+                <p className="mt-0.5 wrap-break-word text-xs text-muted-foreground">
+                  {defaultAddress.city}, {defaultAddress.state}{" "}
+                  {defaultAddress.pincode}
                 </p>
               </div>
             </div>
@@ -110,7 +116,7 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
             </Button>
           </div>
         ) : (
-          <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 rounded-2xl bg-card p-6 text-center shadow-sm">
+          <div className="flex h-full min-h-50 flex-col items-center justify-center gap-3 rounded-2xl bg-card p-6 text-center shadow-sm">
             <img
               src={HOME_ILLUSTRATION}
               alt=""
@@ -171,7 +177,7 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
           <div className="flex flex-col gap-3">
             {recentOrders.map((order) => {
               const image =
-                getOrderRestaurantImage(order) || restaurantPlaceholder
+                getOrderRestaurantImage(order) || restaurantPlaceholder;
 
               return (
                 <div
@@ -191,7 +197,9 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
                       <CustomerOrderStatusBadge status={order.status} />
                     </div>
                     <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                      {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
+                      {order.items
+                        .map((i) => `${i.quantity}× ${i.name}`)
+                        .join(", ")}
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <ClockIcon className="size-3.5 shrink-0" />
@@ -213,11 +221,11 @@ export function DashboardOverview({ onTabChange }: { onTabChange: (tab: string) 
                     </Button>
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </section>
     </div>
-  )
+  );
 }

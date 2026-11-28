@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ImagePlusIcon, Loader2 } from 'lucide-react';
+import { useMemo, useState } from "react";
+import { ImagePlusIcon, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -7,23 +7,23 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import type { Category } from '@/api/category.api';
-import type { MenuItem, MenuItemPayload } from '@/api/menu.api';
-import { isValidHttpUrl } from '@/utils/url';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import type { Category } from "@/api/category.api";
+import type { MenuItem, MenuItemPayload } from "@/api/menu.api";
+import { isValidHttpUrl } from "@/utils/url";
+import { cn } from "@/lib/utils";
 
 interface MenuFormDialogProps {
   open: boolean;
@@ -55,35 +55,35 @@ interface FormState {
 }
 
 const emptyForm: FormState = {
-  name: '',
-  price: '',
-  description: '',
-  categoryName: '',
+  name: "",
+  price: "",
+  description: "",
+  categoryName: "",
   isVeg: false,
-  tags: '',
-  imageUrl: '',
+  tags: "",
+  imageUrl: "",
 };
 
 function buildInitialForm(
   item: MenuItem | null | undefined,
   initialCategoryName: string | undefined,
-  categories: Category[]
+  categories: Category[],
 ): FormState {
   if (item) {
     return {
       name: item.name,
       price: item.price.toString(),
-      description: item.description || '',
+      description: item.description || "",
       categoryName: item.category,
       isVeg: item.isVeg === true,
-      tags: (item.tags ?? []).join(', '),
-      imageUrl: item.image ?? '',
+      tags: (item.tags ?? []).join(", "),
+      imageUrl: item.image ?? "",
     };
   }
 
   return {
     ...emptyForm,
-    categoryName: initialCategoryName || categories[0]?.name || '',
+    categoryName: initialCategoryName || categories[0]?.name || "",
   };
 }
 
@@ -96,19 +96,19 @@ function MenuFormContent({
   onClose,
 }: MenuFormContentProps) {
   const [form, setForm] = useState<FormState>(() =>
-    buildInitialForm(item, initialCategoryName, categories)
+    buildInitialForm(item, initialCategoryName, categories),
   );
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
 
   const previewUrl = useMemo(
-    () => form.imageUrl.trim() || item?.image || '',
-    [form.imageUrl, item]
+    () => form.imageUrl.trim() || item?.image || "",
+    [form.imageUrl, item],
   );
   const imageUrlError =
     form.imageUrl.trim() && !isValidHttpUrl(form.imageUrl.trim())
-      ? 'Enter a valid http(s) image URL.'
-      : '';
+      ? "Enter a valid http(s) image URL."
+      : "";
   const showPreview = Boolean(previewUrl) && !imageUrlError && !imageFailed;
 
   const canSubmit =
@@ -122,22 +122,22 @@ function MenuFormContent({
       setError(
         imageUrlError
           ? imageUrlError
-          : 'Name, a valid price and a category are required.'
+          : "Name, a valid price and a category are required.",
       );
       return;
     }
 
     const tags = form.tags
-      .split(',')
+      .split(",")
       .map((tag) => tag.trim())
       .filter(Boolean);
 
     if (tags.length > 5) {
-      setError('Add at most 5 tags.');
+      setError("Add at most 5 tags.");
       return;
     }
     if (tags.some((tag) => tag.length > 24)) {
-      setError('Each tag must be 24 characters or fewer.');
+      setError("Each tag must be 24 characters or fewer.");
       return;
     }
 
@@ -162,32 +162,32 @@ function MenuFormContent({
   };
 
   return (
-    <DialogContent className="max-h-[92dvh] gap-4 overflow-y-auto p-5 sm:max-w-[760px]">
+    <DialogContent className="max-h-[92dvh] gap-4 overflow-y-auto p-5 sm:max-w-190">
       <DialogHeader className="gap-1">
-        <DialogTitle>{item ? 'Edit Item' : 'Add New Item'}</DialogTitle>
+        <DialogTitle>{item ? "Edit Item" : "Add New Item"}</DialogTitle>
         <DialogDescription>
           {item
-            ? 'Update the details of this dish.'
-            : 'Add a new dish to your menu.'}
+            ? "Update the details of this dish."
+            : "Add a new dish to your menu."}
         </DialogDescription>
       </DialogHeader>
 
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
-          <div className="relative flex aspect-[4/3] w-full self-start items-center justify-center overflow-hidden rounded-xl border bg-muted/40 sm:aspect-auto sm:h-[220px]">
+          <div className="relative flex aspect-4/3 w-full self-start items-center justify-center overflow-hidden rounded-xl border bg-muted/40 sm:aspect-auto sm:h-55">
             <span
               className={cn(
-                'absolute left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm backdrop-blur-sm transition-colors duration-200',
-                form.isVeg ? 'text-emerald-700' : 'text-red-700'
+                "absolute left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm backdrop-blur-sm transition-colors duration-200",
+                form.isVeg ? "text-emerald-700" : "text-red-700",
               )}
             >
               <span
                 className={cn(
-                  'size-1.5 rounded-full transition-colors duration-200',
-                  form.isVeg ? 'bg-emerald-500' : 'bg-red-500'
+                  "size-1.5 rounded-full transition-colors duration-200",
+                  form.isVeg ? "bg-emerald-500" : "bg-red-500",
                 )}
               />
-              {form.isVeg ? 'Veg' : 'Non-Veg'}
+              {form.isVeg ? "Veg" : "Non-Veg"}
             </span>
             {showPreview ? (
               <img
@@ -202,10 +202,10 @@ function MenuFormContent({
                 <ImagePlusIcon className="size-9 text-muted-foreground/50" />
                 <p className="text-xs text-muted-foreground">
                   {imageFailed
-                    ? 'Could not load this image'
+                    ? "Could not load this image"
                     : imageUrlError
-                      ? 'Enter a valid URL to preview'
-                      : 'Image preview'}
+                      ? "Enter a valid URL to preview"
+                      : "Image preview"}
                 </p>
               </div>
             )}
@@ -362,7 +362,7 @@ function MenuFormContent({
                 }))
               }
               placeholder="What makes this dish special?"
-              className="min-h-[76px] resize-none bg-muted/40"
+              className="min-h-19 resize-none bg-muted/40"
             />
           </div>
           <div className="grid content-start gap-1.5">
@@ -389,16 +389,12 @@ function MenuFormContent({
       </div>
 
       <DialogFooter className="gap-2">
-        <Button
-          variant="outline"
-          onClick={onClose}
-          disabled={isSaving}
-        >
+        <Button variant="outline" onClick={onClose} disabled={isSaving}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={isSaving || !canSubmit}>
           {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}
-          {item ? 'Update Item' : 'Save Item'}
+          {item ? "Update Item" : "Save Item"}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -418,7 +414,7 @@ export function MenuFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
         <MenuFormContent
-          key={item?._id ?? 'new'}
+          key={item?._id ?? "new"}
           categories={categories}
           item={item}
           initialCategoryName={initialCategoryName}

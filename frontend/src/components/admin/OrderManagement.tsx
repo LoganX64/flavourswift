@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CalendarDaysIcon,
   EyeIcon,
@@ -8,7 +8,7 @@ import {
   RotateCwIcon,
   SearchIcon,
   XIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -16,64 +16,61 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   DataTableColumnToggle,
   DataTableFilters,
   DataTablePagination,
   DataTableSurface,
   DataTableToolbar,
-} from '@/components/ui/data-table';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+} from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
-} from '@/components/admin/AdminFeedback';
-import { AdminOrderStatusBadge } from '@/components/admin/AdminStatusBadge';
-import { OrderDetailDialog } from '@/components/admin/OrderDetailDialog';
-import { useAdminOrders } from '@/hooks/useAdminOrders';
-import { useAdminRestaurantOptions } from '@/hooks/useAdminRestaurants';
-import type {
-  AdminOrderFilters,
-  AdminOrderStatus,
-} from '@/api/admin.api';
+} from "@/components/admin/AdminFeedback";
+import { AdminOrderStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { OrderDetailDialog } from "@/components/admin/OrderDetailDialog";
+import { useAdminOrders } from "@/hooks/useAdminOrders";
+import { useAdminRestaurantOptions } from "@/hooks/useAdminRestaurants";
+import type { AdminOrderFilters, AdminOrderStatus } from "@/api/admin.api";
 import {
   formatCurrency,
   formatOrderDate,
   formatOrderId,
   getOrderStatusLabel,
-} from '@/utils/order-status';
-import { cn } from '@/lib/utils';
+} from "@/utils/order-status";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZES = [10, 20, 50] as const;
 
-type OrderColumn = 'restaurant' | 'placed';
+type OrderColumn = "restaurant" | "placed";
 
 const ORDER_STATUSES: AdminOrderStatus[] = [
-  'placed',
-  'accepted',
-  'preparing',
-  'out_for_delivery',
-  'delivered',
-  'rejected',
-  'cancelled',
+  "placed",
+  "accepted",
+  "preparing",
+  "out_for_delivery",
+  "delivered",
+  "rejected",
+  "cancelled",
 ];
 
 const parsePage = (value: string | null): number => {
@@ -94,20 +91,19 @@ const parseStatus = (value: string | null): AdminOrderStatus | undefined =>
 export function OrderManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const page = parsePage(searchParams.get('page'));
-  const limit = parseLimit(searchParams.get('limit'));
-  const status = parseStatus(searchParams.get('status'));
-  const restaurantId = searchParams.get('restaurantId') ?? '';
-  const search = searchParams.get('search') ?? '';
-  const from = searchParams.get('from') ?? '';
-  const to = searchParams.get('to') ?? '';
+  const page = parsePage(searchParams.get("page"));
+  const limit = parseLimit(searchParams.get("limit"));
+  const status = parseStatus(searchParams.get("status"));
+  const restaurantId = searchParams.get("restaurantId") ?? "";
+  const search = searchParams.get("search") ?? "";
+  const from = searchParams.get("from") ?? "";
+  const to = searchParams.get("to") ?? "";
 
   const [searchDraft, setSearchDraft] = useState({
     url: search,
     value: search,
   });
-  const searchInput =
-    searchDraft.url === search ? searchDraft.value : search;
+  const searchInput = searchDraft.url === search ? searchDraft.value : search;
   const [visibleColumns, setVisibleColumns] = useState<
     Record<OrderColumn, boolean>
   >({
@@ -126,7 +122,7 @@ export function OrderManagement() {
           const next = new URLSearchParams(current);
 
           for (const [key, value] of Object.entries(updates)) {
-            if (value === null || value === '') {
+            if (value === null || value === "") {
               next.delete(key);
             } else {
               next.set(key, value);
@@ -135,10 +131,10 @@ export function OrderManagement() {
 
           return next;
         },
-        { replace: true }
+        { replace: true },
       );
     },
-    [setSearchParams]
+    [setSearchParams],
   );
 
   useEffect(() => {
@@ -182,7 +178,7 @@ export function OrderManagement() {
     Boolean(to);
 
   const clearFilters = () => {
-    setSearchDraft({ url: '', value: '' });
+    setSearchDraft({ url: "", value: "" });
     updateParams({
       status: null,
       restaurantId: null,
@@ -213,11 +209,10 @@ export function OrderManagement() {
 
   const pageOrderIds = data?.orders.map((order) => order._id) ?? [];
   const allOnPageSelected =
-    pageOrderIds.length > 0 &&
-    pageOrderIds.every((id) => selectedIds.has(id));
+    pageOrderIds.length > 0 && pageOrderIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageOrderIds.some((id) => selectedIds.has(id));
 
-  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+  const toggleAllOnPage = (checked: boolean | "indeterminate") => {
     setSelectedIds((current) => {
       const next = new Set(current);
       for (const id of pageOrderIds) {
@@ -233,7 +228,7 @@ export function OrderManagement() {
 
   const toggleRowSelection = (
     orderId: string,
-    checked: boolean | 'indeterminate'
+    checked: boolean | "indeterminate",
   ) => {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -261,7 +256,7 @@ export function OrderManagement() {
         <div className="flex flex-col gap-4">
           <DataTableToolbar>
             <DataTableFilters>
-              <div className="relative w-full sm:w-[280px]">
+              <div className="relative w-full sm:w-70">
                 <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -278,10 +273,10 @@ export function OrderManagement() {
               </div>
 
               <Select
-                value={status ?? 'all'}
+                value={status ?? "all"}
                 onValueChange={(value) =>
                   updateParams({
-                    status: value === 'all' ? null : value,
+                    status: value === "all" ? null : value,
                     page: null,
                   })
                 }
@@ -303,10 +298,10 @@ export function OrderManagement() {
               </Select>
 
               <Select
-                value={restaurantId || 'all'}
+                value={restaurantId || "all"}
                 onValueChange={(value) =>
                   updateParams({
-                    restaurantId: value === 'all' ? null : value,
+                    restaurantId: value === "all" ? null : value,
                     page: null,
                   })
                 }
@@ -340,7 +335,7 @@ export function OrderManagement() {
                       page: null,
                     })
                   }
-                  className="h-9 w-[140px]"
+                  className="h-9 w-35"
                   aria-label="From date"
                 />
                 <span className="text-xs text-muted-foreground">to</span>
@@ -354,7 +349,7 @@ export function OrderManagement() {
                       page: null,
                     })
                   }
-                  className="h-9 w-[140px]"
+                  className="h-9 w-35"
                   aria-label="To date"
                 />
               </div>
@@ -376,13 +371,13 @@ export function OrderManagement() {
               <DataTableColumnToggle
                 columns={[
                   {
-                    id: 'restaurant',
-                    label: 'Restaurant',
+                    id: "restaurant",
+                    label: "Restaurant",
                     visible: visibleColumns.restaurant,
                   },
                   {
-                    id: 'placed',
-                    label: 'Placed',
+                    id: "placed",
+                    label: "Placed",
                     visible: visibleColumns.placed,
                   },
                 ]}
@@ -396,7 +391,7 @@ export function OrderManagement() {
                 disabled={isLoading}
               >
                 <RotateCwIcon
-                  className={cn('size-4', isLoading && 'animate-spin')}
+                  className={cn("size-4", isLoading && "animate-spin")}
                 />
                 Refresh
               </Button>
@@ -417,13 +412,13 @@ export function OrderManagement() {
                 icon={InboxIcon}
                 title={
                   hasFilters
-                    ? 'No orders match your filters'
-                    : 'No paid orders yet'
+                    ? "No orders match your filters"
+                    : "No paid orders yet"
                 }
                 description={
                   hasFilters
-                    ? 'Try a different search, status or date range.'
-                    : 'Orders will appear here as soon as customers check out.'
+                    ? "Try a different search, status or date range."
+                    : "Orders will appear here as soon as customers check out."
                 }
                 action={
                   hasFilters ? (
@@ -444,13 +439,13 @@ export function OrderManagement() {
                         <Checkbox
                           checked={
                             allOnPageSelected ||
-                            (someOnPageSelected && 'indeterminate')
+                            (someOnPageSelected && "indeterminate")
                           }
                           onCheckedChange={toggleAllOnPage}
                           aria-label="Select all orders on this page"
                         />
                       </TableHead>
-                      <TableHead className="w-[110px]">Order</TableHead>
+                      <TableHead className="w-27.5">Order</TableHead>
                       <TableHead>Customer</TableHead>
                       {visibleColumns.restaurant ? (
                         <TableHead>Restaurant</TableHead>
@@ -470,7 +465,7 @@ export function OrderManagement() {
                       <TableRow
                         key={order._id}
                         data-state={
-                          selectedIds.has(order._id) ? 'selected' : undefined
+                          selectedIds.has(order._id) ? "selected" : undefined
                         }
                       >
                         <TableCell>
@@ -488,16 +483,16 @@ export function OrderManagement() {
                         <TableCell>
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm font-medium">
-                              {order.userId?.name ?? 'Unknown customer'}
+                              {order.userId?.name ?? "Unknown customer"}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {order.userId?.email ?? 'No email available'}
+                              {order.userId?.email ?? "No email available"}
                             </span>
                           </div>
                         </TableCell>
                         {visibleColumns.restaurant ? (
                           <TableCell className="text-sm">
-                            {order.restaurantId?.name ?? 'Unknown restaurant'}
+                            {order.restaurantId?.name ?? "Unknown restaurant"}
                           </TableCell>
                         ) : null}
                         {visibleColumns.placed ? (

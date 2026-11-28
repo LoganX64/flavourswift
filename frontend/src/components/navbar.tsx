@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { Link, NavLink, useNavigate } from "react-router-dom"
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   Home,
@@ -15,9 +15,9 @@ import {
   UserCircle,
   UserPlus,
   UtensilsCrossed,
-} from "lucide-react"
-import type { LucideIcon } from "lucide-react"
-import { Button } from "@/components/ui/button"
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -25,40 +25,40 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { useAuth } from "@/hooks/useAuth"
-import { useCart } from "@/hooks/useCart"
+} from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/hooks/useCart";
 
 function getInitials(name?: string) {
-  if (!name) return "FS"
+  if (!name) return "FS";
 
   return name
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
+    .join("");
 }
 
 const ROLE_LABELS = {
   customer: "Customer",
   restaurantOwner: "Partner",
   admin: "Admin",
-} as const
+} as const;
 
 interface ProfileMenuLinkProps {
-  to: string
-  icon: LucideIcon
-  label: string
-  badge?: number
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  badge?: number;
 }
 
 /** Account row for the desktop profile dropdown. */
@@ -71,13 +71,13 @@ function ProfileMenuLink({
   return (
     <DropdownMenuItem
       asChild
-      className="group/item cursor-pointer gap-3 rounded-xl px-2.5 py-2 text-sm font-bold text-foreground/80 !transition-none hover:!bg-primary/5 hover:!text-primary focus:!bg-primary/5 focus:!text-primary focus:**:!text-primary"
+      className="group/item cursor-pointer gap-3 rounded-xl px-2.5 py-2 text-sm font-bold text-foreground/80 transition-none! hover:bg-primary/5! hover:text-primary! focus:bg-primary/5! focus:text-primary! focus:**:text-primary!"
     >
       <Link
         to={to}
-        className="flex flex-1 items-center gap-3 rounded-xl text-inherit group-hover/item:!text-primary group-focus/item:!text-primary"
+        className="flex flex-1 items-center gap-3 rounded-xl text-inherit group-hover/item:text-primary! group-focus/item:text-primary!"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 !text-primary transition-none group-hover/item:bg-primary/15 group-focus/item:bg-primary/15">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary! transition-none group-hover/item:bg-primary/15 group-focus/item:bg-primary/15">
           <Icon className="size-4.5" />
         </span>
         <span className="flex-1 truncate">{label}</span>
@@ -88,16 +88,16 @@ function ProfileMenuLink({
         ) : null}
       </Link>
     </DropdownMenuItem>
-  )
+  );
 }
 
 interface DrawerLinkProps {
-  to: string
-  icon: LucideIcon
-  label: string
-  badge?: number
-  end?: boolean
-  onClick: () => void
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  badge?: number;
+  end?: boolean;
+  onClick: () => void;
 }
 
 /** Large-touch-target nav row with active route styling for the mobile drawer. */
@@ -119,7 +119,7 @@ function DrawerLink({
           "group flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-bold transition-colors",
           isActive
             ? "bg-primary/10 text-primary"
-            : "text-foreground/80 hover:bg-muted hover:text-foreground"
+            : "text-foreground/80 hover:bg-muted hover:text-foreground",
         )
       }
     >
@@ -130,7 +130,7 @@ function DrawerLink({
               "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
               isActive
                 ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-muted text-muted-foreground group-hover:bg-background group-hover:text-foreground"
+                : "bg-muted text-muted-foreground group-hover:bg-background group-hover:text-foreground",
             )}
           >
             <Icon className="size-4.5" />
@@ -144,37 +144,37 @@ function DrawerLink({
         </>
       )}
     </NavLink>
-  )
+  );
 }
 
 export function Navbar() {
-  const navigate = useNavigate()
-  const { user, isAuthenticated, role, logout } = useAuth()
-  const { itemCount } = useCart()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const navigate = useNavigate();
+  const { user, isAuthenticated, role, logout } = useAuth();
+  const { itemCount } = useCart();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const dashboardPath =
-    role === 'admin'
-      ? '/admin/dashboard'
-      : role === 'restaurantOwner'
-        ? '/restaurant/dashboard'
-        : '/profile'
+    role === "admin"
+      ? "/admin/dashboard"
+      : role === "restaurantOwner"
+        ? "/restaurant/dashboard"
+        : "/profile";
   const settingsPath =
-    role === 'admin'
-      ? '/admin/dashboard/settings'
-      : '/restaurant/dashboard/settings'
+    role === "admin"
+      ? "/admin/dashboard/settings"
+      : "/restaurant/dashboard/settings";
 
-  const closeMobileMenu = () => setMobileMenuOpen(false)
+  const closeMobileMenu = () => setMobileMenuOpen(false);
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-  }
+    await logout();
+    navigate("/login");
+  };
 
   const handleMobileLogout = async () => {
-    setMobileMenuOpen(false)
-    await handleLogout()
-  }
+    setMobileMenuOpen(false);
+    await handleLogout();
+  };
 
   const cartLink = (
     <Link to="/cart">
@@ -186,7 +186,7 @@ export function Navbar() {
       )}
       <span className="sr-only">Cart</span>
     </Link>
-  )
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full bg-background">
@@ -195,7 +195,9 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
             <UtensilsCrossed className="size-6 text-primary" />
-            <span className="text-2xl font-bold font-heading tracking-tight text-[#F97316]">FlavorSwift</span>
+            <span className="text-2xl font-bold font-heading tracking-tight text-[#F97316]">
+              FlavorSwift
+            </span>
           </Link>
         </div>
 
@@ -234,7 +236,7 @@ export function Navbar() {
                 className="w-80 rounded-2xl border border-border/60 p-0 shadow-xl ring-1 ring-foreground/5"
               >
                 {/* Account header */}
-                <div className="border-b border-border/60 bg-gradient-to-br from-primary/10 via-primary/5 to-background px-4 py-4">
+                <div className="border-b border-border/60 bg-linear-to-brrom-primary/10 via-primary/5 to-background px-4 py-4">
                   {isAuthenticated ? (
                     <div className="flex items-center gap-3">
                       <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-extrabold text-primary ring-1 ring-primary/15">
@@ -320,7 +322,11 @@ export function Navbar() {
                     )
                   ) : (
                     <>
-                      <ProfileMenuLink to="/login" icon={LogIn} label="Log in" />
+                      <ProfileMenuLink
+                        to="/login"
+                        icon={LogIn}
+                        label="Log in"
+                      />
                       <ProfileMenuLink
                         to="/register"
                         icon={UserPlus}
@@ -335,11 +341,11 @@ export function Navbar() {
                   <div className="px-2 pb-2">
                     <DropdownMenuItem
                       asChild
-                      className="cursor-pointer p-0 !transition-none hover:!bg-primary/90 hover:!text-primary-foreground focus:!bg-primary/90 focus:!text-primary-foreground focus:**:!text-primary-foreground"
+                      className="cursor-pointer p-0 transition-none! hover:bg-primary/90! hover:text-primary-foreground! focus:bg-primary/90! focus:text-primary-foreground! focus:**:text-primary-foreground!"
                     >
                       <Link
                         to="/restaurant/register"
-                        className="group flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground shadow-sm shadow-primary/20 !transition-none hover:!bg-primary/90 hover:!text-primary-foreground focus:!bg-primary/90 focus:!text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        className="group flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground shadow-sm shadow-primary/20 transition-none! hover:bg-primary/90! hover:text-primary-foreground! focus:bg-primary/90! focus:text-primary-foreground! focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                       >
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
                           <UtensilsCrossed className="size-4" />
@@ -422,7 +428,7 @@ export function Navbar() {
               </SheetTrigger>
               <SheetContent
                 side="right"
-                className="w-[88vw] max-w-[360px] gap-0 p-0"
+                className="w-[88vw] max-w-90 gap-0 p-0"
               >
                 <SheetHeader className="sr-only">
                   <SheetTitle>Navigation menu</SheetTitle>
@@ -434,7 +440,7 @@ export function Navbar() {
 
                 <div className="flex h-full min-h-0 flex-col">
                   {/* Brand */}
-                  <div className="border-b border-border/60 bg-gradient-to-br from-primary/10 via-primary/5 to-background px-5 py-4">
+                  <div className="border-b border-border/60 bg-linear-to-br from-primary/10 via-primary/5 to-background px-5 py-4">
                     <div className="flex items-center gap-2.5 pr-12">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
                         <UtensilsCrossed className="size-5" />
@@ -575,7 +581,7 @@ export function Navbar() {
                         "flex items-center justify-between px-1",
                         role !== "restaurantOwner" &&
                           role !== "admin" &&
-                          "mt-3"
+                          "mt-3",
                       )}
                     >
                       <Link
@@ -608,5 +614,5 @@ export function Navbar() {
         </div>
       </div>
     </header>
-  )
+  );
 }

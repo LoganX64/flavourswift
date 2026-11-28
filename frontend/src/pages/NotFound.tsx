@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom"
-import { Button } from "@/components/ui/button"
-import { AlertCircle } from "lucide-react"
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { AlertCircle } from "lucide-react";
 
 export default function NotFound() {
   return (
@@ -11,20 +11,31 @@ export default function NotFound() {
       <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-4">
         404 - Page Not Found
       </h1>
-      <p className="text-xl text-muted-foreground mb-8 max-w-[42rem]">
-        Oops! The page you are looking for doesn't exist, has been removed, or is temporarily unavailable.
+      <p className="text-xl text-muted-foreground mb-8 max-w-2xl">
+        Oops! The page you are looking for doesn't exist, has been removed, or
+        is temporarily unavailable.
       </p>
       <div className="flex gap-4">
         <Button asChild size="lg" className="rounded-full px-8">
           <Link to="/">Go to Homepage</Link>
         </Button>
-        <Button asChild variant="outline" size="lg" className="rounded-full px-8">
-          <Link to={-1 as any} onClick={(e) => {
-            e.preventDefault();
-            window.history.back();
-          }}>Go Back</Link>
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className="rounded-full px-8"
+        >
+          <Link
+            to="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.back();
+            }}
+          >
+            Go Back
+          </Link>
         </Button>
       </div>
     </div>
-  )
+  );
 }

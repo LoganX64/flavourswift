@@ -98,7 +98,7 @@ export function UserDashboard() {
 
           {/* ── Main Content ── */}
           <main className="flex-1 p-4 lg:p-6">
-            <div className="max-w-[1400px] mx-auto w-full">
+            <div className="max-w-350 mx-auto w-full">
               <div className="hidden md:block mb-6">
                 <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
                   User Dashboard

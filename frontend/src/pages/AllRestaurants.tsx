@@ -1,10 +1,10 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from "react-router-dom";
 import {
   AnimatePresence,
   motion,
   useReducedMotion,
   type Variants,
-} from 'framer-motion';
+} from "framer-motion";
 import {
   ChevronLeft,
   RotateCcw,
@@ -12,17 +12,17 @@ import {
   SlidersHorizontal,
   Star,
   Store,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -30,43 +30,40 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { RestaurantCard } from '@/components/catalog/restaurant-card';
+} from "@/components/ui/dialog";
+import { RestaurantCard } from "@/components/catalog/restaurant-card";
 import {
   CatalogEmptyState,
   CatalogErrorState,
   CatalogGridSkeleton,
-} from '@/components/catalog/catalog-states';
-import { CatalogPagination } from '@/components/catalog/catalog-pagination';
+} from "@/components/catalog/catalog-states";
+import { CatalogPagination } from "@/components/catalog/catalog-pagination";
 import {
   FilterCheckbox,
   FilterChip,
   FilterSection,
-} from '@/components/catalog/filters';
-import { usePublicRestaurants } from '@/hooks/usePublicRestaurants';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useDeliveryLocation } from '@/hooks/useDeliveryLocation';
-import {
-  parseOptionalNumber,
-  parsePageParam,
-} from '@/utils/query-params';
-import type { PublicRestaurantSort } from '@/api/restaurant.api';
+} from "@/components/catalog/filters";
+import { usePublicRestaurants } from "@/hooks/usePublicRestaurants";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import { parseOptionalNumber, parsePageParam } from "@/utils/query-params";
+import type { PublicRestaurantSort } from "@/api/restaurant.api";
 
 const PAGE_SIZE = 6;
-const DEFAULT_SORT: PublicRestaurantSort = 'rating';
+const DEFAULT_SORT: PublicRestaurantSort = "rating";
 const RATING_OPTIONS = [4.5, 4, 3.5];
 const SORT_OPTIONS: { value: PublicRestaurantSort; label: string }[] = [
-  { value: 'rating', label: 'Highest rating' },
-  { value: 'delivery_time', label: 'Fastest delivery' },
-  { value: 'name', label: 'Name A–Z' },
-  { value: 'newest', label: 'Newest' },
+  { value: "rating", label: "Highest rating" },
+  { value: "delivery_time", label: "Fastest delivery" },
+  { value: "name", label: "Name A–Z" },
+  { value: "newest", label: "Newest" },
 ];
 
 /** Fade used by loading, error and empty panels. */
 const PANEL_VARIANTS: Variants = {
   hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { duration: 0.2, ease: 'easeOut' } },
-  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeInOut' } },
+  show: { opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: "easeInOut" } },
 };
 
 /** Staggered grid entrance for a freshly filtered result set. */
@@ -76,12 +73,12 @@ const GRID_VARIANTS: Variants = {
     opacity: 1,
     transition: { duration: 0.15, staggerChildren: 0.05, delayChildren: 0.02 },
   },
-  exit: { opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: "easeIn" } },
 };
 
 const CARD_VARIANTS: Variants = {
   hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: "easeOut" } },
   exit: { opacity: 0, y: -10, transition: { duration: 0.15 } },
 };
 
@@ -99,7 +96,9 @@ function readSort(value: string | null): PublicRestaurantSort {
 
 function readMinRating(value: string | null): number | undefined {
   const rating = parseOptionalNumber(value);
-  return rating !== undefined && rating >= 0 && rating <= 5 ? rating : undefined;
+  return rating !== undefined && rating >= 0 && rating <= 5
+    ? rating
+    : undefined;
 }
 
 export default function AllRestaurants() {
@@ -111,18 +110,18 @@ export default function AllRestaurants() {
   const gridVariants = shouldReduceMotion ? STATIC_VARIANTS : GRID_VARIANTS;
   const cardVariants = shouldReduceMotion ? STATIC_VARIANTS : CARD_VARIANTS;
 
-  const searchValue = searchParams.get('search') ?? '';
+  const searchValue = searchParams.get("search") ?? "";
   const debouncedSearch = useDebouncedValue(searchValue.trim(), 350);
-  const cuisineParam = searchParams.get('cuisine') ?? '';
+  const cuisineParam = searchParams.get("cuisine") ?? "";
   const selectedCuisines = cuisineParam
-    .split(',')
+    .split(",")
     .map((cuisine) => cuisine.trim())
     .filter(Boolean);
-  const minRating = readMinRating(searchParams.get('minRating'));
-  const freeDelivery = searchParams.get('freeDelivery') === 'true';
-  const fastDelivery = searchParams.get('fastDelivery') === 'true';
-  const sort = readSort(searchParams.get('sort'));
-  const page = parsePageParam(searchParams.get('page'));
+  const minRating = readMinRating(searchParams.get("minRating"));
+  const freeDelivery = searchParams.get("freeDelivery") === "true";
+  const fastDelivery = searchParams.get("fastDelivery") === "true";
+  const sort = readSort(searchParams.get("sort"));
+  const page = parsePageParam(searchParams.get("page"));
 
   const {
     restaurants,
@@ -151,26 +150,26 @@ export default function AllRestaurants() {
 
   const updateParams = (
     mutate: (params: URLSearchParams) => void,
-    options: { replace?: boolean; resetPage?: boolean } = {}
+    options: { replace?: boolean; resetPage?: boolean } = {},
   ) => {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
         mutate(next);
-        if (options.resetPage) next.delete('page');
+        if (options.resetPage) next.delete("page");
         return next;
       },
-      { replace: options.replace ?? false }
+      { replace: options.replace ?? false },
     );
   };
 
   const handleSearchChange = (value: string) => {
     updateParams(
       (params) => {
-        if (value) params.set('search', value);
-        else params.delete('search');
+        if (value) params.set("search", value);
+        else params.delete("search");
       },
-      { replace: true, resetPage: true }
+      { replace: true, resetPage: true },
     );
   };
 
@@ -181,81 +180,82 @@ export default function AllRestaurants() {
 
     updateParams(
       (params) => {
-        if (next.length > 0) params.set('cuisine', next.join(','));
-        else params.delete('cuisine');
+        if (next.length > 0) params.set("cuisine", next.join(","));
+        else params.delete("cuisine");
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const setMinRating = (rating: number | null) => {
     updateParams(
       (params) => {
-        if (rating === null) params.delete('minRating');
-        else params.set('minRating', String(rating));
+        if (rating === null) params.delete("minRating");
+        else params.set("minRating", String(rating));
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const setDeliveryFilter = (
-    key: 'freeDelivery' | 'fastDelivery',
-    checked: boolean
+    key: "freeDelivery" | "fastDelivery",
+    checked: boolean,
   ) => {
     updateParams(
       (params) => {
-        if (checked) params.set(key, 'true');
+        if (checked) params.set(key, "true");
         else params.delete(key);
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const handleSortChange = (value: string) => {
     updateParams(
       (params) => {
-        if (value === DEFAULT_SORT) params.delete('sort');
-        else params.set('sort', value);
+        if (value === DEFAULT_SORT) params.delete("sort");
+        else params.set("sort", value);
       },
-      { resetPage: true }
+      { resetPage: true },
     );
   };
 
   const handlePageChange = (nextPage: number) => {
     updateParams(
       (params) => {
-        if (nextPage > 1) params.set('page', String(nextPage));
-        else params.delete('page');
+        if (nextPage > 1) params.set("page", String(nextPage));
+        else params.delete("page");
       },
-      { resetPage: false }
+      { resetPage: false },
     );
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const resetFilters = () => {
     updateParams(
       (params) => {
         [
-          'search',
-          'cuisine',
-          'minRating',
-          'freeDelivery',
-          'fastDelivery',
-          'sort',
-          'page',
+          "search",
+          "cuisine",
+          "minRating",
+          "freeDelivery",
+          "fastDelivery",
+          "sort",
+          "page",
         ].forEach((key) => params.delete(key));
       },
-      { replace: true }
+      { replace: true },
     );
   };
 
-  const activeFilters: { key: string; label: string; remove: () => void }[] = [];
+  const activeFilters: { key: string; label: string; remove: () => void }[] =
+    [];
 
   if (searchValue.trim()) {
     activeFilters.push({
-      key: 'search',
+      key: "search",
       label: `Search: "${searchValue.trim()}"`,
-      remove: () => handleSearchChange(''),
+      remove: () => handleSearchChange(""),
     });
   }
 
@@ -269,7 +269,7 @@ export default function AllRestaurants() {
 
   if (minRating !== undefined) {
     activeFilters.push({
-      key: 'minRating',
+      key: "minRating",
       label: `${minRating}+ rating`,
       remove: () => setMinRating(null),
     });
@@ -277,17 +277,17 @@ export default function AllRestaurants() {
 
   if (freeDelivery) {
     activeFilters.push({
-      key: 'freeDelivery',
-      label: 'Free delivery',
-      remove: () => setDeliveryFilter('freeDelivery', false),
+      key: "freeDelivery",
+      label: "Free delivery",
+      remove: () => setDeliveryFilter("freeDelivery", false),
     });
   }
 
   if (fastDelivery) {
     activeFilters.push({
-      key: 'fastDelivery',
-      label: 'Under 30 min',
-      remove: () => setDeliveryFilter('fastDelivery', false),
+      key: "fastDelivery",
+      label: "Under 30 min",
+      remove: () => setDeliveryFilter("fastDelivery", false),
     });
   }
 
@@ -315,7 +315,7 @@ export default function AllRestaurants() {
               type="button"
               variant="link"
               onClick={() =>
-                updateParams((params) => params.delete('cuisine'), {
+                updateParams((params) => params.delete("cuisine"), {
                   resetPage: true,
                 })
               }
@@ -327,7 +327,7 @@ export default function AllRestaurants() {
         }
       >
         {facets.cuisines.length > 0 ? (
-          <div className="flex max-h-[180px] flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex max-h-45 flex-col gap-2 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {facets.cuisines.map((cuisine) => (
               <FilterCheckbox
                 key={cuisine}
@@ -341,8 +341,8 @@ export default function AllRestaurants() {
         ) : (
           <p className="text-[11px] font-semibold text-muted-foreground">
             {isLoading
-              ? 'Loading cuisines…'
-              : 'No cuisine filters available yet.'}
+              ? "Loading cuisines…"
+              : "No cuisine filters available yet."}
           </p>
         )}
       </FilterSection>
@@ -353,7 +353,7 @@ export default function AllRestaurants() {
             <Button
               key={rating}
               type="button"
-              variant={minRating === rating ? 'default' : 'outline'}
+              variant={minRating === rating ? "default" : "outline"}
               onClick={() => setMinRating(minRating === rating ? null : rating)}
               disabled={isLoading}
               className="h-7 gap-1 rounded-lg px-2.5 text-[10px] font-bold"
@@ -361,8 +361,8 @@ export default function AllRestaurants() {
               <Star
                 className={`size-3 ${
                   minRating === rating
-                    ? 'fill-current'
-                    : 'fill-amber-500 text-amber-500'
+                    ? "fill-current"
+                    : "fill-amber-500 text-amber-500"
                 }`}
               />
               {rating}+ Stars
@@ -377,7 +377,7 @@ export default function AllRestaurants() {
             label="Free delivery only"
             checked={freeDelivery}
             onCheckedChange={(checked) =>
-              setDeliveryFilter('freeDelivery', checked)
+              setDeliveryFilter("freeDelivery", checked)
             }
             disabled={isLoading}
           />
@@ -385,7 +385,7 @@ export default function AllRestaurants() {
             label="Fast delivery (≤ 30 min)"
             checked={fastDelivery}
             onCheckedChange={(checked) =>
-              setDeliveryFilter('fastDelivery', checked)
+              setDeliveryFilter("fastDelivery", checked)
             }
             disabled={isLoading}
           />
@@ -431,8 +431,8 @@ export default function AllRestaurants() {
               Explore Partner Restaurants
             </h1>
             <p className="text-xs font-semibold text-muted-foreground/90 md:text-sm">
-              Discover trusted restaurants near you and find the perfect spot
-              by cuisine, rating, or delivery time.
+              Discover trusted restaurants near you and find the perfect spot by
+              cuisine, rating, or delivery time.
             </p>
           </div>
         </div>
@@ -485,11 +485,11 @@ export default function AllRestaurants() {
 
                   <div className="hidden items-center gap-1.5 text-xs font-bold text-muted-foreground lg:flex">
                     <span>Found</span>
-                    <span className="inline-flex min-w-[2.5rem] justify-center rounded-md bg-primary/10 px-2 py-0.5 font-black tabular-nums text-primary">
-                      {displayTotal ?? '—'}
+                    <span className="inline-flex min-w-10 justify-center rounded-md bg-primary/10 px-2 py-0.5 font-black tabular-nums text-primary">
+                      {displayTotal ?? "—"}
                     </span>
                     <span>
-                      {displayTotal === 1 ? 'restaurant' : 'restaurants'}
+                      {displayTotal === 1 ? "restaurant" : "restaurants"}
                     </span>
                   </div>
 
@@ -525,7 +525,7 @@ export default function AllRestaurants() {
                     onValueChange={handleSortChange}
                     disabled={isLoading}
                   >
-                    <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-[170px]">
+                    <SelectTrigger className="h-9 w-full rounded-lg border-muted-foreground/20 bg-background text-xs font-bold focus:ring-primary sm:w-42.5">
                       <SelectValue placeholder="Sort restaurants" />
                     </SelectTrigger>
                     <SelectContent>
@@ -592,15 +592,15 @@ export default function AllRestaurants() {
                   <CatalogEmptyState
                     title={
                       hasFilters
-                        ? 'No restaurants match these filters'
-                        : 'No restaurants available yet'
+                        ? "No restaurants match these filters"
+                        : "No restaurants available yet"
                     }
                     description={
                       hasFilters
-                        ? 'Try removing a filter or searching for a different restaurant, cuisine or city.'
-                        : 'Approved restaurants will appear here as soon as they join. Check back soon.'
+                        ? "Try removing a filter or searching for a different restaurant, cuisine or city."
+                        : "Approved restaurants will appear here as soon as they join. Check back soon."
                     }
-                    actionLabel={hasFilters ? 'Reset filters' : undefined}
+                    actionLabel={hasFilters ? "Reset filters" : undefined}
                     onAction={hasFilters ? resetFilters : undefined}
                   />
                 </motion.div>
@@ -611,7 +611,7 @@ export default function AllRestaurants() {
               page={page}
               totalPages={totalPages}
               total={total}
-              itemLabel={total === 1 ? 'restaurant' : 'restaurants'}
+              itemLabel={total === 1 ? "restaurant" : "restaurants"}
               disabled={isLoading}
               onPageChange={handlePageChange}
             />

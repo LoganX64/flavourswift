@@ -73,8 +73,16 @@ const CATEGORIES: Category[] = [
     name: "Biryani",
     image: `${CATEGORY_IMAGE_PATH}/Copper Bowl Chicken Biryani.png`,
   },
-  { id: "sweets", name: "Sweets", image: `${CATEGORY_IMAGE_PATH}/Indian Mithai Sweets Platter.png` },
-  { id: "salads", name: "Salads", image: `${CATEGORY_IMAGE_PATH}/Fresh Garden Salad.png` },
+  {
+    id: "sweets",
+    name: "Sweets",
+    image: `${CATEGORY_IMAGE_PATH}/Indian Mithai Sweets Platter.png`,
+  },
+  {
+    id: "salads",
+    name: "Salads",
+    image: `${CATEGORY_IMAGE_PATH}/Fresh Garden Salad.png`,
+  },
   {
     id: "ice-cream",
     name: "Ice Cream",
@@ -118,7 +126,10 @@ export const Categories = () => {
   };
 
   return (
-    <section id="categories" className="container mx-auto px-4 pt-6 pb-0 md:pt-6 md:pb-0">
+    <section
+      id="categories"
+      className="container mx-auto px-4 pt-6 pb-0 md:pt-6 md:pb-0"
+    >
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
@@ -162,7 +173,7 @@ export const Categories = () => {
             className="rounded-xl"
           >
             {/* Desktop View */}
-            <div className="hidden md:flex w-[160px] h-[160px] rounded-xl overflow-hidden bg-muted-soft items-center justify-center p-3">
+            <div className="hidden md:flex w-40 h-40 rounded-xl overflow-hidden bg-muted-soft items-center justify-center p-3">
               {category.image ? (
                 <img
                   src={category.image}
@@ -196,4 +207,3 @@ export const Categories = () => {
     </section>
   );
 };
-

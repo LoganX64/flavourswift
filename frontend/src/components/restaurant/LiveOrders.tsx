@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion, LayoutGroup } from 'framer-motion';
+import { useState } from "react";
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  LayoutGroup,
+} from "framer-motion";
 import {
   CheckIcon,
   ChefHatIcon,
@@ -10,36 +15,50 @@ import {
   PhoneIcon,
   RefreshCwIcon,
   XIcon,
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { RejectOrderDialog } from '@/components/restaurant/RejectOrderDialog';
-import { useRestaurantOrders } from '@/hooks/useRestaurantOrders';
-import type { Order, OrderStatus } from '@/api/restaurant.api';
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RejectOrderDialog } from "@/components/restaurant/RejectOrderDialog";
+import { useRestaurantOrders } from "@/hooks/useRestaurantOrders";
+import type { Order, OrderStatus } from "@/api/restaurant.api";
 import {
   formatCurrency,
   formatOrderId,
   formatRelativeTime,
   getCustomerName,
   getCustomerPhone,
-} from '@/utils/order-status';
+} from "@/utils/order-status";
 
 const columns: Array<{
-  status: Extract<OrderStatus, 'placed' | 'accepted' | 'preparing' | 'out_for_delivery'>;
+  status: Extract<
+    OrderStatus,
+    "placed" | "accepted" | "preparing" | "out_for_delivery"
+  >;
   title: string;
   description: string;
 }> = [
-  { status: 'placed', title: 'New', description: 'Awaiting acceptance' },
-  { status: 'accepted', title: 'Accepted', description: 'Ready to start' },
-  { status: 'preparing', title: 'Preparing', description: 'In the kitchen' },
-  { status: 'out_for_delivery', title: 'Ready', description: 'Awaiting handoff' },
+  { status: "placed", title: "New", description: "Awaiting acceptance" },
+  { status: "accepted", title: "Accepted", description: "Ready to start" },
+  { status: "preparing", title: "Preparing", description: "In the kitchen" },
+  {
+    status: "out_for_delivery",
+    title: "Ready",
+    description: "Awaiting handoff",
+  },
 ];
 
 export function LiveOrders() {
-  const { orders, isLoading, pendingOrderId, refresh, accept, reject, updateStatus } =
-    useRestaurantOrders();
+  const {
+    orders,
+    isLoading,
+    pendingOrderId,
+    refresh,
+    accept,
+    reject,
+    updateStatus,
+  } = useRestaurantOrders();
   const [rejectTarget, setRejectTarget] = useState<Order | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
   const shouldReduceMotion = useReducedMotion();
@@ -60,7 +79,7 @@ export function LiveOrders() {
     const isPending = pendingOrderId === order._id;
     const isBusy = pendingOrderId !== null;
 
-    if (order.status === 'placed') {
+    if (order.status === "placed") {
       return (
         <div className="flex gap-2">
           <Button
@@ -90,12 +109,12 @@ export function LiveOrders() {
       );
     }
 
-    if (order.status === 'accepted') {
+    if (order.status === "accepted") {
       return (
         <Button
           size="sm"
           className="w-full gap-1.5"
-          onClick={() => void updateStatus(order._id, 'preparing')}
+          onClick={() => void updateStatus(order._id, "preparing")}
           disabled={isBusy}
         >
           {isPending ? (
@@ -108,12 +127,12 @@ export function LiveOrders() {
       );
     }
 
-    if (order.status === 'preparing') {
+    if (order.status === "preparing") {
       return (
         <Button
           size="sm"
           className="w-full gap-1.5"
-          onClick={() => void updateStatus(order._id, 'out_for_delivery')}
+          onClick={() => void updateStatus(order._id, "out_for_delivery")}
           disabled={isBusy}
         >
           {isPending ? (
@@ -126,12 +145,12 @@ export function LiveOrders() {
       );
     }
 
-    if (order.status === 'out_for_delivery') {
+    if (order.status === "out_for_delivery") {
       return (
         <Button
           size="sm"
           className="w-full gap-1.5"
-          onClick={() => void updateStatus(order._id, 'delivered')}
+          onClick={() => void updateStatus(order._id, "delivered")}
           disabled={isBusy}
         >
           {isPending ? (
@@ -177,7 +196,7 @@ export function LiveOrders() {
               className="flex items-start justify-between gap-2 text-xs"
             >
               <span className="min-w-0">
-                <span className="font-semibold">{item.quantity}x</span>{' '}
+                <span className="font-semibold">{item.quantity}x</span>{" "}
                 <span className="text-foreground/80">{item.name}</span>
               </span>
               <span className="whitespace-nowrap text-muted-foreground">
@@ -195,7 +214,7 @@ export function LiveOrders() {
         <p className="flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
           <MapPinIcon className="mt-0.5 size-3 shrink-0" />
           <span>
-            {order.addressSnapshot.addressLine}, {order.addressSnapshot.city}{' '}
+            {order.addressSnapshot.addressLine}, {order.addressSnapshot.city}{" "}
             {order.addressSnapshot.pincode}
           </span>
         </p>
@@ -249,7 +268,7 @@ export function LiveOrders() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {columns.map((column) => {
             const columnOrders = orders.filter(
-              (order) => order.status === column.status
+              (order) => order.status === column.status,
             );
 
             return (
@@ -267,7 +286,7 @@ export function LiveOrders() {
                 </div>
 
                 {columnOrders.length === 0 ? (
-                  <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/10 p-6 text-center">
+                  <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/10 p-6 text-center">
                     <InboxIcon className="size-6 text-muted-foreground/50" />
                     <p className="text-xs font-medium text-muted-foreground">
                       No {column.title.toLowerCase()} orders
@@ -285,18 +304,18 @@ export function LiveOrders() {
                         exit={{ opacity: 0, scale: 0.96 }}
                         transition={{
                           layout: {
-                            type: 'spring',
+                            type: "spring",
                             stiffness: 420,
                             damping: 36,
                             duration: shouldReduceMotion ? 0 : undefined,
                           },
                           opacity: {
                             duration: shouldReduceMotion ? 0 : 0.18,
-                            ease: 'easeOut',
+                            ease: "easeOut",
                           },
                           scale: {
                             duration: shouldReduceMotion ? 0 : 0.18,
-                            ease: 'easeOut',
+                            ease: "easeOut",
                           },
                         }}
                         className="will-change-transform"

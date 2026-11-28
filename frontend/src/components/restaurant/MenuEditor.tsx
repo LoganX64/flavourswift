@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Loader2,
   PencilIcon,
@@ -7,14 +7,14 @@ import {
   SearchIcon,
   Trash2Icon,
   UtensilsCrossedIcon,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -23,16 +23,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
-import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
-import { MenuFormDialog } from '@/components/restaurant/MenuFormDialog';
-import { useMenuEditor } from '@/hooks/useMenuEditor';
-import type { Category } from '@/api/category.api';
-import type { MenuItem, MenuItemPayload } from '@/api/menu.api';
-import { getApiErrorMessage } from '@/utils/api-error';
-import { formatCurrency } from '@/utils/order-status';
-import { toast } from 'sonner';
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
+import { MenuFormDialog } from "@/components/restaurant/MenuFormDialog";
+import { useMenuEditor } from "@/hooks/useMenuEditor";
+import type { Category } from "@/api/category.api";
+import type { MenuItem, MenuItemPayload } from "@/api/menu.api";
+import { getApiErrorMessage } from "@/utils/api-error";
+import { formatCurrency } from "@/utils/order-status";
+import { toast } from "sonner";
 
 export function MenuEditor() {
   const {
@@ -50,18 +50,18 @@ export function MenuEditor() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [isSavingItem, setIsSavingItem] = useState(false);
 
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryDescription, setNewCategoryDescription] = useState("");
   const [isSavingCategory, setIsSavingCategory] = useState(false);
 
-  const createParam = searchParams.get('create');
-  const isQuickCreate = createParam === '1';
+  const createParam = searchParams.get("create");
+  const isQuickCreate = createParam === "1";
   const isFormDialogOpen = formDialogOpen || isQuickCreate;
 
   const activeCategory =
@@ -83,7 +83,7 @@ export function MenuEditor() {
     return scopedItems.filter(
       (item) =>
         item.name.toLowerCase().includes(query) ||
-        (item.description || '').toLowerCase().includes(query)
+        (item.description || "").toLowerCase().includes(query),
     );
   }, [items, categories, activeCategory, searchQuery]);
 
@@ -98,7 +98,7 @@ export function MenuEditor() {
       }
       return true;
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to save menu item'));
+      toast.error(getApiErrorMessage(error, "Failed to save menu item"));
       return false;
     } finally {
       setIsSavingItem(false);
@@ -109,13 +109,13 @@ export function MenuEditor() {
     try {
       await deleteItem(id);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to delete menu item'));
+      toast.error(getApiErrorMessage(error, "Failed to delete menu item"));
     }
   };
 
   const handleAddCategory = async () => {
     if (!newCategoryName.trim()) {
-      toast.error('Category name is required');
+      toast.error("Category name is required");
       return;
     }
 
@@ -127,11 +127,11 @@ export function MenuEditor() {
         description: newCategoryDescription.trim() || undefined,
       });
       setActiveCategoryId(created._id);
-      setNewCategoryName('');
-      setNewCategoryDescription('');
+      setNewCategoryName("");
+      setNewCategoryDescription("");
       setCategoryDialogOpen(false);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to create category'));
+      toast.error(getApiErrorMessage(error, "Failed to create category"));
     } finally {
       setIsSavingCategory(false);
     }
@@ -143,12 +143,12 @@ export function MenuEditor() {
 
       if (activeCategoryId === category._id) {
         const remaining = categories.filter(
-          (entry) => entry._id !== category._id
+          (entry) => entry._id !== category._id,
         );
         setActiveCategoryId(remaining[0]?._id ?? null);
       }
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to delete category'));
+      toast.error(getApiErrorMessage(error, "Failed to delete category"));
     }
   };
 
@@ -185,7 +185,7 @@ export function MenuEditor() {
   }
 
   return (
-    <div className="flex min-h-[600px] flex-col gap-8 animate-in fade-in duration-300 lg:flex-row">
+    <div className="flex min-h-150 flex-col gap-8 animate-in fade-in duration-300 lg:flex-row">
       {/* Categories */}
       <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-48">
         <div className="flex items-center justify-between px-1">
@@ -212,7 +212,7 @@ export function MenuEditor() {
                 <PlusIcon className="size-4" />
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-106.25">
               <DialogHeader>
                 <DialogTitle>Add Category</DialogTitle>
                 <DialogDescription>
@@ -239,7 +239,7 @@ export function MenuEditor() {
                       setNewCategoryDescription(event.target.value)
                     }
                     placeholder="Brief description of this category"
-                    className="min-h-[80px] resize-none bg-muted/40"
+                    className="min-h-20 resize-none bg-muted/40"
                   />
                 </div>
               </div>
@@ -251,10 +251,7 @@ export function MenuEditor() {
                 >
                   Cancel
                 </Button>
-                <Button
-                  onClick={handleAddCategory}
-                  disabled={isSavingCategory}
-                >
+                <Button onClick={handleAddCategory} disabled={isSavingCategory}>
                   {isSavingCategory && (
                     <Loader2 className="mr-2 size-4 animate-spin" />
                   )}
@@ -276,17 +273,17 @@ export function MenuEditor() {
             {categories.map((category) => {
               const isActive = activeCategory?._id === category._id;
               const hasItems = items.some(
-                (item) => item.category === category.name
+                (item) => item.category === category.name,
               );
 
               return (
                 <div
                   key={category._id}
                   className={cn(
-                    'group flex items-center justify-between gap-2 rounded-lg px-3 py-2 transition-colors',
+                    "group flex items-center justify-between gap-2 rounded-lg px-3 py-2 transition-colors",
                     isActive
-                      ? 'bg-primary/10 font-semibold text-primary'
-                      : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                      ? "bg-primary/10 font-semibold text-primary"
+                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   <button
@@ -305,7 +302,7 @@ export function MenuEditor() {
                           title="Remove items before deleting"
                           onClick={() =>
                             toast.error(
-                              'Remove all items from this category first'
+                              "Remove all items from this category first",
                             )
                           }
                           className="opacity-0 transition-opacity group-hover:opacity-100"
@@ -342,7 +339,7 @@ export function MenuEditor() {
           <div>
             <div className="flex flex-wrap items-baseline gap-2">
               <h2 className="text-2xl font-bold tracking-tight">
-                {activeCategory?.name || 'All Items'}
+                {activeCategory?.name || "All Items"}
               </h2>
               <span
                 className="font-mono text-xs text-muted-foreground"
@@ -352,7 +349,7 @@ export function MenuEditor() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              {activeCategory?.description || 'Manage your menu items.'}
+              {activeCategory?.description || "Manage your menu items."}
             </p>
           </div>
 
@@ -362,8 +359,8 @@ export function MenuEditor() {
             className="w-fit gap-2"
             title={
               categories.length === 0
-                ? 'Create a category first'
-                : 'Add a menu item'
+                ? "Create a category first"
+                : "Add a menu item"
             }
           >
             <PlusIcon className="size-4" />
@@ -376,7 +373,7 @@ export function MenuEditor() {
           <Input
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={`Search in ${activeCategory?.name || 'menu'}...`}
+            placeholder={`Search in ${activeCategory?.name || "menu"}...`}
             className="h-10 bg-muted/40 pl-9"
           />
         </div>
@@ -394,13 +391,13 @@ export function MenuEditor() {
               <div>
                 <h3 className="font-semibold">
                   {categories.length === 0
-                    ? 'Create a category first'
-                    : 'No items found'}
+                    ? "Create a category first"
+                    : "No items found"}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {categories.length === 0
-                    ? 'Categories keep your menu organised.'
-                    : 'Try another search term or add a new item.'}
+                    ? "Categories keep your menu organised."
+                    : "Try another search term or add a new item."}
                 </p>
               </div>
               {categories.length === 0 ? (
@@ -466,19 +463,19 @@ export function MenuEditor() {
                     <Badge
                       variant="outline"
                       className={cn(
-                        'w-fit gap-1 text-[10px] font-bold uppercase tracking-wider',
+                        "w-fit gap-1 text-[10px] font-bold uppercase tracking-wider",
                         item.isVeg
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                          : 'border-red-200 bg-red-50 text-red-700'
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-red-50 text-red-700",
                       )}
                     >
                       <span
                         className={cn(
-                          'size-1.5 rounded-full',
-                          item.isVeg ? 'bg-emerald-500' : 'bg-red-500'
+                          "size-1.5 rounded-full",
+                          item.isVeg ? "bg-emerald-500" : "bg-red-500",
                         )}
                       />
-                      {item.isVeg ? 'Veg' : 'Non-Veg'}
+                      {item.isVeg ? "Veg" : "Non-Veg"}
                     </Badge>
                     {(item.tags ?? []).map((tag) => (
                       <Badge
@@ -492,17 +489,17 @@ export function MenuEditor() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 border-t bg-muted/20 p-4 sm:w-[132px] sm:flex-col sm:justify-center sm:border-l sm:border-t-0">
+                <div className="flex items-center justify-between gap-4 border-t bg-muted/20 p-4 sm:w-33 sm:flex-col sm:justify-center sm:border-l sm:border-t-0">
                   <div className="flex flex-col items-center gap-1.5">
                     <span
                       className={cn(
-                        'text-[9px] font-bold uppercase tracking-widest',
+                        "text-[9px] font-bold uppercase tracking-widest",
                         item.isAvailable
-                          ? 'text-primary'
-                          : 'text-muted-foreground'
+                          ? "text-primary"
+                          : "text-muted-foreground",
                       )}
                     >
-                      {item.isAvailable ? 'Available' : 'Sold Out'}
+                      {item.isAvailable ? "Available" : "Sold Out"}
                     </span>
                     <Switch
                       checked={item.isAvailable}
@@ -556,7 +553,7 @@ export function MenuEditor() {
 
           if (isQuickCreate) {
             const nextParams = new URLSearchParams(searchParams);
-            nextParams.delete('create');
+            nextParams.delete("create");
             setSearchParams(nextParams, { replace: true });
           }
         }}

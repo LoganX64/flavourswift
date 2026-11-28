@@ -19,11 +19,36 @@ import {
 import { Button } from "@/components/ui/button";
 
 const mobileNavItems = [
-  { to: "/restaurant/dashboard", label: "Dashboard", icon: LayoutDashboardIcon, end: true },
-  { to: "/restaurant/dashboard/orders", label: "Orders", icon: ShoppingBagIcon, end: false },
-  { to: "/restaurant/dashboard/menu", label: "Menu", icon: UtensilsIcon, end: false },
-  { to: "/restaurant/dashboard/history", label: "History", icon: HistoryIcon, end: false },
-  { to: "/restaurant/dashboard/settings", label: "Settings", icon: Settings2Icon, end: false },
+  {
+    to: "/restaurant/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboardIcon,
+    end: true,
+  },
+  {
+    to: "/restaurant/dashboard/orders",
+    label: "Orders",
+    icon: ShoppingBagIcon,
+    end: false,
+  },
+  {
+    to: "/restaurant/dashboard/menu",
+    label: "Menu",
+    icon: UtensilsIcon,
+    end: false,
+  },
+  {
+    to: "/restaurant/dashboard/history",
+    label: "History",
+    icon: HistoryIcon,
+    end: false,
+  },
+  {
+    to: "/restaurant/dashboard/settings",
+    label: "Settings",
+    icon: Settings2Icon,
+    end: false,
+  },
 ];
 
 const sectionTitles: Record<string, string> = {
@@ -88,7 +113,7 @@ export default function RestaurantDashboard() {
 
           {/* ── Main Content ───────────────────────────────────── */}
           <main className="flex-1 p-4 lg:p-6">
-            <div className="max-w-[1400px] mx-auto w-full">
+            <div className="max-w-350 mx-auto w-full">
               <Outlet />
             </div>
           </main>
@@ -106,7 +131,7 @@ export default function RestaurantDashboard() {
                   "flex flex-col items-center justify-center flex-1 h-full gap-0.5 transition-colors",
                   isActive
                     ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )
               }
             >

@@ -1,10 +1,5 @@
-import { useMemo, useState } from 'react';
-import {
-  FileDownIcon,
-  InboxIcon,
-  SearchIcon,
-  XIcon,
-} from 'lucide-react';
+import { useMemo, useState } from "react";
+import { FileDownIcon, InboxIcon, SearchIcon, XIcon } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -12,28 +7,28 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   DataTableColumnToggle,
   DataTableFilters,
   DataTablePagination,
   DataTableSurface,
   DataTableToolbar,
-} from '@/components/ui/data-table';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/data-table";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { OrderStatusBadge } from '@/components/restaurant/OrderStatusBadge';
-import { useRestaurantOrders } from '@/hooks/useRestaurantOrders';
-import type { Order, OrderStatus } from '@/api/restaurant.api';
+} from "@/components/ui/select";
+import { OrderStatusBadge } from "@/components/restaurant/OrderStatusBadge";
+import { useRestaurantOrders } from "@/hooks/useRestaurantOrders";
+import type { Order, OrderStatus } from "@/api/restaurant.api";
 import {
   HISTORY_ORDER_STATUSES,
   formatCurrency,
@@ -41,15 +36,17 @@ import {
   formatOrderId,
   getCustomerName,
   getOrderStatusLabel,
-} from '@/utils/order-status';
+} from "@/utils/order-status";
 
-type HistoryFilter = 'all' | Extract<OrderStatus, 'delivered' | 'rejected' | 'cancelled'>;
-type HistoryColumn = 'date' | 'customer' | 'rejection';
+type HistoryFilter =
+  | "all"
+  | Extract<OrderStatus, "delivered" | "rejected" | "cancelled">;
+type HistoryColumn = "date" | "customer" | "rejection";
 
 export function OrderHistory() {
   const { orders, isLoading } = useRestaurantOrders({ polling: false });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<HistoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<HistoryFilter>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -62,24 +59,27 @@ export function OrderHistory() {
   });
 
   const history = useMemo(
-    () => orders.filter((order) => HISTORY_ORDER_STATUSES.includes(order.status)),
-    [orders]
+    () =>
+      orders.filter((order) => HISTORY_ORDER_STATUSES.includes(order.status)),
+    [orders],
   );
 
   const filteredHistory = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return history.filter((order) => {
-      if (statusFilter !== 'all' && order.status !== statusFilter) {
+      if (statusFilter !== "all" && order.status !== statusFilter) {
         return false;
       }
 
       if (!query) return true;
 
-      const matchesCustomer = getCustomerName(order).toLowerCase().includes(query);
+      const matchesCustomer = getCustomerName(order)
+        .toLowerCase()
+        .includes(query);
       const matchesId = order._id.toLowerCase().includes(query);
       const matchesItems = order.items.some((item) =>
-        item.name.toLowerCase().includes(query)
+        item.name.toLowerCase().includes(query),
       );
 
       return matchesCustomer || matchesId || matchesItems;
@@ -92,18 +92,17 @@ export function OrderHistory() {
     () =>
       filteredHistory.slice(
         (safePage - 1) * pageSize,
-        (safePage - 1) * pageSize + pageSize
+        (safePage - 1) * pageSize + pageSize,
       ),
-    [filteredHistory, pageSize, safePage]
+    [filteredHistory, pageSize, safePage],
   );
 
   const pageOrderIds = pagedHistory.map((order) => order._id);
   const allOnPageSelected =
-    pageOrderIds.length > 0 &&
-    pageOrderIds.every((id) => selectedIds.has(id));
+    pageOrderIds.length > 0 && pageOrderIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageOrderIds.some((id) => selectedIds.has(id));
 
-  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+  const toggleAllOnPage = (checked: boolean | "indeterminate") => {
     setSelectedIds((current) => {
       const next = new Set(current);
       for (const id of pageOrderIds) {
@@ -119,7 +118,7 @@ export function OrderHistory() {
 
   const toggleRowSelection = (
     orderId: string,
-    checked: boolean | 'indeterminate'
+    checked: boolean | "indeterminate",
   ) => {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -143,38 +142,36 @@ export function OrderHistory() {
     if (filteredHistory.length === 0) return;
 
     const header = [
-      'Order ID',
-      'Date',
-      'Customer',
-      'Items',
-      'Total',
-      'Status',
-      'Rejection Reason',
-      'Rejection Note',
+      "Order ID",
+      "Date",
+      "Customer",
+      "Items",
+      "Total",
+      "Status",
+      "Rejection Reason",
+      "Rejection Note",
     ];
 
     const rows = filteredHistory.map((order) => [
       formatOrderId(order._id),
       formatOrderDate(order.createdAt),
       getCustomerName(order),
-      order.items.map((item) => `${item.quantity}x ${item.name}`).join('; '),
+      order.items.map((item) => `${item.quantity}x ${item.name}`).join("; "),
       order.totalAmount.toFixed(2),
       getOrderStatusLabel(order.status),
-      order.rejectionReason || '',
-      order.rejectionNote || '',
+      order.rejectionReason || "",
+      order.rejectionNote || "",
     ]);
 
     const csv = [header, ...rows]
       .map((row) =>
-        row
-          .map((value) => `"${String(value).replace(/"/g, '""')}"`)
-          .join(',')
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
       )
-      .join('\r\n');
+      .join("\r\n");
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = `order-history-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
@@ -187,7 +184,7 @@ export function OrderHistory() {
     }
 
     return (
-      <div className="flex max-w-[220px] flex-col gap-0.5">
+      <div className="flex max-w-55 flex-col gap-0.5">
         {order.rejectionReason && (
           <span className="text-xs font-medium text-destructive">
             {order.rejectionReason}
@@ -210,12 +207,12 @@ export function OrderHistory() {
           <Skeleton className="mt-2 h-4 w-64" />
         </div>
         <Skeleton className="h-10 w-full max-w-md" />
-        <Skeleton className="h-[420px] w-full" />
+        <Skeleton className="h-105 w-full" />
       </div>
     );
   }
 
-  const hasFilters = searchQuery.trim().length > 0 || statusFilter !== 'all';
+  const hasFilters = searchQuery.trim().length > 0 || statusFilter !== "all";
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
@@ -229,7 +226,7 @@ export function OrderHistory() {
       <div className="flex flex-col gap-4">
         <DataTableToolbar>
           <DataTableFilters>
-            <div className="relative w-full sm:w-[280px]">
+            <div className="relative w-full sm:w-70">
               <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchQuery}
@@ -269,8 +266,8 @@ export function OrderHistory() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSearchQuery('');
-                  setStatusFilter('all');
+                  setSearchQuery("");
+                  setStatusFilter("all");
                   setPage(1);
                 }}
                 className="h-9 gap-1.5 text-muted-foreground"
@@ -284,15 +281,15 @@ export function OrderHistory() {
           <div className="flex items-center gap-2">
             <DataTableColumnToggle
               columns={[
-                { id: 'date', label: 'Date', visible: visibleColumns.date },
+                { id: "date", label: "Date", visible: visibleColumns.date },
                 {
-                  id: 'customer',
-                  label: 'Customer',
+                  id: "customer",
+                  label: "Customer",
                   visible: visibleColumns.customer,
                 },
                 {
-                  id: 'rejection',
-                  label: 'Rejection',
+                  id: "rejection",
+                  label: "Rejection",
                   visible: visibleColumns.rejection,
                 },
               ]}
@@ -317,16 +314,16 @@ export function OrderHistory() {
               <InboxIcon className="size-7 text-muted-foreground/50" />
               <p className="text-sm font-medium text-muted-foreground">
                 {history.length === 0
-                  ? 'No order history yet'
-                  : 'No orders match your filters'}
+                  ? "No order history yet"
+                  : "No orders match your filters"}
               </p>
               {hasFilters ? (
                 <Button
                   variant="link"
                   size="sm"
                   onClick={() => {
-                    setSearchQuery('');
-                    setStatusFilter('all');
+                    setSearchQuery("");
+                    setStatusFilter("all");
                     setPage(1);
                   }}
                 >
@@ -345,13 +342,13 @@ export function OrderHistory() {
                       <Checkbox
                         checked={
                           allOnPageSelected ||
-                          (someOnPageSelected && 'indeterminate')
+                          (someOnPageSelected && "indeterminate")
                         }
                         onCheckedChange={toggleAllOnPage}
                         aria-label="Select all orders on this page"
                       />
                     </TableHead>
-                    <TableHead className="w-[110px]">Order</TableHead>
+                    <TableHead className="w-27.5">Order</TableHead>
                     {visibleColumns.date ? <TableHead>Date</TableHead> : null}
                     {visibleColumns.customer ? (
                       <TableHead>Customer</TableHead>
@@ -369,7 +366,7 @@ export function OrderHistory() {
                     <TableRow
                       key={order._id}
                       data-state={
-                        selectedIds.has(order._id) ? 'selected' : undefined
+                        selectedIds.has(order._id) ? "selected" : undefined
                       }
                     >
                       <TableCell>
@@ -395,10 +392,10 @@ export function OrderHistory() {
                         </TableCell>
                       ) : null}
                       <TableCell>
-                        <p className="max-w-[240px] truncate text-sm text-muted-foreground">
+                        <p className="max-w-60 truncate text-sm text-muted-foreground">
                           {order.items
                             .map((item) => `${item.quantity}x ${item.name}`)
-                            .join(', ')}
+                            .join(", ")}
                         </p>
                       </TableCell>
                       <TableCell className="text-right text-sm font-semibold tabular-nums">

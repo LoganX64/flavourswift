@@ -1,4 +1,4 @@
-import * as React from 'react';
+import * as React from "react";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -6,22 +6,22 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
   Columns3Icon,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_PAGE_SIZES = [10, 20, 50] as const;
 
@@ -32,11 +32,11 @@ const DEFAULT_PAGE_SIZES = [10, 20, 50] as const;
 function DataTableSurface({
   className,
   ...props
-}: React.ComponentProps<'div'>) {
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="data-table-surface"
-      className={cn('overflow-hidden rounded-lg border bg-card', className)}
+      className={cn("overflow-hidden rounded-lg border bg-card", className)}
       {...props}
     />
   );
@@ -45,13 +45,13 @@ function DataTableSurface({
 function DataTableToolbar({
   className,
   ...props
-}: React.ComponentProps<'div'>) {
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="data-table-toolbar"
       className={cn(
-        'flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between',
-        className
+        "flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between",
+        className,
       )}
       {...props}
     />
@@ -61,13 +61,13 @@ function DataTableToolbar({
 function DataTableFilters({
   className,
   ...props
-}: React.ComponentProps<'div'>) {
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="data-table-filters"
       className={cn(
-        'flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center',
-        className
+        "flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center",
+        className,
       )}
       {...props}
     />
@@ -99,7 +99,7 @@ function DataTableColumnToggle({
         <Button
           variant="outline"
           size="sm"
-          className={cn('h-9 gap-2', className)}
+          className={cn("h-9 gap-2", className)}
         >
           <Columns3Icon className="size-4" />
           <span className="hidden lg:inline">Customize Columns</span>
@@ -150,7 +150,7 @@ function DataTablePagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZES,
-  itemLabel = 'row',
+  itemLabel = "row",
   selectedCount,
   disabled = false,
   className,
@@ -159,14 +159,14 @@ function DataTablePagination({
   const safePage = Math.min(Math.max(1, page), safeTotalPages);
   const canGoBack = safePage > 1 && !disabled;
   const canGoForward = safePage < safeTotalPages && !disabled;
-  const itemPlural = total === 1 ? '' : 's';
+  const itemPlural = total === 1 ? "" : "s";
 
   return (
     <div
       data-slot="data-table-pagination"
       className={cn(
-        'flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between',
-        className
+        "flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between",
+        className,
       )}
     >
       <p className="flex-1 text-sm text-muted-foreground">
@@ -183,10 +183,7 @@ function DataTablePagination({
               value={String(pageSize)}
               onValueChange={(value) => onPageSizeChange(Number(value))}
             >
-              <SelectTrigger
-                className="h-8 w-[72px]"
-                aria-label="Rows per page"
-              >
+              <SelectTrigger className="h-8 w-18" aria-label="Rows per page">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent side="top">
