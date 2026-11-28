@@ -16,6 +16,47 @@ change.
 
 ## Completed
 
+- Dashboard data tables — UI redesign:
+  - Rebuilt the shared table primitives in `frontend/src/components/ui/table.tsx`
+    to the official shadcn `dashboard-01` look: `bg-muted` headers, roomier
+    `px-4` cells, `text-sm` body text and selected/hover row states.
+  - Added `frontend/src/components/ui/data-table.tsx` with the reusable
+    `DataTableSurface` (`rounded-lg border`), `DataTableToolbar`,
+    `DataTableFilters`, `DataTableColumnToggle` (real column visibility) and
+    `DataTablePagination` (rows-per-page, selected count, first/prev/next/last).
+  - Redesigned the admin `OrderManagement`, `UserManagement` and
+    `RestaurantManagement` tables with toolbars, column toggles, row-selection
+    checkboxes, ellipsis row actions and the new pagination. Admin status
+    badges (`AdminStatusBadge.tsx`) are now dot-pill style with
+    emerald/amber/red semantic colors.
+  - Applied the same table language to the restaurant `OrderHistory` (search +
+    status filters, column toggles, selection, client-side pagination, CSV
+    export retained) and to the compact recent-orders/pending-queue/top-
+    restaurants tables in both `DashboardOverview` pages and `AnalyticsView`.
+    `restaurant/OrderStatusBadge.tsx` also moved to the dot-pill style.
+  - Replaced the page-local `setState`-in-effect pagination resets with resets
+    in the filter handlers to satisfy `react-hooks/set-state-in-effect`.
+  - `AdminSidebar.tsx` now uses `collapsible="icon"` like the restaurant
+    sidebar, with restaurant-style collapsed padding, brand-tile sizing, hidden
+    labels and a hidden Back to Home row.
+  - **Verification:** targeted ESLint on all touched files,
+    `pnpm exec tsc -b --noEmit` and `pnpm build` are clean. Selection is
+    currently informational (no bulk actions). Visual review is by the user.
+
+- Admin dashboard stat cards — UI redesign:
+  - Applied the same `dashboard-01` section-card layout to the four metrics in
+    `frontend/src/components/admin/DashboardOverview.tsx`.
+  - Extracted the trend helpers into `frontend/src/utils/trend.ts`
+    (`percentChange`, `formatTrendPercent`, `getTrendDirection`,
+    `getTrendSummary`, `TREND_BADGE_STYLES`) and reused them in both the
+    restaurant and admin dashboards.
+  - The admin dashboard now loads `useAdminStats('30d')` so it can compare the
+    last 7 days with the previous 7 for real order/revenue percentages; the
+    chart still renders only the last 7 points. Total Users and Active
+    Restaurants use a neutral `Live` pill because they have no period series.
+  - **Verification:** targeted ESLint, `pnpm exec tsc -b --noEmit` and
+    `pnpm build` are clean.
+
 - Restaurant dashboard stat cards — UI redesign:
   - Reworked the four stat cards in
     `frontend/src/components/restaurant/DashboardOverview.tsx` to the

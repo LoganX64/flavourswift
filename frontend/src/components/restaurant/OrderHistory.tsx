@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FileDownIcon, InboxIcon, SearchIcon } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  FileDownIcon,
+  InboxIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -9,8 +13,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import {
+  DataTableColumnToggle,
+  DataTableFilters,
+  DataTablePagination,
+  DataTableSurface,
+  DataTableToolbar,
+} from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -33,11 +44,22 @@ import {
 } from '@/utils/order-status';
 
 type HistoryFilter = 'all' | Extract<OrderStatus, 'delivered' | 'rejected' | 'cancelled'>;
+type HistoryColumn = 'date' | 'customer' | 'rejection';
 
 export function OrderHistory() {
   const { orders, isLoading } = useRestaurantOrders({ polling: false });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<HistoryFilter>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [visibleColumns, setVisibleColumns] = useState<
+    Record<HistoryColumn, boolean>
+  >({
+    date: true,
+    customer: true,
+    rejection: true,
+  });
 
   const history = useMemo(
     () => orders.filter((order) => HISTORY_ORDER_STATUSES.includes(order.status)),
@@ -63,6 +85,59 @@ export function OrderHistory() {
       return matchesCustomer || matchesId || matchesItems;
     });
   }, [history, searchQuery, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedHistory = useMemo(
+    () =>
+      filteredHistory.slice(
+        (safePage - 1) * pageSize,
+        (safePage - 1) * pageSize + pageSize
+      ),
+    [filteredHistory, pageSize, safePage]
+  );
+
+  const pageOrderIds = pagedHistory.map((order) => order._id);
+  const allOnPageSelected =
+    pageOrderIds.length > 0 &&
+    pageOrderIds.every((id) => selectedIds.has(id));
+  const someOnPageSelected = pageOrderIds.some((id) => selectedIds.has(id));
+
+  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const id of pageOrderIds) {
+        if (checked === true) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleRowSelection = (
+    orderId: string,
+    checked: boolean | 'indeterminate'
+  ) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked === true) {
+        next.add(orderId);
+      } else {
+        next.delete(orderId);
+      }
+      return next;
+    });
+  };
+
+  const toggleColumn = (columnId: string) => {
+    setVisibleColumns((current) => ({
+      ...current,
+      [columnId as HistoryColumn]: !current[columnId as HistoryColumn],
+    }));
+  };
 
   const handleExport = () => {
     if (filteredHistory.length === 0) return;
@@ -114,12 +189,12 @@ export function OrderHistory() {
     return (
       <div className="flex max-w-[220px] flex-col gap-0.5">
         {order.rejectionReason && (
-          <span className="text-[11px] font-medium text-destructive">
+          <span className="text-xs font-medium text-destructive">
             {order.rejectionReason}
           </span>
         )}
         {order.rejectionNote && (
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {order.rejectionNote}
           </span>
         )}
@@ -140,6 +215,8 @@ export function OrderHistory() {
     );
   }
 
+  const hasFilters = searchQuery.trim().length > 0 || statusFilter !== 'all';
+
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       <div>
@@ -149,146 +226,212 @@ export function OrderHistory() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-md">
-          <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by order, customer or item..."
-            className="h-9 bg-muted/40 pl-9"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Select
-            value={statusFilter}
-            onValueChange={(value) => setStatusFilter(value as HistoryFilter)}
-          >
-            <SelectTrigger className="h-9 w-[160px] bg-muted/40">
-              <SelectValue placeholder="Filter status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="delivered">Delivered</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Button
-            variant="outline"
-            className="h-9 gap-2"
-            onClick={handleExport}
-            disabled={filteredHistory.length === 0}
-          >
-            <FileDownIcon className="size-3.5" />
-            Export CSV
-          </Button>
-        </div>
-      </div>
-
-      <Card className="rounded-2xl shadow-sm">
-        <CardHeader className="border-b bg-muted/20 px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <CardTitle className="text-sm font-bold uppercase tracking-tight">
-                Order History
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Log of completed, rejected and cancelled orders.
-              </CardDescription>
+      <div className="flex flex-col gap-4">
+        <DataTableToolbar>
+          <DataTableFilters>
+            <div className="relative w-full sm:w-[280px]">
+              <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search by order, customer or item…"
+                className="h-9 w-full pl-9"
+                aria-label="Search order history"
+              />
             </div>
-            <Badge variant="outline" className="bg-background text-xs font-bold">
-              {filteredHistory.length} Total
-            </Badge>
-          </div>
-        </CardHeader>
 
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/30">
-              <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                <TableHead className="px-6 py-3">Order</TableHead>
-                <TableHead className="hidden md:table-cell">Date</TableHead>
-                <TableHead className="hidden lg:table-cell">Customer</TableHead>
-                <TableHead>Items</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden xl:table-cell">Rejection</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredHistory.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={7} className="h-40 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <InboxIcon className="size-7 text-muted-foreground/50" />
-                      <p className="text-sm font-medium text-muted-foreground">
-                        {history.length === 0
-                          ? 'No order history yet'
-                          : 'No orders match your filters'}
-                      </p>
-                      {(searchQuery || statusFilter !== 'all') && (
-                        <Button
-                          variant="link"
-                          size="sm"
-                          onClick={() => {
-                            setSearchQuery('');
-                            setStatusFilter('all');
-                          }}
-                        >
-                          Clear filters
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredHistory.map((order) => (
-                  <TableRow
-                    key={order._id}
-                    className="text-xs transition-colors hover:bg-muted/30"
-                  >
-                    <TableCell className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <span className="font-mono font-bold uppercase tracking-wide">
-                          {formatOrderId(order._id)}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {getCustomerName(order)}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden whitespace-nowrap text-[11px] text-muted-foreground md:table-cell">
-                      {formatOrderDate(order.createdAt)}
-                    </TableCell>
-                    <TableCell className="hidden text-[11px] font-medium lg:table-cell">
-                      {getCustomerName(order)}
-                    </TableCell>
-                    <TableCell>
-                      <p className="max-w-[240px] truncate text-[11px] text-foreground/80">
-                        {order.items
-                          .map((item) => `${item.quantity}x ${item.name}`)
-                          .join(', ')}
-                      </p>
-                    </TableCell>
-                    <TableCell className="font-bold">
-                      {formatCurrency(order.totalAmount)}
-                    </TableCell>
-                    <TableCell>
-                      <OrderStatusBadge status={order.status} />
-                    </TableCell>
-                    <TableCell className="hidden xl:table-cell">
-                      {renderRejection(order)}
-                    </TableCell>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                setStatusFilter(value as HistoryFilter);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger
+                className="h-9 w-full sm:w-40"
+                aria-label="Filter by status"
+              >
+                <SelectValue placeholder="Filter status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="delivered">Delivered</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {hasFilters ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                  setPage(1);
+                }}
+                className="h-9 gap-1.5 text-muted-foreground"
+              >
+                Reset
+                <XIcon className="size-3.5" />
+              </Button>
+            ) : null}
+          </DataTableFilters>
+
+          <div className="flex items-center gap-2">
+            <DataTableColumnToggle
+              columns={[
+                { id: 'date', label: 'Date', visible: visibleColumns.date },
+                {
+                  id: 'customer',
+                  label: 'Customer',
+                  visible: visibleColumns.customer,
+                },
+                {
+                  id: 'rejection',
+                  label: 'Rejection',
+                  visible: visibleColumns.rejection,
+                },
+              ]}
+              onToggle={toggleColumn}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 gap-2"
+              onClick={handleExport}
+              disabled={filteredHistory.length === 0}
+            >
+              <FileDownIcon className="size-4" />
+              Export CSV
+            </Button>
+          </div>
+        </DataTableToolbar>
+
+        {filteredHistory.length === 0 ? (
+          <DataTableSurface>
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+              <InboxIcon className="size-7 text-muted-foreground/50" />
+              <p className="text-sm font-medium text-muted-foreground">
+                {history.length === 0
+                  ? 'No order history yet'
+                  : 'No orders match your filters'}
+              </p>
+              {hasFilters ? (
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setPage(1);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null}
+            </div>
+          </DataTableSurface>
+        ) : (
+          <>
+            <DataTableSurface>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={
+                          allOnPageSelected ||
+                          (someOnPageSelected && 'indeterminate')
+                        }
+                        onCheckedChange={toggleAllOnPage}
+                        aria-label="Select all orders on this page"
+                      />
+                    </TableHead>
+                    <TableHead className="w-[110px]">Order</TableHead>
+                    {visibleColumns.date ? <TableHead>Date</TableHead> : null}
+                    {visibleColumns.customer ? (
+                      <TableHead>Customer</TableHead>
+                    ) : null}
+                    <TableHead>Items</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead>Status</TableHead>
+                    {visibleColumns.rejection ? (
+                      <TableHead>Rejection</TableHead>
+                    ) : null}
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {pagedHistory.map((order) => (
+                    <TableRow
+                      key={order._id}
+                      data-state={
+                        selectedIds.has(order._id) ? 'selected' : undefined
+                      }
+                    >
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedIds.has(order._id)}
+                          onCheckedChange={(checked) =>
+                            toggleRowSelection(order._id, checked)
+                          }
+                          aria-label={`Select order ${formatOrderId(order._id)}`}
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-sm font-semibold">
+                        {formatOrderId(order._id)}
+                      </TableCell>
+                      {visibleColumns.date ? (
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                          {formatOrderDate(order.createdAt)}
+                        </TableCell>
+                      ) : null}
+                      {visibleColumns.customer ? (
+                        <TableCell className="text-sm font-medium">
+                          {getCustomerName(order)}
+                        </TableCell>
+                      ) : null}
+                      <TableCell>
+                        <p className="max-w-[240px] truncate text-sm text-muted-foreground">
+                          {order.items
+                            .map((item) => `${item.quantity}x ${item.name}`)
+                            .join(', ')}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-right text-sm font-semibold tabular-nums">
+                        {formatCurrency(order.totalAmount)}
+                      </TableCell>
+                      <TableCell>
+                        <OrderStatusBadge status={order.status} />
+                      </TableCell>
+                      {visibleColumns.rejection ? (
+                        <TableCell>{renderRejection(order)}</TableCell>
+                      ) : null}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DataTableSurface>
+
+            <DataTablePagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filteredHistory.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+              itemLabel="order"
+              selectedCount={selectedIds.size}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }

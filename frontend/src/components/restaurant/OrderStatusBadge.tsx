@@ -16,11 +16,12 @@ export function OrderStatusBadge({ status, className }: OrderStatusBadgeProps) {
     <Badge
       variant="outline"
       className={cn(
-        'text-[10px] font-bold uppercase tracking-wider',
+        'h-6 gap-1.5 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide',
         getOrderStatusBadgeClass(status),
         className
       )}
     >
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
       {getOrderStatusLabel(status)}
     </Badge>
   );

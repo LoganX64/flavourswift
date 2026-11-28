@@ -29,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { DataTableSurface } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Area,
@@ -54,8 +55,14 @@ import {
   formatOrderId,
   getCustomerName,
 } from '@/utils/order-status';
-
-type TrendDirection = 'up' | 'down' | 'flat';
+import {
+  TREND_BADGE_STYLES,
+  formatTrendPercent,
+  getTrendDirection,
+  getTrendSummary,
+  percentChange,
+  type TrendDirection,
+} from '@/utils/trend';
 
 const startOfDay = (date: Date) => {
   const copy = new Date(date);
@@ -68,33 +75,6 @@ const sumRevenue = (orders: Order[]) =>
     (sum, order) => sum + (order.subtotal ?? order.totalAmount),
     0
   );
-
-const percentChange = (current: number, previous: number): number | null => {
-  if (previous === 0) return current === 0 ? 0 : null;
-  return ((current - previous) / previous) * 100;
-};
-
-const formatTrendPercent = (value: number | null): string => {
-  if (value === null) return 'New';
-  const rounded = Math.round(value * 10) / 10;
-  return `${rounded > 0 ? '+' : ''}${rounded}%`;
-};
-
-const getTrendDirection = (value: number | null): TrendDirection =>
-  value === null || value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
-
-const getTrendSummary = (value: number | null): string => {
-  if (value === null) return 'New activity this week';
-  if (value > 0) return 'Trending up vs last week';
-  if (value < 0) return 'Down vs last week';
-  return 'Holding steady vs last week';
-};
-
-const TREND_BADGE_STYLES: Record<TrendDirection, string> = {
-  up: 'border-primary/20 bg-primary/10 text-primary',
-  down: 'border-destructive/20 bg-destructive/10 text-destructive',
-  flat: 'border-border bg-muted/50 text-muted-foreground',
-};
 
 export function DashboardOverview() {
   const { orders, isLoading: ordersLoading } = useRestaurantOrders({
@@ -447,49 +427,51 @@ export function DashboardOverview() {
             </Link>
           </Button>
         </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/30">
-              <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                <TableHead className="px-6 py-3">Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Date</TableHead>
-                <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentOrders.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={5} className="h-32 text-center">
-                    <p className="text-sm font-medium text-muted-foreground">
-                      No orders yet. New orders will appear here.
-                    </p>
-                  </TableCell>
+        <CardContent className="px-4">
+          <DataTableSurface>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-6 py-3">Order</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead className="hidden md:table-cell">Date</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
-              ) : (
-                recentOrders.map((order) => (
-                  <TableRow key={order._id} className="text-xs">
-                    <TableCell className="px-6 py-3 font-mono font-bold">
-                      {formatOrderId(order._id)}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {getCustomerName(order)}
-                    </TableCell>
-                    <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
-                      {formatOrderDate(order.createdAt)}
-                    </TableCell>
-                    <TableCell className="font-bold">
-                      {formatCurrency(order.totalAmount)}
-                    </TableCell>
-                    <TableCell>
-                      <OrderStatusBadge status={order.status} />
+              </TableHeader>
+              <TableBody>
+                {recentOrders.length === 0 ? (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={5} className="h-32 text-center">
+                      <p className="text-sm font-medium text-muted-foreground">
+                        No orders yet. New orders will appear here.
+                      </p>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  recentOrders.map((order) => (
+                    <TableRow key={order._id}>
+                      <TableCell className="px-6 py-3 font-mono text-sm font-semibold">
+                        {formatOrderId(order._id)}
+                      </TableCell>
+                      <TableCell className="text-sm font-medium">
+                        {getCustomerName(order)}
+                      </TableCell>
+                      <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground md:table-cell">
+                        {formatOrderDate(order.createdAt)}
+                      </TableCell>
+                      <TableCell className="text-right text-sm font-semibold tabular-nums">
+                        {formatCurrency(order.totalAmount)}
+                      </TableCell>
+                      <TableCell>
+                        <OrderStatusBadge status={order.status} />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </DataTableSurface>
         </CardContent>
       </Card>
     </div>

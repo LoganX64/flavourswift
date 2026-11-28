@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
+import { DataTableSurface } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   AdminEmptyState,
@@ -342,7 +343,7 @@ export function AnalyticsView() {
                   Highest delivered revenue in the selected range.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-0">
+              <CardContent className="px-4">
                 {data.topRestaurants.length === 0 ? (
                   <AdminEmptyState
                     icon={StoreIcon}
@@ -351,37 +352,39 @@ export function AnalyticsView() {
                     className="py-8"
                   />
                 ) : (
-                  <Table>
-                    <TableHeader className="bg-muted/30">
-                      <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                        <TableHead className="px-4 py-3">Restaurant</TableHead>
-                        <TableHead className="text-right">Orders</TableHead>
-                        <TableHead className="text-right">Revenue</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.topRestaurants.map((restaurant, index) => (
-                        <TableRow key={restaurant.restaurantId} className="text-xs">
-                          <TableCell className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
-                                {index + 1}
-                              </span>
-                              <span className="font-medium">
-                                {restaurant.name}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
-                            {restaurant.orders.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-right font-semibold">
-                            {formatCurrency(restaurant.revenue)}
-                          </TableCell>
+                  <DataTableSurface>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="px-4 py-3">Restaurant</TableHead>
+                          <TableHead className="text-right">Orders</TableHead>
+                          <TableHead className="text-right">Revenue</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {data.topRestaurants.map((restaurant, index) => (
+                          <TableRow key={restaurant.restaurantId}>
+                            <TableCell className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                                  {index + 1}
+                                </span>
+                                <span className="text-sm font-medium">
+                                  {restaurant.name}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right text-sm tabular-nums text-muted-foreground">
+                              {restaurant.orders.toLocaleString()}
+                            </TableCell>
+                            <TableCell className="text-right text-sm font-semibold tabular-nums">
+                              {formatCurrency(restaurant.revenue)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </DataTableSurface>
                 )}
               </CardContent>
             </Card>

@@ -1,21 +1,25 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ActivityIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
-  DollarSignIcon,
   InboxIcon,
-  ShoppingBagIcon,
-  StoreIcon,
-  UsersIcon,
+  MinusIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
 } from 'lucide-react';
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
   Table,
   TableBody,
@@ -25,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { DataTableSurface } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Bar,
@@ -47,6 +52,14 @@ import {
   formatOrderDate,
   formatOrderId,
 } from '@/utils/order-status';
+import {
+  TREND_BADGE_STYLES,
+  formatTrendPercent,
+  getTrendDirection,
+  getTrendSummary,
+  percentChange,
+  type TrendDirection,
+} from '@/utils/trend';
 
 export function DashboardOverview() {
   const navigate = useNavigate();
@@ -55,7 +68,7 @@ export function DashboardOverview() {
     isLoading: statsLoading,
     error: statsError,
     retry: retryStats,
-  } = useAdminStats('7d');
+  } = useAdminStats('30d');
 
   const {
     data: pendingData,
@@ -74,7 +87,7 @@ export function DashboardOverview() {
   const chartData = useMemo(() => {
     if (!stats) return [];
 
-    return stats.series.map((point) => ({
+    return stats.series.slice(-7).map((point) => ({
       ...point,
       label: new Date(`${point.date}T00:00:00Z`).toLocaleDateString('en-US', {
         month: 'short',
@@ -82,6 +95,37 @@ export function DashboardOverview() {
         timeZone: 'UTC',
       }),
     }));
+  }, [stats]);
+
+  const rangeSummary = useMemo(() => {
+    if (!stats) {
+      return {
+        orders: 0,
+        revenue: 0,
+        ordersChange: null as number | null,
+        revenueChange: null as number | null,
+      };
+    }
+
+    const last7 = stats.series.slice(-7);
+    const previous7 = stats.series.slice(-14, -7);
+    const sum = (
+      points: typeof stats.series,
+      key: 'orders' | 'revenue'
+    ) => points.reduce((total, point) => total + point[key], 0);
+
+    return {
+      orders: sum(last7, 'orders'),
+      revenue: sum(last7, 'revenue'),
+      ordersChange: percentChange(
+        sum(last7, 'orders'),
+        sum(previous7, 'orders')
+      ),
+      revenueChange: percentChange(
+        sum(last7, 'revenue'),
+        sum(previous7, 'revenue')
+      ),
+    };
   }, [stats]);
 
   const hasChartData = chartData.some(
@@ -114,26 +158,34 @@ export function DashboardOverview() {
         {
           title: 'Total Orders',
           value: stats.totals.orders.toLocaleString(),
-          description: `${stats.rangeTotals.orders} in the last 7 days`,
-          icon: ShoppingBagIcon,
+          trend: rangeSummary.ordersChange,
+          live: false,
+          summary: getTrendSummary(rangeSummary.ordersChange),
+          description: `${rangeSummary.orders.toLocaleString()} in the last 7 days`,
         },
         {
           title: 'Total Revenue',
           value: formatCurrency(stats.totals.revenue),
-          description: `${formatCurrency(stats.rangeTotals.revenue)} delivered in 7 days`,
-          icon: DollarSignIcon,
+          trend: rangeSummary.revenueChange,
+          live: false,
+          summary: getTrendSummary(rangeSummary.revenueChange),
+          description: `${formatCurrency(rangeSummary.revenue)} delivered in the last 7 days`,
         },
         {
           title: 'Total Users',
           value: stats.totals.users.toLocaleString(),
-          description: `${stats.totals.pendingApprovals} restaurant approval${stats.totals.pendingApprovals === 1 ? '' : 's'} pending`,
-          icon: UsersIcon,
+          trend: null,
+          live: true,
+          summary: `${stats.totals.pendingApprovals} restaurant approval${stats.totals.pendingApprovals === 1 ? '' : 's'} pending`,
+          description: 'Registered accounts',
         },
         {
           title: 'Active Restaurants',
           value: stats.totals.activeRestaurants.toLocaleString(),
-          description: 'Approved and currently active',
-          icon: StoreIcon,
+          trend: null,
+          live: true,
+          summary: 'Approved and currently active',
+          description: 'Serving customers now',
         },
       ]
     : [];
@@ -153,26 +205,68 @@ export function DashboardOverview() {
 
       {stats ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {metrics.map((metric) => (
-            <Card key={metric.title} className="rounded-2xl shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {metric.title}
-                </CardTitle>
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <metric.icon className="size-4" />
-                </span>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight">
-                  {metric.value}
-                </div>
-                <p className="mt-1 text-xs font-medium text-muted-foreground">
-                  {metric.description}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
+          {metrics.map((metric) => {
+            const direction: TrendDirection | 'live' = metric.live
+              ? 'live'
+              : getTrendDirection(metric.trend);
+            const TrendIcon =
+              direction === 'down'
+                ? TrendingDownIcon
+                : direction === 'live'
+                  ? ActivityIcon
+                  : direction === 'flat'
+                    ? MinusIcon
+                    : TrendingUpIcon;
+            const badgeClass =
+              direction === 'live'
+                ? 'border-border bg-muted/50 text-muted-foreground'
+                : TREND_BADGE_STYLES[direction];
+
+            return (
+              <Card
+                key={metric.title}
+                className="gap-4 rounded-2xl py-5 shadow-sm"
+              >
+                <CardHeader>
+                  <CardDescription className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    {metric.title}
+                  </CardDescription>
+                  <CardTitle className="text-3xl font-extrabold tracking-tight tabular-nums">
+                    {metric.value}
+                  </CardTitle>
+                  <CardAction>
+                    <Badge
+                      variant="outline"
+                      className={cn('gap-1 font-semibold', badgeClass)}
+                    >
+                      <TrendIcon />
+                      {metric.live
+                        ? 'Live'
+                        : formatTrendPercent(metric.trend)}
+                    </Badge>
+                  </CardAction>
+                </CardHeader>
+                <CardFooter className="flex-col items-start gap-1.5">
+                  <div
+                    className={cn(
+                      'flex items-center gap-2 text-sm font-semibold',
+                      direction === 'down'
+                        ? 'text-destructive'
+                        : direction === 'live'
+                          ? 'text-muted-foreground'
+                          : 'text-foreground'
+                    )}
+                  >
+                    {metric.summary}
+                    <TrendIcon className="size-4" />
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {metric.description}
+                  </div>
+                </CardFooter>
+              </Card>
+            );
+          })}
         </div>
       ) : null}
 
@@ -296,15 +390,15 @@ export function DashboardOverview() {
               </Link>
             </Button>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="px-4">
             {pendingError ? (
               <AdminErrorState
                 message={pendingError}
                 onRetry={retryPending}
-                className="m-4 border-0"
+                className="border-0"
               />
             ) : pendingLoading && !pendingData ? (
-              <div className="flex flex-col gap-3 p-4">
+              <div className="flex flex-col gap-3 py-4">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <Skeleton key={index} className="h-12 w-full" />
                 ))}
@@ -316,56 +410,58 @@ export function DashboardOverview() {
                 description="Every restaurant registration has been reviewed."
               />
             ) : (
-              <Table>
-                <TableHeader className="bg-muted/30">
-                  <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                    <TableHead className="px-4 py-3">Restaurant</TableHead>
-                    <TableHead>Owner</TableHead>
-                    <TableHead className="hidden sm:table-cell">Requested</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pendingData?.restaurants.map((restaurant) => (
-                    <TableRow key={restaurant._id} className="text-xs">
-                      <TableCell className="px-4 py-3">
-                        <div className="flex flex-col">
-                          <span className="font-semibold">{restaurant.name}</span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {restaurant.city}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {restaurant.ownerId?.name ?? 'Unknown owner'}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {restaurant.ownerId?.email ?? 'No email'}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                        {formatOrderDate(restaurant.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            navigate(
-                              `/admin/dashboard/restaurants?status=pending&search=${encodeURIComponent(restaurant.name)}`
-                            )
-                          }
-                        >
-                          Review
-                        </Button>
-                      </TableCell>
+              <DataTableSurface>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="px-4 py-3">Restaurant</TableHead>
+                      <TableHead>Owner</TableHead>
+                      <TableHead className="hidden sm:table-cell">Requested</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {pendingData?.restaurants.map((restaurant) => (
+                      <TableRow key={restaurant._id}>
+                        <TableCell className="px-4 py-3">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium">{restaurant.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {restaurant.city}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium">
+                              {restaurant.ownerId?.name ?? 'Unknown owner'}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {restaurant.ownerId?.email ?? 'No email'}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground sm:table-cell">
+                          {formatOrderDate(restaurant.createdAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              navigate(
+                                `/admin/dashboard/restaurants?status=pending&search=${encodeURIComponent(restaurant.name)}`
+                              )
+                            }
+                          >
+                            Review
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableSurface>
             )}
           </CardContent>
         </Card>
@@ -385,15 +481,15 @@ export function DashboardOverview() {
               </Link>
             </Button>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="px-4">
             {ordersError ? (
               <AdminErrorState
                 message={ordersError}
                 onRetry={retryOrders}
-                className="m-4 border-0"
+                className="border-0"
               />
             ) : ordersLoading && !ordersData ? (
-              <div className="flex flex-col gap-3 p-4">
+              <div className="flex flex-col gap-3 py-4">
                 {Array.from({ length: 3 }).map((_, index) => (
                   <Skeleton key={index} className="h-12 w-full" />
                 ))}
@@ -405,47 +501,49 @@ export function DashboardOverview() {
                 description="Paid orders will appear here as customers check out."
               />
             ) : (
-              <Table>
-                <TableHeader className="bg-muted/30">
-                  <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                    <TableHead className="px-4 py-3">Order</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead className="hidden md:table-cell">Total</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ordersData?.orders.map((order) => (
-                    <TableRow
-                      key={order._id}
-                      className="cursor-pointer text-xs"
-                      onClick={() =>
-                        navigate(`/admin/dashboard/orders?search=${order._id}`)
-                      }
-                    >
-                      <TableCell className="px-4 py-3 font-mono font-bold">
-                        {formatOrderId(order._id)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {order.userId?.name ?? 'Unknown customer'}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {order.restaurantId?.name ?? 'Unknown restaurant'}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden font-semibold md:table-cell">
-                        {formatCurrency(order.totalAmount)}
-                      </TableCell>
-                      <TableCell>
-                        <AdminOrderStatusBadge status={order.status} />
-                      </TableCell>
+              <DataTableSurface>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="px-4 py-3">Order</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead className="hidden md:table-cell">Total</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {ordersData?.orders.map((order) => (
+                      <TableRow
+                        key={order._id}
+                        className="cursor-pointer"
+                        onClick={() =>
+                          navigate(`/admin/dashboard/orders?search=${order._id}`)
+                        }
+                      >
+                        <TableCell className="px-4 py-3 font-mono text-sm font-semibold">
+                          {formatOrderId(order._id)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium">
+                              {order.userId?.name ?? 'Unknown customer'}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {order.restaurantId?.name ?? 'Unknown restaurant'}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden text-sm font-semibold tabular-nums md:table-cell">
+                          {formatCurrency(order.totalAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <AdminOrderStatusBadge status={order.status} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DataTableSurface>
             )}
           </CardContent>
         </Card>

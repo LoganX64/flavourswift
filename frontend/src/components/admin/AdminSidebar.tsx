@@ -72,10 +72,10 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
   const location = useLocation()
 
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader className="px-4 pb-4 pt-5">
+    <Sidebar collapsible="icon" {...props}>
+      <SidebarHeader className="px-4 pb-4 pt-5 group-data-[collapsible=icon]:p-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary text-xs font-bold text-primary-foreground">
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:size-8">
             {user?.profileImage ? (
               <img
                 src={user.profileImage}
@@ -86,14 +86,14 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
               getInitials(user?.name, "A")
             )}
           </div>
-          <span className="font-heading text-lg font-extrabold tracking-tight">
+          <span className="truncate font-heading text-lg font-extrabold tracking-tight group-data-[collapsible=icon]:hidden">
             Admin Panel
           </span>
         </div>
       </SidebarHeader>
       <SidebarContent className="px-2">
         <SidebarMenu className="gap-0.5">
-          <SidebarMenuItem className="mb-3">
+          <SidebarMenuItem className="mb-3 group-data-[collapsible=icon]:hidden">
             <SidebarMenuButton
               asChild
               className="h-10 gap-3 rounded-lg px-3 font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary data-active:bg-transparent data-active:font-medium data-active:text-muted-foreground"
@@ -124,7 +124,9 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
                     onClick={() => setOpenMobile(false)}
                   >
                     <item.icon className="size-4.5" />
-                    <span>{item.title}</span>
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {item.title}
+                    </span>
                   </NavLink>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -132,7 +134,7 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
           })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="border-t border-border/60 p-4">
+      <SidebarFooter className="border-t border-border/60 p-4 group-data-[collapsible=icon]:p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -144,7 +146,9 @@ export function AdminSidebar({ onLogout, ...props }: AdminSidebarProps) {
               className="h-10 gap-3 rounded-lg px-3 font-semibold text-primary hover:bg-primary/10 hover:text-primary"
             >
               <LogOutIcon className="size-4.5" />
-              <span>Logout</span>
+              <span className="group-data-[collapsible=icon]:hidden">
+                Logout
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

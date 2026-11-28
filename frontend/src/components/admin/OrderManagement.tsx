@@ -4,15 +4,11 @@ import {
   CalendarDaysIcon,
   EyeIcon,
   InboxIcon,
+  MoreHorizontalIcon,
+  RotateCwIcon,
   SearchIcon,
+  XIcon,
 } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -21,7 +17,21 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  DataTableColumnToggle,
+  DataTableFilters,
+  DataTablePagination,
+  DataTableSurface,
+  DataTableToolbar,
+} from '@/components/ui/data-table';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -35,7 +45,6 @@ import {
   AdminEmptyState,
   AdminErrorState,
 } from '@/components/admin/AdminFeedback';
-import { AdminPagination } from '@/components/admin/AdminPagination';
 import { AdminOrderStatusBadge } from '@/components/admin/AdminStatusBadge';
 import { OrderDetailDialog } from '@/components/admin/OrderDetailDialog';
 import { useAdminOrders } from '@/hooks/useAdminOrders';
@@ -50,8 +59,12 @@ import {
   formatOrderId,
   getOrderStatusLabel,
 } from '@/utils/order-status';
+import { cn } from '@/lib/utils';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_SIZES = [10, 20, 50] as const;
+
+type OrderColumn = 'restaurant' | 'placed';
 
 const ORDER_STATUSES: AdminOrderStatus[] = [
   'placed',
@@ -68,6 +81,13 @@ const parsePage = (value: string | null): number => {
   return Number.isInteger(page) && page >= 1 ? page : 1;
 };
 
+const parseLimit = (value: string | null): number => {
+  const limit = Number(value);
+  return PAGE_SIZES.includes(limit as (typeof PAGE_SIZES)[number])
+    ? limit
+    : DEFAULT_PAGE_SIZE;
+};
+
 const parseStatus = (value: string | null): AdminOrderStatus | undefined =>
   ORDER_STATUSES.find((status) => status === value);
 
@@ -75,6 +95,7 @@ export function OrderManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = parsePage(searchParams.get('page'));
+  const limit = parseLimit(searchParams.get('limit'));
   const status = parseStatus(searchParams.get('status'));
   const restaurantId = searchParams.get('restaurantId') ?? '';
   const search = searchParams.get('search') ?? '';
@@ -87,6 +108,14 @@ export function OrderManagement() {
   });
   const searchInput =
     searchDraft.url === search ? searchDraft.value : search;
+  const [visibleColumns, setVisibleColumns] = useState<
+    Record<OrderColumn, boolean>
+  >({
+    restaurant: true,
+    placed: true,
+  });
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
   const { restaurants, isLoading: isLoadingRestaurants } =
     useAdminRestaurantOptions();
 
@@ -124,7 +153,7 @@ export function OrderManagement() {
   }, [search, searchInput, updateParams]);
 
   const filters = useMemo<AdminOrderFilters>(() => {
-    const next: AdminOrderFilters = { page, limit: PAGE_SIZE };
+    const next: AdminOrderFilters = { page, limit };
 
     if (status) next.status = status;
     if (restaurantId) next.restaurantId = restaurantId;
@@ -133,7 +162,7 @@ export function OrderManagement() {
     if (to) next.to = to;
 
     return next;
-  }, [from, page, restaurantId, search, status, to]);
+  }, [from, limit, page, restaurantId, search, status, to]);
 
   const {
     data,
@@ -168,6 +197,55 @@ export function OrderManagement() {
     updateParams({ page: nextPage <= 1 ? null : String(nextPage) });
   };
 
+  const handlePageSizeChange = (nextLimit: number) => {
+    updateParams({
+      limit: nextLimit === DEFAULT_PAGE_SIZE ? null : String(nextLimit),
+      page: null,
+    });
+  };
+
+  const toggleColumn = (columnId: string) => {
+    setVisibleColumns((current) => ({
+      ...current,
+      [columnId as OrderColumn]: !current[columnId as OrderColumn],
+    }));
+  };
+
+  const pageOrderIds = data?.orders.map((order) => order._id) ?? [];
+  const allOnPageSelected =
+    pageOrderIds.length > 0 &&
+    pageOrderIds.every((id) => selectedIds.has(id));
+  const someOnPageSelected = pageOrderIds.some((id) => selectedIds.has(id));
+
+  const toggleAllOnPage = (checked: boolean | 'indeterminate') => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const id of pageOrderIds) {
+        if (checked === true) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+      return next;
+    });
+  };
+
+  const toggleRowSelection = (
+    orderId: string,
+    checked: boolean | 'indeterminate'
+  ) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked === true) {
+        next.add(orderId);
+      } else {
+        next.delete(orderId);
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="flex animate-in flex-col gap-6 fade-in duration-300">
       <div>
@@ -180,19 +258,10 @@ export function OrderManagement() {
       {error && !data ? (
         <AdminErrorState message={error} onRetry={retry} />
       ) : (
-        <Card className="rounded-2xl shadow-sm">
-          <CardHeader className="flex flex-col gap-4 border-b">
-            <div className="flex flex-col gap-1">
-              <CardTitle className="text-sm font-bold">All orders</CardTitle>
-              <CardDescription className="text-xs">
-                {data
-                  ? `${data.total} order${data.total === 1 ? '' : 's'} found`
-                  : 'Loading order activity…'}
-              </CardDescription>
-            </div>
-
-            <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
-              <div className="relative min-w-[220px] flex-1">
+        <div className="flex flex-col gap-4">
+          <DataTableToolbar>
+            <DataTableFilters>
+              <div className="relative w-full sm:w-[280px]">
                 <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -218,7 +287,7 @@ export function OrderManagement() {
                 }
               >
                 <SelectTrigger
-                  className="h-9 w-full lg:w-44"
+                  className="h-9 w-full sm:w-40"
                   aria-label="Filter by order status"
                 >
                   <SelectValue placeholder="All statuses" />
@@ -244,7 +313,7 @@ export function OrderManagement() {
                 disabled={isLoadingRestaurants}
               >
                 <SelectTrigger
-                  className="h-9 w-full lg:w-52"
+                  className="h-9 w-full sm:w-48"
                   aria-label="Filter by restaurant"
                 >
                   <SelectValue placeholder="All restaurants" />
@@ -271,7 +340,7 @@ export function OrderManagement() {
                       page: null,
                     })
                   }
-                  className="h-9 w-[145px]"
+                  className="h-9 w-[140px]"
                   aria-label="From date"
                 />
                 <span className="text-xs text-muted-foreground">to</span>
@@ -285,7 +354,7 @@ export function OrderManagement() {
                       page: null,
                     })
                   }
-                  className="h-9 w-[145px]"
+                  className="h-9 w-[140px]"
                   aria-label="To date"
                 />
               </div>
@@ -295,22 +364,55 @@ export function OrderManagement() {
                   variant="ghost"
                   size="sm"
                   onClick={clearFilters}
-                  className="text-muted-foreground"
+                  className="h-9 gap-1.5 text-muted-foreground"
                 >
-                  Clear
+                  Reset
+                  <XIcon className="size-3.5" />
                 </Button>
               ) : null}
-            </div>
-          </CardHeader>
+            </DataTableFilters>
 
-          <CardContent className="p-0">
-            {isLoading ? (
+            <div className="flex items-center gap-2">
+              <DataTableColumnToggle
+                columns={[
+                  {
+                    id: 'restaurant',
+                    label: 'Restaurant',
+                    visible: visibleColumns.restaurant,
+                  },
+                  {
+                    id: 'placed',
+                    label: 'Placed',
+                    visible: visibleColumns.placed,
+                  },
+                ]}
+                onToggle={toggleColumn}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-2"
+                onClick={retry}
+                disabled={isLoading}
+              >
+                <RotateCwIcon
+                  className={cn('size-4', isLoading && 'animate-spin')}
+                />
+                Refresh
+              </Button>
+            </div>
+          </DataTableToolbar>
+
+          {isLoading ? (
+            <DataTableSurface>
               <div className="flex flex-col gap-3 p-4">
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <Skeleton key={index} className="h-14 w-full" />
+                  <Skeleton key={index} className="h-12 w-full" />
                 ))}
               </div>
-            ) : data && data.orders.length === 0 ? (
+            </DataTableSurface>
+          ) : data && data.orders.length === 0 ? (
+            <DataTableSurface>
               <AdminEmptyState
                 icon={InboxIcon}
                 title={
@@ -331,81 +433,128 @@ export function OrderManagement() {
                   ) : undefined
                 }
               />
-            ) : (
-              <>
+            </DataTableSurface>
+          ) : (
+            <>
+              <DataTableSurface>
                 <Table>
-                  <TableHeader className="bg-muted/30">
-                    <TableRow className="text-[10px] uppercase text-muted-foreground hover:bg-transparent">
-                      <TableHead className="px-4 py-3">Order</TableHead>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={
+                            allOnPageSelected ||
+                            (someOnPageSelected && 'indeterminate')
+                          }
+                          onCheckedChange={toggleAllOnPage}
+                          aria-label="Select all orders on this page"
+                        />
+                      </TableHead>
+                      <TableHead className="w-[110px]">Order</TableHead>
                       <TableHead>Customer</TableHead>
-                      <TableHead className="hidden md:table-cell">
-                        Restaurant
-                      </TableHead>
-                      <TableHead className="hidden lg:table-cell">
-                        Placed
-                      </TableHead>
-                      <TableHead>Total</TableHead>
+                      {visibleColumns.restaurant ? (
+                        <TableHead>Restaurant</TableHead>
+                      ) : null}
+                      {visibleColumns.placed ? (
+                        <TableHead>Placed</TableHead>
+                      ) : null}
+                      <TableHead className="text-right">Total</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">View</TableHead>
+                      <TableHead className="w-12 text-right">
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {data?.orders.map((order) => (
-                      <TableRow key={order._id} className="text-xs">
-                        <TableCell className="px-4 py-3 font-mono font-bold">
+                      <TableRow
+                        key={order._id}
+                        data-state={
+                          selectedIds.has(order._id) ? 'selected' : undefined
+                        }
+                      >
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedIds.has(order._id)}
+                            onCheckedChange={(checked) =>
+                              toggleRowSelection(order._id, checked)
+                            }
+                            aria-label={`Select order ${formatOrderId(order._id)}`}
+                          />
+                        </TableCell>
+                        <TableCell className="font-mono text-sm font-semibold">
                           {formatOrderId(order._id)}
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-medium">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-medium">
                               {order.userId?.name ?? 'Unknown customer'}
                             </span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {order.userId?.email ?? 'No email available'}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          {order.restaurantId?.name ?? 'Unknown restaurant'}
-                        </TableCell>
-                        <TableCell className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">
-                          {formatOrderDate(order.createdAt)}
-                        </TableCell>
-                        <TableCell className="font-semibold">
+                        {visibleColumns.restaurant ? (
+                          <TableCell className="text-sm">
+                            {order.restaurantId?.name ?? 'Unknown restaurant'}
+                          </TableCell>
+                        ) : null}
+                        {visibleColumns.placed ? (
+                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                            {formatOrderDate(order.createdAt)}
+                          </TableCell>
+                        ) : null}
+                        <TableCell className="text-right text-sm font-semibold tabular-nums">
                           {formatCurrency(order.totalAmount)}
                         </TableCell>
                         <TableCell>
                           <AdminOrderStatusBadge status={order.status} />
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            onClick={() => openOrder(order)}
-                            aria-label={`View order ${formatOrderId(order._id)}`}
-                          >
-                            <EyeIcon className="size-4" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-muted-foreground"
+                                aria-label={`Actions for order ${formatOrderId(order._id)}`}
+                              >
+                                <MoreHorizontalIcon className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-40">
+                              <DropdownMenuItem
+                                onSelect={() => openOrder(order)}
+                              >
+                                <EyeIcon className="size-4" />
+                                View details
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+              </DataTableSurface>
 
-                {data && data.total > 0 ? (
-                  <AdminPagination
-                    page={data.page}
-                    totalPages={data.totalPages}
-                    total={data.total}
-                    onPageChange={handlePageChange}
-                    disabled={isLoading}
-                  />
-                ) : null}
-              </>
-            )}
-          </CardContent>
-        </Card>
+              {data && data.total > 0 ? (
+                <DataTablePagination
+                  page={data.page}
+                  totalPages={data.totalPages}
+                  total={data.total}
+                  pageSize={limit}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
+                  itemLabel="order"
+                  selectedCount={selectedIds.size}
+                  disabled={isLoading}
+                />
+              ) : null}
+            </>
+          )}
+        </div>
       )}
 
       <OrderDetailDialog order={selectedOrder} onClose={closeOrder} />
