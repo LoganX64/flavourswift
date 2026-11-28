@@ -68,6 +68,7 @@ export interface Order {
   restaurantId: string;
   items: OrderItem[];
   totalAmount: number;
+  subtotal?: number;
   addressSnapshot: OrderAddressSnapshot;
   status: OrderStatus;
   rejectionReason?: string;

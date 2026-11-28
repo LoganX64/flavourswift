@@ -4,18 +4,22 @@ import { toast } from 'sonner';
 import {
   ActivityIcon,
   ArrowRightIcon,
-  CheckIcon,
-  CreditCardIcon,
-  DollarSignIcon,
   InboxIcon,
+  MinusIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
 } from 'lucide-react';
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import {
   Table,
   TableBody,
@@ -38,6 +42,7 @@ import {
 import {
   getRestaurantEarnings,
   type EarningsSummary,
+  type Order,
 } from '@/api/restaurant.api';
 import { OrderStatusBadge } from '@/components/restaurant/OrderStatusBadge';
 import { useRestaurantOrders } from '@/hooks/useRestaurantOrders';
@@ -49,6 +54,47 @@ import {
   formatOrderId,
   getCustomerName,
 } from '@/utils/order-status';
+
+type TrendDirection = 'up' | 'down' | 'flat';
+
+const startOfDay = (date: Date) => {
+  const copy = new Date(date);
+  copy.setHours(0, 0, 0, 0);
+  return copy;
+};
+
+const sumRevenue = (orders: Order[]) =>
+  orders.reduce(
+    (sum, order) => sum + (order.subtotal ?? order.totalAmount),
+    0
+  );
+
+const percentChange = (current: number, previous: number): number | null => {
+  if (previous === 0) return current === 0 ? 0 : null;
+  return ((current - previous) / previous) * 100;
+};
+
+const formatTrendPercent = (value: number | null): string => {
+  if (value === null) return 'New';
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded}%`;
+};
+
+const getTrendDirection = (value: number | null): TrendDirection =>
+  value === null || value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
+
+const getTrendSummary = (value: number | null): string => {
+  if (value === null) return 'New activity this week';
+  if (value > 0) return 'Trending up vs last week';
+  if (value < 0) return 'Down vs last week';
+  return 'Holding steady vs last week';
+};
+
+const TREND_BADGE_STYLES: Record<TrendDirection, string> = {
+  up: 'border-primary/20 bg-primary/10 text-primary',
+  down: 'border-destructive/20 bg-destructive/10 text-destructive',
+  flat: 'border-border bg-muted/50 text-muted-foreground',
+};
 
 export function DashboardOverview() {
   const { orders, isLoading: ordersLoading } = useRestaurantOrders({
@@ -124,30 +170,81 @@ export function DashboardOverview() {
   const hasChartData = chartData.some((day) => day.orders > 0);
   const recentOrders = orders.slice(0, 5);
 
+  const trends = useMemo(() => {
+    const today = startOfDay(new Date());
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const currentStart = new Date(today);
+    currentStart.setDate(currentStart.getDate() - 6);
+    const previousStart = new Date(today);
+    previousStart.setDate(previousStart.getDate() - 13);
+
+    const inRange = (order: Order, start: Date, end: Date) => {
+      const createdAt = new Date(order.createdAt);
+      return createdAt >= start && createdAt < end;
+    };
+
+    const currentDelivered = orders.filter(
+      (order) =>
+        order.status === 'delivered' && inRange(order, currentStart, tomorrow)
+    );
+    const previousDelivered = orders.filter(
+      (order) =>
+        order.status === 'delivered' &&
+        inRange(order, previousStart, currentStart)
+    );
+
+    const currentRevenue = sumRevenue(currentDelivered);
+    const previousRevenue = sumRevenue(previousDelivered);
+    const currentAverage = currentDelivered.length
+      ? currentRevenue / currentDelivered.length
+      : 0;
+    const previousAverage = previousDelivered.length
+      ? previousRevenue / previousDelivered.length
+      : 0;
+
+    return {
+      revenue: percentChange(currentRevenue, previousRevenue),
+      delivered: percentChange(
+        currentDelivered.length,
+        previousDelivered.length
+      ),
+      average: percentChange(currentAverage, previousAverage),
+    };
+  }, [orders]);
+
   const stats = [
     {
       title: 'Total Revenue',
       value: formatCurrency(earnings.totalEarnings),
-      description: `${earnings.orderCount} delivered order${earnings.orderCount === 1 ? '' : 's'}`,
-      icon: DollarSignIcon,
+      trend: trends.revenue,
+      live: false,
+      summary: getTrendSummary(trends.revenue),
+      description: `${earnings.orderCount} delivered order${earnings.orderCount === 1 ? '' : 's'} all time`,
     },
     {
       title: 'Delivered Orders',
       value: deliveredOrders.length.toString(),
-      description: 'Completed and paid',
-      icon: CheckIcon,
+      trend: trends.delivered,
+      live: false,
+      summary: getTrendSummary(trends.delivered),
+      description: 'Completed and paid, all time',
     },
     {
       title: 'Active Orders',
       value: activeOrders.length.toString(),
-      description: 'Awaiting restaurant action',
-      icon: ActivityIcon,
+      trend: null,
+      live: true,
+      summary: 'Orders awaiting your action',
+      description: 'Across all live stages',
     },
     {
       title: 'Average Order Value',
       value: formatCurrency(averageOrderValue),
-      description: 'Per delivered order',
-      icon: CreditCardIcon,
+      trend: trends.average,
+      live: false,
+      summary: getTrendSummary(trends.average),
+      description: 'Food subtotal per delivered order',
     },
   ];
 
@@ -179,26 +276,63 @@ export function DashboardOverview() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.title} className="rounded-2xl shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {stat.title}
-              </CardTitle>
-              <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <stat.icon className="size-4" />
-              </span>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-extrabold tracking-tight">
-                {stat.value}
-              </div>
-              <p className="mt-1 text-xs font-medium text-muted-foreground">
-                {stat.description}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        {stats.map((stat) => {
+          const direction: TrendDirection | 'live' = stat.live
+            ? 'live'
+            : getTrendDirection(stat.trend);
+          const TrendIcon =
+            direction === 'down'
+              ? TrendingDownIcon
+              : direction === 'live'
+                ? ActivityIcon
+                : direction === 'flat'
+                  ? MinusIcon
+                  : TrendingUpIcon;
+          const badgeClass =
+            direction === 'live'
+              ? 'border-border bg-muted/50 text-muted-foreground'
+              : TREND_BADGE_STYLES[direction];
+
+          return (
+            <Card key={stat.title} className="gap-4 rounded-2xl py-5 shadow-sm">
+              <CardHeader>
+                <CardDescription className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {stat.title}
+                </CardDescription>
+                <CardTitle className="text-3xl font-extrabold tracking-tight tabular-nums">
+                  {stat.value}
+                </CardTitle>
+                <CardAction>
+                  <Badge
+                    variant="outline"
+                    className={cn('gap-1 font-semibold', badgeClass)}
+                  >
+                    <TrendIcon />
+                    {stat.live ? 'Live' : formatTrendPercent(stat.trend)}
+                  </Badge>
+                </CardAction>
+              </CardHeader>
+              <CardFooter className="flex-col items-start gap-1.5">
+                <div
+                  className={cn(
+                    'flex items-center gap-2 text-sm font-semibold',
+                    direction === 'down'
+                      ? 'text-destructive'
+                      : direction === 'live'
+                        ? 'text-muted-foreground'
+                        : 'text-foreground'
+                  )}
+                >
+                  {stat.summary}
+                  <TrendIcon className="size-4" />
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {stat.description}
+                </div>
+              </CardFooter>
+            </Card>
+          );
+        })}
       </div>
 
       <Card className="rounded-2xl shadow-sm">

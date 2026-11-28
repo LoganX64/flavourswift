@@ -16,6 +16,23 @@ change.
 
 ## Completed
 
+- Restaurant dashboard stat cards — UI redesign:
+  - Reworked the four stat cards in
+    `frontend/src/components/restaurant/DashboardOverview.tsx` to the
+    shadcn `dashboard-01` section-card layout: muted uppercase label, large
+    tabular value, an outlined trend pill in the top-right, and a footer with
+    a bold trend summary plus a context line.
+  - Trend pills use real week-over-week data computed from delivered orders
+    (last 7 days vs the previous 7) for revenue, delivered count and average
+    order value; Active Orders shows a neutral `Live` pill instead of an
+    invented percentage.
+  - Trend accents use theme tokens (`primary` for up, `destructive` for down,
+    muted for flat/live) rather than hardcoded colors.
+  - Added `subtotal?: number` to the frontend `Order` type to match the
+    backend revenue rule (`subtotal ?? totalAmount`).
+  - **Verification:** targeted ESLint, `pnpm exec tsc -b --noEmit` and
+    `pnpm build` are clean.
+
 - Sidebar persistence & collapsed alignment — UI fix:
   - Added `frontend/src/utils/sidebar-state.ts` to read the existing
     `sidebar_state` cookie written by `SidebarProvider`.
