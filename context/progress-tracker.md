@@ -16,6 +16,15 @@ change.
 
 ## Completed
 
+- Live Orders smooth transitions — UI change:
+  - Wrapped the restaurant Live Orders kanban board in a framer-motion `LayoutGroup`
+    and gave each order card a shared `layoutId` (`restaurant-order-<id>`) with
+    `layout="position"` plus spring layout transitions and enter/exit
+    fade+scale, so accepting/preparing/handing-off an order animates the card
+    sliding from one column to the next instead of jumping.
+  - **Verification:** `pnpm exec tsc -b --noEmit`, `pnpm exec eslint` and
+    `pnpm build` are clean. Visual review is by the user.
+
 - Customer account cap — backend change:
   - Added a customer registration cap of 20 (`DEMO_MAX_CUSTOMERS`) in
     `backend/src/utils/demo-limits.ts`, enforced in `createUser`

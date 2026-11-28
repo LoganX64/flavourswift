@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion, LayoutGroup } from 'framer-motion';
 import {
   CheckIcon,
   ChefHatIcon,
@@ -41,6 +42,7 @@ export function LiveOrders() {
     useRestaurantOrders();
   const [rejectTarget, setRejectTarget] = useState<Order | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const handleReject = async (payload: { reason: string; note?: string }) => {
     if (!rejectTarget) return;
@@ -243,42 +245,72 @@ export function LiveOrders() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {columns.map((column) => {
-          const columnOrders = orders.filter(
-            (order) => order.status === column.status
-          );
+      <LayoutGroup>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {columns.map((column) => {
+            const columnOrders = orders.filter(
+              (order) => order.status === column.status
+            );
 
-          return (
-            <div key={column.status} className="flex flex-col gap-3">
-              <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
-                <div>
-                  <p className="text-sm font-bold">{column.title}</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {column.description}
-                  </p>
+            return (
+              <div key={column.status} className="flex flex-col gap-3">
+                <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
+                  <div>
+                    <p className="text-sm font-bold">{column.title}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {column.description}
+                    </p>
+                  </div>
+                  <Badge variant="secondary" className="text-xs font-bold">
+                    {columnOrders.length}
+                  </Badge>
                 </div>
-                <Badge variant="secondary" className="text-xs font-bold">
-                  {columnOrders.length}
-                </Badge>
+
+                {columnOrders.length === 0 ? (
+                  <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/10 p-6 text-center">
+                    <InboxIcon className="size-6 text-muted-foreground/50" />
+                    <p className="text-xs font-medium text-muted-foreground">
+                      No {column.title.toLowerCase()} orders
+                    </p>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {columnOrders.map((order) => (
+                      <motion.div
+                        key={order._id}
+                        layoutId={`restaurant-order-${order._id}`}
+                        layout="position"
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{
+                          layout: {
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 36,
+                            duration: shouldReduceMotion ? 0 : undefined,
+                          },
+                          opacity: {
+                            duration: shouldReduceMotion ? 0 : 0.18,
+                            ease: 'easeOut',
+                          },
+                          scale: {
+                            duration: shouldReduceMotion ? 0 : 0.18,
+                            ease: 'easeOut',
+                          },
+                        }}
+                        className="will-change-transform"
+                      >
+                        <OrderCard order={order} />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                )}
               </div>
-
-              {columnOrders.length === 0 ? (
-                <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/10 p-6 text-center">
-                  <InboxIcon className="size-6 text-muted-foreground/50" />
-                  <p className="text-xs font-medium text-muted-foreground">
-                    No {column.title.toLowerCase()} orders
-                  </p>
-                </div>
-              ) : (
-                columnOrders.map((order) => (
-                  <OrderCard key={order._id} order={order} />
-                ))
-              )}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       <RejectOrderDialog
         open={rejectTarget !== null}
