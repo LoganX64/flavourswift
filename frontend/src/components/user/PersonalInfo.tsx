@@ -16,7 +16,7 @@ import {
   UserIcon,
   XIcon,
 } from "lucide-react"
-import { AuthContext } from "@/context/AuthContext"
+import { AuthContext } from "@/context/auth-context"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 

@@ -1,6 +1,5 @@
 import { useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
-import type { AuthContextType } from '../context/AuthContext';
+import { AuthContext, type AuthContextType } from '../context/auth-context';
 
 /**
  * Custom hook to consume the AuthContext globally.

@@ -16,6 +16,15 @@ change.
 
 ## Completed
 
+- Lint suppression cleanup — code quality:
+  - Removed all inline ESLint suppression comments.
+  - Added `frontend/src/context/auth-context.ts` and moved auth context/type
+    exports out of the `AuthProvider` module.
+  - Added `frontend/src/components/ui/sidebar-context.ts` and moved
+    `SidebarContext`/`useSidebar` out of the component barrel module.
+  - Updated the button, auth, and sidebar imports to use the dedicated modules.
+  - **Verification:** `npm run lint` in `frontend/` passes with 0 errors.
+
 - Lint baseline cleanup — code quality fixes:
   - `frontend/src/api/apiClient.ts`: replaced explicit `any` types with `unknown`
     and a narrow response shape for API error parsing.

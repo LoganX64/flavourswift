@@ -13,7 +13,7 @@ import { PaymentMethods } from "@/components/user/PaymentMethods";
 import { Notifications } from "@/components/user/Notifications";
 import { SecurityTab } from "@/components/user/SecurityTab";
 import { DashboardOverview } from "@/components/user/DashboardOverview";
-import { AuthContext } from "@/context/AuthContext";
+import { AuthContext } from "@/context/auth-context";
 import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
 import { Toaster } from "@/components/ui/sonner";
 import {
