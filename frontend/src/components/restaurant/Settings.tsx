@@ -147,6 +147,10 @@ export function Settings() {
 
       const existingAddress = addresses.length > 0 ? addresses[0] : null;
 
+      if (!currentUser) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+
       setRestaurant(currentRestaurant);
       setAddress(existingAddress);
 

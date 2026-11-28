@@ -59,6 +59,44 @@ export const authenticate = (
 };
 
 /**
+ * Middleware that attaches `req.user` when a valid JWT is present but never
+ * rejects the request. Use it for endpoints that must behave differently for
+ * guests (for example the `/auth/me` session probe) so signed-out visitors do
+ * not trigger expected 401 responses in the browser console.
+ */
+export const optionalAuthenticate = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
+  const token =
+    req.cookies?.token ||
+    (req.headers.authorization?.startsWith("Bearer ")
+      ? req.headers.authorization.split(" ")[1]
+      : null);
+
+  if (!token) {
+    next();
+    return;
+  }
+
+  const secret = process.env.JWT_KEY;
+  if (!secret) {
+    next(new AppError("JWT_KEY is not defined in environment variables", 500));
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret) as JwtPayload;
+    (req as any).user = decoded;
+  } catch {
+    // Expired or invalid session: continue as a guest.
+  }
+
+  next();
+};
+
+/**
  * Middleware factory that restricts access to specific roles.
  * Must be used AFTER `authenticate`.
  *

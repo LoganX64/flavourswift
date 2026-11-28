@@ -55,10 +55,11 @@ export const authApi = {
   },
 
   /**
-   * Fetch current authenticated user based on HTTP-only cookie session.
+   * Fetch the current user from the HTTP-only cookie session.
+   * Returns `null` for signed-out visitors instead of throwing a 401.
    */
-  getMe: async (): Promise<User> => {
-    return apiClient<User>('/auth/me', {
+  getMe: async (): Promise<User | null> => {
+    return apiClient<User | null>('/auth/me', {
       method: 'GET',
     });
   },

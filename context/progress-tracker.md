@@ -16,6 +16,30 @@ change.
 
 ## Completed
 
+- Home page image payload reduced from ~31 MB to ~0.5 MB:
+  - Converted the 16 category PNGs (~30 MB total) to 320 px WebP files
+    (~290 KB total) and pointed `categories.tsx` at them.
+  - Converted the four hero PNGs (~1.6 MB) to WebP (~214 KB) and preloaded the
+    first hero image from `index.html` with `fetchpriority="high"`.
+  - Hero images now use `eager`/`high` priority for the active slide and
+    `lazy`/`low` for the rest; category tiles use `loading="lazy"` and
+    `decoding="async"`.
+  - Moved unused multi-megabyte source images out of `public/` into
+    `frontend/assets-source/`; `public/` dropped from ~32 MB to ~1.5 MB and the
+    production `dist/` from ~25 MB to ~3.2 MB.
+  - Documented the asset policy in `context/frontend-architecture.md`.
+
+- Guest session probe no longer logs a console 401:
+  - `GET /auth/me` is now an optional-auth session probe: `optionalAuthenticate`
+    attaches the user when a valid cookie is present and continues as a guest
+    otherwise, and the controller responds `200` with `data: null` when signed
+    out (or when the token references a deleted user).
+  - `authApi.getMe()` now returns `User | null`; `AuthContext.checkSession()`
+    already treats `null` as signed out, so routing behaviour is unchanged.
+  - Guarded the restaurant Settings profile load against a missing session.
+  - **Verification:** signed-out visitors no longer trigger the red
+    "Failed to load resource: 401" entry for `/auth/me` in DevTools.
+
 - Lint suppression cleanup — code quality:
   - Removed all inline ESLint suppression comments.
   - Added `frontend/src/context/auth-context.ts` and moved auth context/type
@@ -1077,6 +1101,12 @@ change.
   - Kept wrong-portal login errors generic so the UI does not reveal account role information.
   - Updated restaurant dashboard logout to use shared `AuthContext.logout()` so both backend cookie state and frontend auth state are cleared before redirecting to `/restaurant/login`.
   - Made the restaurant sidebar logout control an explicit button and close the mobile sidebar before logging out.
+
+- Home Categories Carousel Arrows:
+  - Replaced the always-visible desktop arrows in the Quick Categories section with viewport-aware arrows.
+  - Arrows now render only when the category grid actually overflows its container, and hide again when a resize makes every category fit.
+  - Left/right arrows disable at the scroll edges, and scroll state is kept in sync via `ResizeObserver`, window resize, and container scroll listeners.
+  - Removed the old breakpoint-based (`hidden md:flex`) arrow visibility in `categories.tsx`.
 
 - Cart Toast De-duplication Bug Fix:
   - Moved cart persistence and toast notifications out of React state updater callbacks in `menus-page.tsx`, `cart-page.tsx`, and `RestaurantPublic.tsx`.

@@ -52,15 +52,20 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
 };
 
 /**
- * GET /auth/me — Return current user details from JWT.
+ * GET /auth/me — Return the current user, or `null` when the visitor is a guest.
+ * This endpoint doubles as a session probe, so it responds with 200 for
+ * signed-out visitors instead of a 401.
  */
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = (req as any).user?.userId;
-    if (!userId) return res.status(401).json({ success: false, error: 'Not authenticated' });
+    if (!userId) {
+      res.status(200).json({ success: true, data: null });
+      return;
+    }
 
     const user = await User.findById(userId).select('-password').lean();
-    res.status(200).json({ success: true, data: user });
+    res.status(200).json({ success: true, data: user ?? null });
   } catch (error) {
     next(error);
   }

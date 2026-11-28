@@ -157,7 +157,25 @@ mobile bottom nav mirrors the primary sections.
 - Login → backend sets HTTP-only cookie
 - Frontend uses:
   - `fetch` with `credentials: "include"`
-- Session fetched via `/auth/me`
+- Session fetched via `/auth/me` (responds `200` with `data: null` for guests)
+
+---
+
+# 🖼️ Static Assets & Image Loading
+
+- Local food imagery ships as WebP: hero images stay at their 500×500 source
+  size (~214 KB for all four) and category tiles are resized to 320 px wide
+  (~290 KB for all sixteen) instead of the original ~30 MB of PNGs.
+- The first hero image is preloaded in `index.html` with high fetch priority;
+  the remaining hero images load eagerly at low priority.
+- Below-the-fold images (category tiles, restaurant/dish cards) use
+  `loading="lazy"` and `decoding="async"` so the home page paints without
+  waiting for the full image set.
+- Add new local images as WebP and keep the rendered size in mind; do not ship
+  multi-megabyte PNGs for small tiles.
+- Unoptimized source images live in `frontend/assets-source/` (outside
+  `public/`, so they are never served); only optimized files belong in
+  `public/`.
 
 ---
 

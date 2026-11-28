@@ -210,7 +210,7 @@ the server prices it on demand through `POST /cart/quote`.
 - POST `/auth/register` (customer or restaurant owner only; admins are seed-provisioned)
 - POST `/auth/login`
 - POST `/auth/logout`
-- GET  `/auth/me`
+- GET  `/auth/me` (session probe: returns `200` with `data: null` when signed out)
 - POST `/auth/forgot-password`
 - POST `/auth/reset-password/:token`
 - PUT  `/auth/update-password`

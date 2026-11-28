@@ -28,20 +28,20 @@ const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 
 const HERO_IMAGES: Array<{ src: string; alt: string; scaleClass?: string }> = [
   {
-    src: "/assets/indian-food-thali-on-transparent-background.png",
+    src: "/assets/indian-food-thali-on-transparent-background.webp",
     alt: "Indian food thali",
     scaleClass: "scale-[1.2]",
   },
   {
-    src: "/assets/roasted-chicken-dinner-platter-delicious-feast.png",
+    src: "/assets/roasted-chicken-dinner-platter-delicious-feast.webp",
     alt: "Roasted chicken platter",
   },
   {
-    src: "/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png",
+    src: "/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.webp",
     alt: "Korean fried chicken with sesame seeds and green onions",
   },
   {
-    src: "/assets/delicious-sesame-chicken-wings-platter.png",
+    src: "/assets/delicious-sesame-chicken-wings-platter.webp",
     alt: "Sesame chicken wings platter",
   },
 ];
@@ -256,6 +256,9 @@ export const HeroSection = () => {
                   <img
                     src={image.src}
                     alt={image.alt}
+                    loading={isActive ? "eager" : "lazy"}
+                    fetchPriority={isActive ? "high" : "low"}
+                    decoding="async"
                     className={`size-full object-contain drop-shadow-2xl ${image.scaleClass ?? ""}`}
                   />
                 </motion.div>

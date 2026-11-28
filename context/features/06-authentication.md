@@ -21,7 +21,7 @@ For image uploads, use Cloudinary and follow the **latest official Cloudinary fi
 | POST | `/auth/register` | Register a new user | No |
 | POST | `/auth/login` | Login and receive JWT token | No |
 | POST | `/auth/logout` | Logout user (invalidate token/session if applicable) | Yes |
-| GET | `/auth/me` | Get current authenticated user | Yes |
+| GET | `/auth/me` | Get current user, or `null` for guests (session probe) | No |
 
 ---
 

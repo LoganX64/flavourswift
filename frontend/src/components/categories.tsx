@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { animate } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -16,92 +16,132 @@ const CATEGORIES: Category[] = [
   {
     id: "pizza",
     name: "Pizza",
-    image: `${CATEGORY_IMAGE_PATH}/Stretchy Pepperoni Pizza on Wooden Board.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Stretchy Pepperoni Pizza on Wooden Board.webp`,
   },
   {
     id: "burgers",
     name: "Burgers",
-    image: `${CATEGORY_IMAGE_PATH}/Classic Cheeseburger Category Icon.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Classic Cheeseburger Category Icon.webp`,
   },
   {
     id: "pasta",
     name: "Pasta",
-    image: `${CATEGORY_IMAGE_PATH}/Classic Tomato Basil Pasta.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Classic Tomato Basil Pasta.webp`,
   },
   {
     id: "desserts",
     name: "Desserts",
-    image: `${CATEGORY_IMAGE_PATH}/Decadent Chocolate Cake Desserts.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Decadent Chocolate Cake Desserts.webp`,
   },
   {
     id: "drinks",
     name: "Drinks",
-    image: `${CATEGORY_IMAGE_PATH}/Refreshing Drinks Trio.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Refreshing Drinks Trio.webp`,
   },
   {
     id: "healthy",
     name: "Healthy",
-    image: `${CATEGORY_IMAGE_PATH}/Healthy Grilled Chicken Nourish Bowl.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Healthy Grilled Chicken Nourish Bowl.webp`,
   },
   {
     id: "north-indian",
     name: "North Indian",
-    image: `${CATEGORY_IMAGE_PATH}/North Indian Thali Feast.png`,
+    image: `${CATEGORY_IMAGE_PATH}/North Indian Thali Feast.webp`,
   },
   {
     id: "chinese",
     name: "Chinese",
-    image: `${CATEGORY_IMAGE_PATH}/Chinese Takeout Feast.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Chinese Takeout Feast.webp`,
   },
   {
     id: "dosa",
     name: "Dosa",
-    image: `${CATEGORY_IMAGE_PATH}/Golden Dosa with Chutneys.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Golden Dosa with Chutneys.webp`,
   },
   {
     id: "paratha",
     name: "Paratha",
-    image: `${CATEGORY_IMAGE_PATH}/Golden Paratha with Yogurt and Pickle.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Golden Paratha with Yogurt and Pickle.webp`,
   },
   {
     id: "rolls",
     name: "Rolls",
-    image: `${CATEGORY_IMAGE_PATH}/Golden Crispy Rolls with Dipping Sauce.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Golden Crispy Rolls with Dipping Sauce.webp`,
   },
   {
     id: "biryani",
     name: "Biryani",
-    image: `${CATEGORY_IMAGE_PATH}/Copper Bowl Chicken Biryani.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Copper Bowl Chicken Biryani.webp`,
   },
   {
     id: "sweets",
     name: "Sweets",
-    image: `${CATEGORY_IMAGE_PATH}/Indian Mithai Sweets Platter.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Indian Mithai Sweets Platter.webp`,
   },
   {
     id: "salads",
     name: "Salads",
-    image: `${CATEGORY_IMAGE_PATH}/Fresh Garden Salad.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Fresh Garden Salad.webp`,
   },
   {
     id: "ice-cream",
     name: "Ice Cream",
-    image: `${CATEGORY_IMAGE_PATH}/Ice Cream Sundae with Fresh Garnishes.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Ice Cream Sundae with Fresh Garnishes.webp`,
   },
   {
     id: "pastry",
     name: "Pastry",
-    image: `${CATEGORY_IMAGE_PATH}/Strawberry Kiwi Cream Pastry.png`,
+    image: `${CATEGORY_IMAGE_PATH}/Strawberry Kiwi Cream Pastry.webp`,
   },
 ];
 
 export const Categories = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnimationRef = useRef<{ stop: () => void } | null>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+
+    const maxScrollLeft = container.scrollWidth - container.clientWidth;
+    const isOverflowing = maxScrollLeft > 1;
+
+    setHasOverflow(isOverflowing);
+    setCanScrollLeft(isOverflowing && container.scrollLeft > 1);
+    setCanScrollRight(isOverflowing && container.scrollLeft < maxScrollLeft - 1);
+  }, []);
 
   useEffect(() => {
-    return () => scrollAnimationRef.current?.stop();
-  }, []);
+    const container = scrollRef.current;
+    if (!container) return;
+
+    updateScrollState();
+
+    const stopAnimation = () => scrollAnimationRef.current?.stop();
+
+    // Re-check whenever the container or the viewport is resized so the
+    // arrows only appear while the categories actually overflow.
+    const resizeObserver = new ResizeObserver(updateScrollState);
+    resizeObserver.observe(container);
+    window.addEventListener("resize", updateScrollState);
+    container.addEventListener("scroll", updateScrollState, { passive: true });
+    container.addEventListener("pointerdown", stopAnimation);
+    container.addEventListener("wheel", stopAnimation, { passive: true });
+    container.addEventListener("touchstart", stopAnimation, { passive: true });
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateScrollState);
+      container.removeEventListener("scroll", updateScrollState);
+      container.removeEventListener("pointerdown", stopAnimation);
+      container.removeEventListener("wheel", stopAnimation);
+      container.removeEventListener("touchstart", stopAnimation);
+      scrollAnimationRef.current?.stop();
+    };
+  }, [updateScrollState]);
 
   const scroll = (direction: "left" | "right") => {
     const container = scrollRef.current;
@@ -122,6 +162,7 @@ export const Categories = () => {
       onUpdate: (value) => {
         container.scrollLeft = value;
       },
+      onComplete: updateScrollState,
     });
   };
 
@@ -139,26 +180,30 @@ export const Categories = () => {
             Pick Your Taste
           </p>
         </div>
-        <div className="hidden md:flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => scroll("left")}
-            aria-label="Scroll categories left"
-            className="rounded-full bg-background hover:bg-primary hover:text-white"
-          >
-            <ChevronLeft className="size-6" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => scroll("right")}
-            aria-label="Scroll categories right"
-            className="rounded-full bg-background hover:bg-primary hover:text-white"
-          >
-            <ChevronRight className="size-6" />
-          </Button>
-        </div>
+        {hasOverflow && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => scroll("left")}
+              disabled={!canScrollLeft}
+              aria-label="Scroll categories left"
+              className="rounded-full bg-background hover:bg-primary hover:text-white"
+            >
+              <ChevronLeft className="size-6" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => scroll("right")}
+              disabled={!canScrollRight}
+              aria-label="Scroll categories right"
+              className="rounded-full bg-background hover:bg-primary hover:text-white"
+            >
+              <ChevronRight className="size-6" />
+            </Button>
+          </div>
+        )}
       </div>
 
       <div
@@ -178,6 +223,8 @@ export const Categories = () => {
                 <img
                   src={category.image}
                   alt={category.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain"
                 />
               ) : (
@@ -193,6 +240,8 @@ export const Categories = () => {
                 <img
                   src={category.image}
                   alt={category.name}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain"
                 />
               ) : (
