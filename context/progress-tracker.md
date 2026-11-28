@@ -16,6 +16,29 @@ change.
 
 ## Completed
 
+- Restaurant settings compact refresh — UI change:
+  - Rebuilt `frontend/src/components/restaurant/Settings.tsx` in the customer
+    dashboard card language: flat `rounded-2xl bg-card` surfaces with
+    `shadow-sm` and no outer borders, compact `p-4 sm:p-5` padding, and a
+    `max-w-3xl gap-4` page shell.
+  - The profile header card is now pure white (removed the `bg-muted/40`
+    header), uses a smaller avatar, an `sm:flex-row` compact layout and
+    borderless status pills.
+  - Account & Restaurant now uses the shared icon-tile header, `h-9` inputs
+    without the muted fill, `gap-1.5` label spacing, a two-column field grid,
+    a full-width description, and a three-column City/State/Zip row. The
+    Street Address is now a description-sized textarea so the address block
+    gets the same vertical weight as the profile fields. The
+    previously empty right column is gone, and the Save action sits in a
+    compact `h-10` footer.
+  - Change Password now mirrors the customer Security tab: icon-tile header,
+    `h-9` inputs with eye toggles on all three fields, live strength meter,
+    `rounded-xl bg-primary/5` requirements panel with live check dots, and a
+    full-width `h-10` submit button.
+  - **Verification:** `pnpm exec eslint src/components/restaurant/Settings.tsx`,
+    `pnpm exec tsc -b --noEmit` and `pnpm build` are clean. Visual review is by
+    the user.
+
 - Confirm-delete dialog compact refresh — UI change:
   - `frontend/src/components/ConfirmDeleteDialog.tsx` now matches the Add Item
     dialog language: `p-5`, `gap-4`, compact 440px width, header `gap-1` with the

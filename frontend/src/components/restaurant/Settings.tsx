@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  CheckIcon,
   EyeIcon,
   EyeOffIcon,
   Loader2,
@@ -21,8 +14,10 @@ import {
   MailIcon,
   MapPinIcon,
   PhoneIcon,
+  ShieldIcon,
   StoreIcon,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import {
   getRestaurantMe,
   updateRestaurantMe,
@@ -85,8 +80,25 @@ const emptyPasswordForm: PasswordFormState = {
 
 const PHONE_PATTERN = /^\+?[0-9]{10,15}$/;
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
-const PASSWORD_PATTERN =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}$/;
+const PASSWORD_RULES = [
+  { label: 'Minimum 8 characters', test: (value: string) => value.length >= 8 },
+  {
+    label: 'At least one uppercase letter (A–Z)',
+    test: (value: string) => /[A-Z]/.test(value),
+  },
+  {
+    label: 'At least one lowercase letter (a–z)',
+    test: (value: string) => /[a-z]/.test(value),
+  },
+  {
+    label: 'At least one number (0–9)',
+    test: (value: string) => /[0-9]/.test(value),
+  },
+  {
+    label: 'At least one special character (!@#$ etc.)',
+    test: (value: string) => /[^A-Za-z0-9]/.test(value),
+  },
+] as const;
 
 function parseCuisines(value: string): string[] {
   const seen = new Set<string>();
@@ -115,6 +127,7 @@ export function Settings() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [formData, setFormData] = useState<ProfileFormState>(emptyProfileForm);
   const [initialData, setInitialData] = useState<ProfileFormState | null>(null);
@@ -315,7 +328,9 @@ export function Settings() {
 
     if (!passwordForm.newPassword) {
       errors.newPassword = 'New password is required.';
-    } else if (!PASSWORD_PATTERN.test(passwordForm.newPassword)) {
+    } else if (
+      !PASSWORD_RULES.every((rule) => rule.test(passwordForm.newPassword))
+    ) {
       errors.newPassword =
         'Use at least 8 characters with uppercase, lowercase, a number and a special character.';
     }
@@ -357,83 +372,114 @@ export function Settings() {
       )
     : false;
 
+  const passwordStrength = PASSWORD_RULES.reduce(
+    (score, rule) => (rule.test(passwordForm.newPassword) ? score + 1 : score),
+    0
+  );
+  const passwordStrengthLabel = [
+    '',
+    'Very Weak',
+    'Weak',
+    'Fair',
+    'Strong',
+    'Very Strong',
+  ][passwordStrength];
+  const passwordStrengthColor = [
+    '',
+    'bg-red-500',
+    'bg-orange-500',
+    'bg-yellow-500',
+    'bg-blue-500',
+    'bg-green-500',
+  ][passwordStrength];
+
   if (isLoading) {
     return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-[420px] w-full" />
-        <Skeleton className="h-[360px] w-full" />
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <Skeleton className="h-32 w-full rounded-2xl" />
+        <Skeleton className="h-[420px] w-full rounded-2xl" />
+        <Skeleton className="h-[360px] w-full rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 pb-10 animate-in fade-in duration-300">
-      <Card className="overflow-hidden border shadow-none">
-        <CardHeader className="bg-muted/40">
-          <div className="flex flex-col items-center gap-5 md:flex-row">
-            <Avatar className="size-20 border-4 border-background shadow-lg">
-              <AvatarImage src={restaurant?.imageUrl || ''} />
-              <AvatarFallback className="bg-primary text-2xl font-bold text-primary-foreground">
-                {restaurant?.name?.substring(0, 2).toUpperCase() || 'RE'}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col gap-1 text-center md:text-left">
-              <CardTitle className="text-2xl font-bold tracking-tight">
-                {restaurant?.name || 'Restaurant Name'}
-              </CardTitle>
-              <CardDescription>
-                Manage your restaurant profile and account settings.
-              </CardDescription>
-              <div className="mt-2 flex flex-wrap justify-center gap-2 md:justify-start">
-                <Badge
-                  variant="secondary"
-                  className="border-none bg-emerald-500/10 px-2.5 py-1 font-semibold text-emerald-700"
-                >
-                  {restaurant?.isApproved ? 'Verified Partner' : 'Pending Approval'}
-                </Badge>
-                {restaurant?.isActive && (
-                  <Badge
-                    variant="secondary"
-                    className="border-none bg-blue-500/10 px-2.5 py-1 font-semibold text-blue-700"
-                  >
-                    Store Open
-                  </Badge>
-                )}
-              </div>
-            </div>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-10 animate-in fade-in duration-300">
+      <section className="flex flex-col items-center gap-4 rounded-2xl bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+        <Avatar className="size-16 shrink-0 border-2 border-background shadow-sm sm:size-20">
+          <AvatarImage src={restaurant?.imageUrl || ''} />
+          <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
+            {restaurant?.name?.substring(0, 2).toUpperCase() || 'RE'}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-col gap-1 text-center sm:text-left">
+          <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+            {restaurant?.name || 'Restaurant Name'}
+          </h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Manage your restaurant profile and account settings.
+          </p>
+          <div className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                restaurant?.isApproved
+                  ? 'bg-emerald-500/10 text-emerald-700'
+                  : 'bg-amber-500/10 text-amber-700'
+              )}
+            >
+              {restaurant?.isApproved ? 'Verified Partner' : 'Pending Approval'}
+            </span>
+            {restaurant?.isActive && (
+              <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-bold text-blue-700">
+                Store Open
+              </span>
+            )}
           </div>
-        </CardHeader>
-      </Card>
+        </div>
+      </section>
 
-      <Card className="border shadow-none">
-        <CardHeader>
-          <CardTitle className="text-lg font-bold">Account & Restaurant</CardTitle>
-          <CardDescription>
-            Update your contact details, restaurant profile and address.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-8">
-          <div className="grid gap-8 md:grid-cols-2">
-            <div className="flex flex-col gap-4">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
-                <StoreIcon className="size-4" />
-                Profile
-              </h3>
+      <form
+        className="rounded-2xl bg-card p-4 shadow-sm sm:p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSave();
+        }}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <StoreIcon className="size-4.5" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold tracking-tight">
+              Account & Restaurant
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Update your contact details, restaurant profile and address.
+            </p>
+          </div>
+        </div>
 
-              <div className="flex flex-col gap-2">
+        <div className="mt-4 flex flex-col gap-5">
+          <div className="flex flex-col gap-3">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+              <StoreIcon className="size-3.5" />
+              Profile
+            </h3>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="userName">Owner Name</Label>
                 <Input
                   id="userName"
                   value={formData.userName}
                   onChange={handleInputChange}
                   aria-invalid={Boolean(profileErrors.userName)}
-                  className="h-11 bg-muted/30"
                 />
                 <FieldError message={profileErrors.userName} />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="userEmail">Login Email</Label>
                 <div className="relative">
                   <MailIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -441,12 +487,12 @@ export function Settings() {
                     id="userEmail"
                     disabled
                     value={formData.userEmail}
-                    className="h-11 cursor-not-allowed bg-muted/30 pl-10 text-muted-foreground"
+                    className="cursor-not-allowed bg-muted/50 pl-9 text-muted-foreground"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="userPhone">Contact Phone</Label>
                 <div className="relative">
                   <PhoneIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -455,36 +501,37 @@ export function Settings() {
                     value={formData.userPhone}
                     onChange={handleInputChange}
                     aria-invalid={Boolean(profileErrors.userPhone)}
-                    className="h-11 bg-muted/30 pl-10"
+                    className="pl-9"
                   />
                 </div>
                 <FieldError message={profileErrors.userPhone} />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="restaurantName">Restaurant Name</Label>
                 <Input
                   id="restaurantName"
                   value={formData.restaurantName}
                   onChange={handleInputChange}
                   aria-invalid={Boolean(profileErrors.restaurantName)}
-                  className="h-11 bg-muted/30"
                 />
                 <FieldError message={profileErrors.restaurantName} />
               </div>
 
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="restaurantDescription">Restaurant Description</Label>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label htmlFor="restaurantDescription">
+                  Restaurant Description
+                </Label>
                 <Textarea
                   id="restaurantDescription"
                   value={formData.restaurantDescription}
                   onChange={handleInputChange}
                   placeholder="Tell customers about your restaurant"
-                  className="min-h-[90px] resize-none bg-muted/30"
+                  className="min-h-20 resize-none"
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="cuisines">Cuisines</Label>
                 <Input
                   id="cuisines"
@@ -492,7 +539,6 @@ export function Settings() {
                   onChange={handleInputChange}
                   aria-invalid={Boolean(profileErrors.cuisines)}
                   placeholder="Pizza, Italian, Fast Food"
-                  className="h-11 bg-muted/30"
                 />
                 <p className="text-xs text-muted-foreground">
                   Separate cuisines with commas. Maximum 10.
@@ -500,7 +546,7 @@ export function Settings() {
                 <FieldError message={profileErrors.cuisines} />
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="imageUrl">Cover Image URL</Label>
                 <Input
                   id="imageUrl"
@@ -508,7 +554,6 @@ export function Settings() {
                   onChange={handleInputChange}
                   aria-invalid={Boolean(profileErrors.imageUrl)}
                   placeholder="https://res.cloudinary.com/..."
-                  className="h-11 bg-muted/30"
                 />
                 <p className="text-xs text-muted-foreground">
                   Paste an HTTPS image URL. Leave empty to use the placeholder.
@@ -516,203 +561,232 @@ export function Settings() {
                 <FieldError message={profileErrors.imageUrl} />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="deliveryFee">Delivery Fee ($)</Label>
-                  <Input
-                    id="deliveryFee"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={formData.deliveryFee}
-                    onChange={handleInputChange}
-                    aria-invalid={Boolean(profileErrors.deliveryFee)}
-                    className="h-11 bg-muted/30"
-                  />
-                  <FieldError message={profileErrors.deliveryFee} />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="estimatedDeliveryTime">
-                    Delivery Time (min)
-                  </Label>
-                  <Input
-                    id="estimatedDeliveryTime"
-                    type="number"
-                    min="1"
-                    max="240"
-                    step="1"
-                    value={formData.estimatedDeliveryTime}
-                    onChange={handleInputChange}
-                    aria-invalid={Boolean(profileErrors.estimatedDeliveryTime)}
-                    className="h-11 bg-muted/30"
-                  />
-                  <FieldError message={profileErrors.estimatedDeliveryTime} />
-                </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="deliveryFee">Delivery Fee ($)</Label>
+                <Input
+                  id="deliveryFee"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={formData.deliveryFee}
+                  onChange={handleInputChange}
+                  aria-invalid={Boolean(profileErrors.deliveryFee)}
+                />
+                <FieldError message={profileErrors.deliveryFee} />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="estimatedDeliveryTime">
+                  Delivery Time (min)
+                </Label>
+                <Input
+                  id="estimatedDeliveryTime"
+                  type="number"
+                  min="1"
+                  max="240"
+                  step="1"
+                  value={formData.estimatedDeliveryTime}
+                  onChange={handleInputChange}
+                  aria-invalid={Boolean(profileErrors.estimatedDeliveryTime)}
+                />
+                <FieldError message={profileErrors.estimatedDeliveryTime} />
               </div>
             </div>
+          </div>
 
-            <div className="flex flex-col gap-4">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
-                <MapPinIcon className="size-4" />
-                Address
-              </h3>
+          <div className="border-t pt-4">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+              <MapPinIcon className="size-3.5" />
+              Address
+            </h3>
 
-              <div className="flex flex-col gap-2">
+            <div className="mt-3 flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="addressLine">Street Address</Label>
-                <Input
+                <Textarea
                   id="addressLine"
                   value={formData.addressLine}
                   onChange={handleInputChange}
                   aria-invalid={Boolean(profileErrors.addressLine)}
-                  className="h-11 bg-muted/30"
+                  placeholder="Street, building, area"
+                  className="min-h-20 resize-none"
                 />
                 <FieldError message={profileErrors.addressLine} />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="city">City</Label>
                   <Input
                     id="city"
                     value={formData.city}
                     onChange={handleInputChange}
                     aria-invalid={Boolean(profileErrors.city)}
-                    className="h-11 bg-muted/30"
                   />
                   <FieldError message={profileErrors.city} />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="state">State</Label>
                   <Input
                     id="state"
                     value={formData.state}
                     onChange={handleInputChange}
                     aria-invalid={Boolean(profileErrors.state)}
-                    className="h-11 bg-muted/30"
                   />
                   <FieldError message={profileErrors.state} />
                 </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="pincode">Zip Code</Label>
-                <Input
-                  id="pincode"
-                  value={formData.pincode}
-                  onChange={handleInputChange}
-                  aria-invalid={Boolean(profileErrors.pincode)}
-                  className="h-11 bg-muted/30"
-                />
-                <FieldError message={profileErrors.pincode} />
+                <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+                  <Label htmlFor="pincode">Zip Code</Label>
+                  <Input
+                    id="pincode"
+                    value={formData.pincode}
+                    onChange={handleInputChange}
+                    aria-invalid={Boolean(profileErrors.pincode)}
+                  />
+                  <FieldError message={profileErrors.pincode} />
+                </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="flex justify-end border-t pt-6">
-            <Button
-              onClick={() => void handleSave()}
-              disabled={isSaving || !hasChanges}
-              className="h-11 px-8 font-bold"
-            >
-              {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Save Changes
-            </Button>
+        <div className="mt-4 flex justify-end border-t pt-4">
+          <Button
+            type="submit"
+            disabled={isSaving || !hasChanges}
+            className="h-10 rounded-lg px-5 font-semibold"
+          >
+            {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}
+            Save Changes
+          </Button>
+        </div>
+      </form>
+
+      <section className="rounded-2xl bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <LockIcon className="size-4.5" />
+          </span>
+          <div>
+            <h2 className="text-sm font-bold tracking-tight">Change Password</h2>
+            <p className="text-xs text-muted-foreground">
+              Update your password to keep your account secure.
+            </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      <Card className="border shadow-none">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
-              <LockIcon className="size-5 text-primary" />
+        <form
+          className="mt-4 flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleChangePassword();
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="currentPassword">Current Password</Label>
+            <div className="relative">
+              <Input
+                id="currentPassword"
+                type={showCurrentPassword ? 'text' : 'password'}
+                value={passwordForm.currentPassword}
+                onChange={(event) => {
+                  setPasswordForm((current) => ({
+                    ...current,
+                    currentPassword: event.target.value,
+                  }));
+                  setPasswordErrors((current) => ({
+                    ...current,
+                    currentPassword: undefined,
+                  }));
+                }}
+                placeholder="Enter current password"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPassword((current) => !current)}
+                aria-label={
+                  showCurrentPassword
+                    ? 'Hide current password'
+                    : 'Show current password'
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {showCurrentPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
             </div>
-            <div>
-              <CardTitle className="text-lg font-bold">Change Password</CardTitle>
-              <CardDescription>
-                Use at least 8 characters with uppercase, lowercase, a number
-                and a special character.
-              </CardDescription>
-            </div>
+            <FieldError message={passwordErrors.currentPassword} />
           </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex max-w-md flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="currentPassword">Current Password</Label>
-              <div className="relative">
-                <Input
-                  id="currentPassword"
-                  type={showCurrentPassword ? 'text' : 'password'}
-                  value={passwordForm.currentPassword}
-                  onChange={(event) => {
-                    setPasswordForm((current) => ({
-                      ...current,
-                      currentPassword: event.target.value,
-                    }));
-                    setPasswordErrors((current) => ({
-                      ...current,
-                      currentPassword: undefined,
-                    }));
-                  }}
-                  placeholder="Enter current password"
-                  className="h-11 bg-muted/30 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPassword((current) => !current)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showCurrentPassword ? (
-                    <EyeOffIcon className="size-4" />
-                  ) : (
-                    <EyeIcon className="size-4" />
-                  )}
-                </button>
-              </div>
-              <FieldError message={passwordErrors.currentPassword} />
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="newPassword">New Password</Label>
-              <div className="relative">
-                <Input
-                  id="newPassword"
-                  type={showNewPassword ? 'text' : 'password'}
-                  value={passwordForm.newPassword}
-                  onChange={(event) => {
-                    setPasswordForm((current) => ({
-                      ...current,
-                      newPassword: event.target.value,
-                    }));
-                    setPasswordErrors((current) => ({
-                      ...current,
-                      newPassword: undefined,
-                    }));
-                  }}
-                  placeholder="Enter new password"
-                  className="h-11 bg-muted/30 pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword((current) => !current)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showNewPassword ? (
-                    <EyeOffIcon className="size-4" />
-                  ) : (
-                    <EyeIcon className="size-4" />
-                  )}
-                </button>
-              </div>
-              <FieldError message={passwordErrors.newPassword} />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="newPassword">New Password</Label>
+            <div className="relative">
+              <Input
+                id="newPassword"
+                type={showNewPassword ? 'text' : 'password'}
+                value={passwordForm.newPassword}
+                onChange={(event) => {
+                  setPasswordForm((current) => ({
+                    ...current,
+                    newPassword: event.target.value,
+                  }));
+                  setPasswordErrors((current) => ({
+                    ...current,
+                    newPassword: undefined,
+                  }));
+                }}
+                placeholder="Enter new password"
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((current) => !current)}
+                aria-label={
+                  showNewPassword ? 'Hide new password' : 'Show new password'
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {showNewPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
             </div>
+            {passwordForm.newPassword && (
+              <div className="flex flex-col gap-1 pt-0.5">
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((step) => (
+                    <div
+                      key={step}
+                      className={cn(
+                        'h-1.5 flex-1 rounded-full transition-all',
+                        step <= passwordStrength
+                          ? passwordStrengthColor
+                          : 'bg-muted'
+                      )}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Strength:{' '}
+                  <span className="font-medium">{passwordStrengthLabel}</span>
+                </p>
+              </div>
+            )}
+            <FieldError message={passwordErrors.newPassword} />
+          </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="confirmPassword">Confirm New Password</Label>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="confirmPassword">Confirm New Password</Label>
+            <div className="relative">
               <Input
                 id="confirmPassword"
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 value={passwordForm.confirmPassword}
                 onChange={(event) => {
                   setPasswordForm((current) => ({
@@ -725,26 +799,98 @@ export function Settings() {
                   }));
                 }}
                 placeholder="Re-enter new password"
-                className="h-11 bg-muted/30"
+                className={cn(
+                  'pr-10',
+                  passwordForm.confirmPassword &&
+                    passwordForm.confirmPassword !==
+                      passwordForm.newPassword &&
+                    'border-destructive focus-visible:ring-destructive'
+                )}
               />
-              <FieldError message={passwordErrors.confirmPassword} />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((current) => !current)}
+                aria-label={
+                  showConfirmPassword
+                    ? 'Hide confirm password'
+                    : 'Show confirm password'
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {showConfirmPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
+            </div>
+            {passwordForm.confirmPassword &&
+              passwordForm.confirmPassword !== passwordForm.newPassword &&
+              !passwordErrors.confirmPassword && (
+                <p className="text-xs text-destructive">
+                  Passwords do not match
+                </p>
+              )}
+            <FieldError message={passwordErrors.confirmPassword} />
+          </div>
+
+          <Button
+            type="submit"
+            disabled={isChangingPassword}
+            className="mt-1 h-10 w-full gap-2 rounded-lg font-semibold"
+          >
+            {isChangingPassword ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <LockIcon className="size-4" />
+            )}
+            {isChangingPassword ? 'Updating…' : 'Update Password'}
+          </Button>
+        </form>
+
+        <div className="mt-4 rounded-xl bg-primary/5 p-3.5">
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-primary">
+              <ShieldIcon className="size-4" />
+            </span>
+            <div>
+              <p className="text-xs font-bold text-primary">
+                Password Requirements
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                A strong password should have:
+              </p>
             </div>
           </div>
 
-          <div className="flex justify-end border-t pt-4">
-            <Button
-              onClick={() => void handleChangePassword()}
-              disabled={isChangingPassword}
-              className="h-11 px-8 font-bold"
-            >
-              {isChangingPassword && (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              )}
-              Update Password
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+            {PASSWORD_RULES.map((rule) => {
+              const met = rule.test(passwordForm.newPassword);
+              return (
+                <li
+                  key={rule.label}
+                  className={cn(
+                    'flex items-start gap-2 text-xs transition-colors',
+                    met ? 'text-emerald-600' : 'text-muted-foreground'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full transition-colors',
+                      met
+                        ? 'bg-emerald-100 text-emerald-600'
+                        : 'bg-muted text-muted-foreground'
+                    )}
+                  >
+                    <CheckIcon className="size-2.5" />
+                  </span>
+                  {rule.label}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }
