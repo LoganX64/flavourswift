@@ -16,6 +16,22 @@ change.
 
 ## Completed
 
+- Navbar profile menu no longer shifts the page width — UI fix:
+  - Cause: Radix `DropdownMenu` defaults to `modal`, so `react-remove-scroll`
+    hid the page scrollbar and added `margin-right: <scrollbar-width>` to
+    `<body>`. With `html { scrollbar-gutter: stable }` the gutter was already
+    reserved, so the compensation double-counted and the whole page visibly
+    shrank/shifted while the profile menu was open.
+  - `frontend/src/components/navbar.tsx`: the desktop profile `DropdownMenu`
+    now uses `modal={false}` (a nav menu doesn't need scroll locking).
+  - `frontend/src/index.css`: added
+    `html:has(body[data-scroll-locked]) { scrollbar-gutter: auto; }` so every
+    Radix overlay (dialogs, sheets, selects, other menus) compensates
+    correctly instead of double-compensating.
+  - **Verification:** `npx tsc -b --noEmit`, `npx eslint
+    src/components/navbar.tsx` and `npm run build` are clean. Visual check
+    pending.
+
 - Profile image replacement now deletes the previous Cloudinary asset —
   backend change:
   - `backend/src/utils/cloudinary.ts`: `uploadImage` now returns

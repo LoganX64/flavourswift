@@ -137,6 +137,18 @@
   }
 }
 
+/*
+ * Radix overlays (dropdowns, dialogs, sheets, selects) use react-remove-scroll,
+ * which hides the page scrollbar and adds `margin-right: <scrollbar-width>` to
+ * <body> to compensate. Because `html` permanently reserves the gutter with
+ * `scrollbar-gutter: stable`, that margin double-compensates and the whole page
+ * visibly shrinks/shifts while an overlay is open. Drop the reserved gutter for
+ * the duration of the scroll lock so the compensation is correct again.
+ */
+html:has(body[data-scroll-locked]) {
+  scrollbar-gutter: auto;
+}
+
 /* Sonner Toast High-Contrast Overrides */
 [data-sonner-toast] {
   background-color: var(--popover) !important;
