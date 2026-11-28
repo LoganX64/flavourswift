@@ -6,9 +6,9 @@ export const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL || '';
  */
 export class ApiError extends Error {
   status: number;
-  data: any;
+  data: unknown;
 
-  constructor(message: string, status: number, data?: any) {
+  constructor(message: string, status: number, data?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -54,14 +54,27 @@ export async function apiClient<T>(
       return {} as T;
     }
 
-    const data = await response.json();
+    const data = await response.json() as {
+      message?: string;
+      error?: string;
+      success?: boolean;
+      data?: unknown;
+      errors?: unknown[];
+    };
 
     if (!response.ok) {
       // Backend now returns `message` as the primary error field
       let errorMessage = data.message || data.error || 'An unexpected error occurred';
       if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
         // Use per-field error messages for detailed validation feedback
-        errorMessage = data.errors.map((e: any) => e.message || e).join(', ');
+        errorMessage = data.errors
+          .map((e) => {
+            if (typeof e === 'object' && e !== null && 'message' in e) {
+              return String(e.message);
+            }
+            return String(e);
+          })
+          .join(', ');
       }
       throw new ApiError(errorMessage, response.status, data);
     }

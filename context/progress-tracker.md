@@ -16,6 +16,16 @@ change.
 
 ## Completed
 
+- Lint baseline cleanup — code quality fixes:
+  - `frontend/src/api/apiClient.ts`: replaced explicit `any` types with `unknown`
+    and a narrow response shape for API error parsing.
+  - `frontend/src/components/ui/badge.tsx` and
+    `frontend/src/components/ui/navigation-menu.tsx`: removed unused constant
+    exports so files remain component-only for React Fast Refresh.
+  - `frontend/src/hooks/use-mobile.ts`: initialized mobile state directly and
+    limited effect work to the media-query subscription.
+  - **Verification:** `npm run lint` in `frontend/` passes with 0 errors.
+
 - Navbar profile menu no longer shifts the page width — UI fix:
   - Cause: Radix `DropdownMenu` defaults to `modal`, so `react-remove-scroll`
     hid the page scrollbar and added `margin-right: <scrollbar-width>` to
