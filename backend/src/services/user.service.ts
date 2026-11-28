@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { User, IUser } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { deleteImage, destroyImage } from '../utils/cloudinary.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -60,7 +61,7 @@ export const getUserById = async (id: string) => {
  * Password updates are NOT allowed through this endpoint.
  */
 export const updateUser = async (id: string, updates: Partial<IUser>) => {
-  const ALLOWED_FIELDS: (keyof IUser)[] = ['name', 'phone', 'profileImage', 'role', 'isActive'];
+  const ALLOWED_FIELDS: (keyof IUser)[] = ['name', 'phone', 'role', 'isActive'];
 
   const safeUpdates: Partial<IUser> = {};
   for (const key of ALLOWED_FIELDS) {
@@ -108,12 +109,56 @@ export const deleteUser = async (id: string) => {
 
 /**
  * Update user's profile image URL.
+ *
+ * The new image is uploaded by the controller before this runs. The public ID
+ * returned by Cloudinary is persisted next to the URL so future replacements
+ * can delete the exact asset without parsing the URL. Once the new fields are
+ * persisted we remove the previous asset; legacy rows that predate the public
+ * ID fall back to URL parsing. `destroyImage`/`deleteImage` are best-effort and
+ * never throw, so a failed cleanup can't fail the request.
  */
-export const updateUserProfileImage = async (id: string, imageUrl: string) => {
-  const user = await User.findByIdAndUpdate(id, { profileImage: imageUrl }, { returnDocument: 'after' })
-    .select('-password')
+export const updateUserProfileImage = async (
+  id: string,
+  imageUrl: string,
+  imagePublicId: string
+) => {
+  const existing = await User.findById(id)
+    .select('profileImage profileImagePublicId')
     .lean();
-  if (!user) throw new AppError('User not found', 404);
+  if (!existing) {
+    await destroyImage(imagePublicId);
+    throw new AppError('User not found', 404);
+  }
+
+  const previousImage = existing.profileImage;
+  const previousPublicId = existing.profileImagePublicId;
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { profileImage: imageUrl, profileImagePublicId: imagePublicId },
+    { returnDocument: 'after' }
+  )
+    .select('-password')
+    .lean()
+    .catch(async (error) => {
+      // The DB write failed — remove the freshly uploaded asset so it doesn't orphan.
+      await destroyImage(imagePublicId);
+      throw error;
+    });
+
+  if (!user) {
+    await destroyImage(imagePublicId);
+    throw new AppError('User not found', 404);
+  }
+
+  if (previousPublicId) {
+    if (previousPublicId !== imagePublicId) {
+      await destroyImage(previousPublicId);
+    }
+  } else if (previousImage && previousImage !== imageUrl) {
+    await deleteImage(previousImage);
+  }
+
   return user;
 };
 

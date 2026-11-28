@@ -16,6 +16,29 @@ change.
 
 ## Completed
 
+- Profile image replacement now deletes the previous Cloudinary asset —
+  backend change:
+  - `backend/src/utils/cloudinary.ts`: `uploadImage` now returns
+    `{ url, publicId }`; new `destroyImage(publicId)` deletes by ID;
+    `deleteImage(url)` is retained as a legacy URL-parsing fallback. Both
+    delete helpers are best-effort (log, never throw).
+  - `backend/src/models/User.ts`: added `profileImagePublicId` next to
+    `profileImage` so deletion uses Cloudinary's exact identifier.
+  - `backend/src/services/user.service.ts`: `updateUserProfileImage` persists
+    the URL and public ID in one write, then deletes the previous asset after
+    success (stored public ID first, URL fallback for legacy rows). Failed DB
+    writes clean up the freshly uploaded asset instead of orphaning it.
+  - `backend/src/controllers/user.controller.ts`: passes the upload's
+    `publicId` through and no longer has leftover debug logging/`debugger;`.
+  - Hardened the profile update path: `profileImage` was removed from
+    `userUpdateSchema` and the `updateUser` field whitelist, so the image can
+    only change through the dedicated upload endpoint and the stored public ID
+    can't drift out of sync. Profile images set at registration/seed still work
+    via the legacy fallback.
+  - The 5 MB Multer limit and image MIME filter are unchanged.
+  - **Verification:** `npx tsc --noEmit` in `backend/` is clean. No app run or
+    upload round-trip was performed.
+
 - Dashboard data tables — UI redesign:
   - Rebuilt the shared table primitives in `frontend/src/components/ui/table.tsx`
     to the official shadcn `dashboard-01` look: `bg-muted` headers, roomier

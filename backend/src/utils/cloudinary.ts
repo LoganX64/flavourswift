@@ -1,9 +1,21 @@
 import cloudinary from '../config/cloudinary.js';
 
+export interface UploadedImage {
+  /** Public delivery URL to persist and serve to clients. */
+  url: string;
+  /** Cloudinary public ID used for later updates/deletes. */
+  publicId: string;
+}
+
 /**
- * Uploads an image buffer to Cloudinary and returns the secure URL.
+ * Uploads an image buffer to Cloudinary and returns both the secure URL and
+ * the public ID. Store the public ID alongside the URL so deletions don't
+ * have to be reverse-engineered from the URL.
  */
-export const uploadImage = async (fileBuffer: Buffer, folder: string): Promise<string> => {
+export const uploadImage = async (
+  fileBuffer: Buffer,
+  folder: string
+): Promise<UploadedImage> => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       { folder },
@@ -12,7 +24,9 @@ export const uploadImage = async (fileBuffer: Buffer, folder: string): Promise<s
           console.error('Cloudinary Upload Error Details:', error);
           return reject(error);
         }
-        if (result) return resolve(result.secure_url);
+        if (result) {
+          return resolve({ url: result.secure_url, publicId: result.public_id });
+        }
         reject(new Error('Upload failed without error message'));
       }
     );
@@ -21,19 +35,29 @@ export const uploadImage = async (fileBuffer: Buffer, folder: string): Promise<s
 };
 
 /**
- * Extracts the public ID from a Cloudinary URL and deletes the image.
+ * Deletes an asset by its Cloudinary public ID.
+ * Best-effort: failures are logged but never thrown, so cleanup can't break
+ * the caller's request.
  */
-export const deleteImage = async (imageUrl: string) => {
+export const destroyImage = async (publicId: string) => {
   try {
-    // Cloudinary URLs typically look like:
-    // https://res.cloudinary.com/<cloud_name>/image/upload/v1234567890/<folder>/<public_id>.<ext>
-    const regex = /\/v\d+\/(.+)\.\w+$/;
-    const match = imageUrl.match(regex);
-    if (match && match[1]) {
-      const publicId = match[1];
-      await cloudinary.uploader.destroy(publicId);
-    }
+    await cloudinary.uploader.destroy(publicId);
   } catch (error) {
     console.error('Error deleting image from Cloudinary:', error);
+  }
+};
+
+/**
+ * Legacy fallback: extracts the public ID from a Cloudinary URL and deletes it.
+ * Prefer storing and using the public ID directly. Non-Cloudinary URLs are
+ * safe no-ops.
+ */
+export const deleteImage = async (imageUrl: string) => {
+  // Cloudinary URLs typically look like:
+  // https://res.cloudinary.com/<cloud_name>/image/upload/v1234567890/<folder>/<public_id>.<ext>
+  const regex = /\/v\d+\/(.+)\.\w+$/;
+  const match = imageUrl.match(regex);
+  if (match && match[1]) {
+    await destroyImage(match[1]);
   }
 };

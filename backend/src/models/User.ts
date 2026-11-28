@@ -6,6 +6,7 @@ export interface IUser extends Document {
   password?: string;
   role: 'customer' | 'restaurantOwner' | 'admin';
   profileImage?: string;
+  profileImagePublicId?: string;
   phone?: string;
   isActive: boolean;
   resetPasswordToken?: string;
@@ -21,6 +22,7 @@ const UserSchema: Schema = new Schema(
     password: { type: String, required: true },
     role: { type: String, enum: ['customer', 'restaurantOwner', 'admin'], default: 'customer' },
     profileImage: { type: String },
+    profileImagePublicId: { type: String },
     phone: { type: String },
     isActive: { type: Boolean, default: true },
     resetPasswordToken: { type: String },

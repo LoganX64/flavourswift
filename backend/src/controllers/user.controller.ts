@@ -58,15 +58,11 @@ export const uploadProfileImage = async (req: Request, res: Response, next: Next
       throw new AppError('No image provided', 400);
     }
 
-    const imageUrl = await uploadImage(req.file.buffer, 'profiles');
-    const user = await updateUserProfileImage(userId, imageUrl);
+    const { url, publicId } = await uploadImage(req.file.buffer, 'profiles');
+    const user = await updateUserProfileImage(userId, url, publicId);
 
     res.status(200).json({ success: true, data: user });
-  } catch (error: any) {
-    console.log('🚀 [DEBUG] UPLOAD FAILED');
-    console.log('Error Message:', error.message);
-    if (error.stack) console.log('Stack Trace:', error.stack);
-    debugger;
+  } catch (error) {
     next(error);
   }
 };

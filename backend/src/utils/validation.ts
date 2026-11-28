@@ -30,7 +30,6 @@ export const userUpdateSchema = z.object({
       .string()
       .regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally starting with +')
       .optional(),
-    profileImage: z.string().url('Invalid URL for profile image').optional(),
     role: z.enum(['customer', 'restaurantOwner', 'admin']).optional(),
     isActive: z.boolean().optional(),
   }),
