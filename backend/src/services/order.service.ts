@@ -160,6 +160,8 @@ export const placeOrderFromCart = async (
     return loadCheckoutResponse(existingPayment, true);
   }
 
+  // Lifetime cap (M-15): every order counts, including cancelled and rejected
+  // ones. Cancelling does not free a slot, so the demo cap cannot be bypassed.
   const orderCount = await Order.countDocuments({ userId });
   assertWithinDemoLimit(
     orderCount,

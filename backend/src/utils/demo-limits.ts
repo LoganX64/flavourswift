@@ -51,8 +51,14 @@ export const categoryLimitMessage = (): string =>
 export const menuItemLimitMessage = (): string =>
   `Demo limit reached: at most ${DEMO_LIMITS.menuItemsPerRestaurant} menu items per restaurant.`;
 
+/**
+ * The order cap is a lifetime cap: every order the customer has ever placed
+ * counts, including `cancelled` and `rejected` ones. This is intentional (M-15)
+ * so the demo cap cannot be bypassed by cancelling orders, and the message says
+ * so to avoid confusion at checkout.
+ */
 export const orderLimitMessage = (): string =>
-  `Demo limit reached: at most ${DEMO_LIMITS.ordersPerCustomer} orders per customer.`;
+  `Demo limit reached: at most ${DEMO_LIMITS.ordersPerCustomer} orders per customer (cancelled orders count toward the limit).`;
 
 export const customerLimitMessage = (): string =>
   `Demo limit reached: at most ${DEMO_LIMITS.customers} customer accounts are allowed.`;

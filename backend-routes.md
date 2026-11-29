@@ -234,7 +234,9 @@ All routes require an authenticated customer.
 
 Checkout body: `{ addressId, deliveryInstructions? }` (instructions max 300
 characters). Totals are always recalculated server-side. Checkout never clears
-the cart; only a successful payment does.
+the cart; only a successful payment does. The per-customer order cap is a
+lifetime cap: every order counts, including cancelled and rejected ones, and
+checkout returns `409` once the cap is reached.
 
 ### `GET /orders` query parameters
 

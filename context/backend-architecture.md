@@ -406,16 +406,23 @@ keep a shared installation from growing without bound:
 | Restaurants (all documents) | 10 | `DEMO_MAX_RESTAURANTS` |
 | Active categories per restaurant | 10 | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
 | Non-deleted menu items per restaurant | 10 | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
+| Orders per customer (lifetime) | 20 | `DEMO_MAX_ORDERS_PER_CUSTOMER` |
+| Customer accounts | 20 | `DEMO_MAX_CUSTOMERS` |
 
-- Caps are enforced in `restaurant.service.ts`, `category.service.ts` and
-  `menu.service.ts`, never only in the UI.
+- Caps are enforced in `restaurant.service.ts`, `category.service.ts`,
+  `menu.service.ts`, `order.service.ts` and `user.service.ts`, never only in
+  the UI.
 - Only creates are capped. Updates, deletes and soft deletes are not.
 - Categories count when `isActive: true`; creating or reactivating beyond the
   cap returns `409`.
 - Menu items count when `isDeleted !== true`.
+- The order cap is a **lifetime** cap: every order the customer has placed
+  counts, including `cancelled` and `rejected` orders, so cancelling does not
+  free a slot (M-15). The `409` message states this explicitly.
 - Cap failures return `409` with the documented message, e.g.
   `Demo limit reached: at most 10 menu items per restaurant.`
-- Invalid or non-positive environment values fall back to `10`.
+- Invalid or non-positive environment values fall back to the documented
+  default for that scope.
 
 ---
 

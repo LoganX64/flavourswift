@@ -16,6 +16,22 @@ change.
 
 ## Completed
 
+- Demo-limits fix M-15 — order cap is explicitly a lifetime cap:
+  - `placeOrderFromCart` in `backend/src/services/order.service.ts` keeps
+    counting every order for the customer, including `cancelled` and
+    `rejected`, and now documents that this is intentional so cancelling
+    cannot bypass the demo cap.
+  - `orderLimitMessage()` in `backend/src/utils/demo-limits.ts` now says
+    `... (cancelled orders count toward the limit).` so the `409` at checkout
+    explains why a customer with only cancelled orders is still blocked.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm run test:typecheck` pass. `pnpm test` → 20 files, 151 tests passed.
+    `order-cap.test.ts` adds three tests: cancelled/rejected/delivered orders
+    reach the cap and return the labelled `409`, checkout still succeeds below
+    the cap with cancelled orders, and the cap is scoped per customer.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `context/progress-tracker.md`.
+
 - Media fix M-14 — menu image cleanup runs after the database write:
   - `updateMenuItem` in `backend/src/services/menu.service.ts` now persists the
     new state with `findByIdAndUpdate` first, verifies the write returned a
@@ -176,16 +192,17 @@ change.
     JSON), `pagination.test.ts` (M-11 list pagination, server-side filters,
     stable ordering, and invalid-query `400`s), `login-lockout.test.ts`
     (M-7 threshold lock, unknown-email parity, reset/expiry, notification, and
-    exponential backoff), and `menu-image-cleanup.test.ts` (M-14
-    commit-before-delete ordering for menu updates and deletes).
+    exponential backoff), `menu-image-cleanup.test.ts` (M-14
+    commit-before-delete ordering for menu updates and deletes), and
+    `order-cap.test.ts` (M-15 lifetime order cap counts cancelled orders).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 19 files, 148 tests passed (~37s) against a
+  - **Verification:** `pnpm test` → 20 files, 151 tests passed (~37s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
-  - **Still open:** order read/cancel ownership, order-cap behavior (M-15),
-    frontend Vitest + React Testing Library, Playwright e2e, and CI (H-5).
+  - **Still open:** order read/cancel ownership, frontend Vitest + React
+    Testing Library, Playwright e2e, and CI (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
@@ -698,7 +715,7 @@ change.
     `backend/src/utils/demo-limits.ts`, enforced in `placeOrderFromCart`
     (`backend/src/services/order.service.ts`) with a `409` when the customer
     already has 20 orders. Existing pending payments still resume regardless of
-    the cap.
+    the cap. The cap is lifetime: cancelled and rejected orders count too (M-15).
   - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
 
 - Demo seed: more orders — data change:
