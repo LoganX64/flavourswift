@@ -26,6 +26,14 @@ const ROLE_LABELS: Record<string, string> = {
   admin: "Admin",
 }
 
+/** Keep the client in sync with the server's content-based upload allowlist. */
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]
+
 export function PersonalInfo() {
   const auth = useContext(AuthContext)!
   const { user, updateProfile, uploadProfileImage } = auth
@@ -69,8 +77,8 @@ export function PersonalInfo() {
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select a valid image file")
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Please select a JPEG, PNG, WebP or GIF image")
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -179,7 +187,7 @@ export function PersonalInfo() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={handleImageChange}
             />

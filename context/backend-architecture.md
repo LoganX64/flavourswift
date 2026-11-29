@@ -124,6 +124,14 @@ historical order references intact.
 URL-only: there is no multipart menu upload and no Cloudinary call for menu
 images. Cloudinary remains in use only for profile-image uploads.
 
+Profile-image uploads (`POST /users/profile-image`) are content-validated before
+Cloudinary: `utils/image-validation.ts` decodes the buffer with `sharp`, allows
+only JPEG/PNG/WebP/GIF, rejects SVG, caps decoded pixels at 25MP (GIF frames
+included), and re-encodes the image to strip metadata and polyglot payloads. The
+multer 5MB limit and declared-MIME check remain only as cheap pre-filters.
+Cloudinary is also restricted to `resource_type: 'image'` with the same
+`allowed_formats`.
+
 ---
 
 ## carts

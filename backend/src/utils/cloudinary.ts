@@ -18,7 +18,17 @@ export const uploadImage = async (
 ): Promise<UploadedImage> => {
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
-      { folder },
+      {
+        folder,
+        // Defense in depth: the backend already re-encodes every upload, but
+        // Cloudinary is also told to accept only bitmap image formats and to
+        // generate a random public ID.
+        resource_type: 'image',
+        allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+        use_filename: false,
+        unique_filename: true,
+        overwrite: false,
+      },
       (error, result) => {
         if (error) {
           console.error('Cloudinary Upload Error Details:', error);

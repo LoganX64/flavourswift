@@ -16,6 +16,24 @@ change.
 
 ## Completed
 
+- Security fix M-5 — content-based upload validation:
+  - Added `backend/src/utils/image-validation.ts`: `normalizeImage()` decodes
+    the upload with `sharp`, derives the real format from the bytes, allows
+    JPEG/PNG/WebP/GIF only (SVG rejected), caps decoded pixels at 25MP
+    (including GIF frames), and re-encodes every accepted image to strip
+    EXIF/metadata and polyglot payloads (JPEG is auto-oriented first).
+  - `POST /api/users/profile-image` now runs `validateImageUpload` after
+    multer; the declared-MIME check is only a pre-filter. Cloudinary uploads
+    set `resource_type: 'image'`, restrict `allowed_formats`, and keep random
+    public IDs.
+  - The frontend `accept` list and client-side type check match the allowlist.
+  - **Verification:** `uploads.test.ts` → 13 tests (renamed HTML, SVG declared
+    and disguised, truncated PNG, MIME mismatch, 25MP cap, JPEG/WebP/GIF
+    re-encoding, replacement cleanup). Backend 117 tests across 16 files;
+    backend/frontend typecheck and frontend lint pass.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
 - Quality fix H-4 — backend test harness and regression tier:
   - Extracted the Express app into `backend/src/app.ts` (`createApp()`);
     `backend/src/server.ts` now imports it, so tests exercise the real
@@ -29,7 +47,7 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 111 regression tests across 16 files protect the shipped fixes and the core
+  - 117 regression tests across 16 files protect the shipped fixes and the core
     flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
     JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
     M-2/M-4/M-10 session revocation, M-9 atomic reset-token claim, M-12 search
@@ -45,18 +63,19 @@ change.
     filters, escaped search, invalid queries), `admin-audit.test.ts`
     (moderation visibility + audit rows, password-gated user actions, self
     guards, user projections, audit feed, stats), `uploads.test.ts`
-    (Cloudinary mocked; MIME/size gates and avatar replacement), and
-    `payload-limits.test.ts` (100kb parser caps and malformed JSON).
+    (Cloudinary mocked; M-5 content validation, MIME/size gates and avatar
+    replacement), and `payload-limits.test.ts` (100kb parser caps and
+    malformed JSON).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 16 files, 111 tests passed (~28s) against a
+  - **Verification:** `pnpm test` → 16 files, 117 tests passed (~34s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** forgot-password enumeration (blocked on M-8), order
-    read/cancel ownership, order-cap behavior (M-15), magic-byte upload
-    validation (M-5), asset cleanup ordering (M-14), frontend Vitest + React
-    Testing Library, Playwright e2e, and CI (H-5).
+    read/cancel ownership, order-cap behavior (M-15), asset cleanup ordering
+    (M-14), frontend Vitest + React Testing Library, Playwright e2e, and CI
+    (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 

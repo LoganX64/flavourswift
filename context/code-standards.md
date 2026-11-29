@@ -110,6 +110,9 @@
 - Always store **price snapshots** in orders at time of creation.
 - Cart is mutable; orders are immutable after creation.
 - File uploads (images) must go to external storage (e.g., Cloudinary).
+- Never trust a client-declared MIME type: derive the format from the bytes
+  (`sharp`), allowlist JPEG/PNG/WebP/GIF, reject SVG, cap decoded pixels, and
+  re-encode before storage.
 - Do not store large binary data inside MongoDB.
 - Keep payment records separate from order records.
 
@@ -176,8 +179,9 @@
 - Mock external network services (for example Cloudinary in `uploads.test.ts`)
   at the module boundary with `vi.mock`; the suite must never make a real
   network call.
-- Do not encode an unfixed vulnerability as a passing assertion (M-5 magic-byte
-  validation, M-8 forgot-password enumeration, M-14 cleanup ordering). Leave a
-  comment explaining why the case is absent until the finding is fixed.
+- Do not encode an unfixed vulnerability as a passing assertion (M-8
+  forgot-password enumeration, M-14 cleanup ordering). Leave a comment
+  explaining why the case is absent until the finding is fixed; once a finding
+  is fixed (for example M-5 magic-byte validation), assert the secure behaviour.
 - Run `pnpm test` and `pnpm run test:typecheck` before committing. Frontend and
   end-to-end coverage is still pending (H-4/H-5).

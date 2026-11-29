@@ -15,14 +15,20 @@ import {
   userUpdateSchema,
 } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
-import { upload } from '../middleware/upload.middleware.js';
+import { upload, validateImageUpload } from '../middleware/upload.middleware.js';
 
 const router = Router();
 
 // /me endpoints (current authenticated user)
 router.get('/me', authenticate, fetchMe);
 router.put('/me', authenticate, validate(userUpdateSchema), updateMe);
-router.post('/profile-image', authenticate, upload.single('image'), uploadProfileImage);
+router.post(
+  '/profile-image',
+  authenticate,
+  upload.single('image'),
+  validateImageUpload,
+  uploadProfileImage
+);
 
 // Admin/System endpoints
 router.get('/', authenticate, authorize('admin'), fetchAllUsers);
