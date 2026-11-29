@@ -6,6 +6,8 @@ import { MenuItem } from '../../src/models/MenuItem.js';
 import { Category } from '../../src/models/Category.js';
 import { Order } from '../../src/models/Order.js';
 import { Payment } from '../../src/models/Payment.js';
+import { Address } from '../../src/models/Address.js';
+import { Cart } from '../../src/models/Cart.js';
 
 /** Plain-text password used by every factory-created account. */
 export const TEST_PASSWORD = 'Password1!';
@@ -51,6 +53,7 @@ interface TestRestaurantInput {
   isApproved?: boolean;
   isActive?: boolean;
   rating?: number;
+  deliveryFee?: number;
 }
 
 export const createTestRestaurant = async (
@@ -68,7 +71,7 @@ export const createTestRestaurant = async (
     isApproved: input.isApproved ?? true,
     isActive: input.isActive ?? true,
     rating: input.rating ?? 4.2,
-    deliveryFee: 2.99,
+    deliveryFee: input.deliveryFee ?? 2.99,
     estimatedDeliveryTime: 30,
   });
 };
@@ -167,5 +170,56 @@ export const createTestPayment = async (
     amount: input.amount ?? 13.48,
     status: input.status ?? 'PENDING',
     method: input.method ?? 'MOCK',
+  });
+};
+
+interface TestAddressInput {
+  label?: 'home' | 'work' | 'other';
+  addressLine?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  isDefault?: boolean;
+  isActive?: boolean;
+}
+
+export const createTestAddress = async (
+  userId: mongoose.Types.ObjectId | string,
+  input: TestAddressInput = {}
+) => {
+  return Address.create({
+    userId,
+    label: input.label ?? 'home',
+    addressLine: input.addressLine ?? '1 Test Street',
+    city: input.city ?? 'Testville',
+    state: input.state ?? 'TS',
+    pincode: input.pincode ?? '123456',
+    isDefault: input.isDefault ?? true,
+    isActive: input.isActive ?? true,
+  });
+};
+
+interface TestCartItemInput {
+  menuItemId: mongoose.Types.ObjectId | string;
+  restaurantId: mongoose.Types.ObjectId | string;
+  name: string;
+  /** Deliberately wrong prices are useful for proving checkout recalculates. */
+  price: number;
+  quantity: number;
+}
+
+export const createTestCart = async (
+  userId: mongoose.Types.ObjectId | string,
+  items: TestCartItemInput[]
+) => {
+  return Cart.create({
+    userId,
+    items: items.map((item) => ({
+      menuItemId: new mongoose.Types.ObjectId(String(item.menuItemId)),
+      restaurantId: new mongoose.Types.ObjectId(String(item.restaurantId)),
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+    })),
   });
 };

@@ -15,6 +15,10 @@ process.env.ENABLE_DEMO_PAYMENTS = 'true';
 process.env.MOCK_WEBHOOK_SECRET = 'test-mock-webhook-secret';
 process.env.PORT = '0';
 
+// Pin the money math so pricing assertions never depend on a developer's .env.
+process.env.TAX_RATE = '0.05';
+process.env.DELIVERY_FEE_PER_RESTAURANT = '2.99';
+
 // Dummy Cloudinary credentials: image helpers must never reach the network in
 // tests, and these values keep module-level config happy.
 process.env.CLOUDINARY_CLOUD_NAME = 'test-cloud';
