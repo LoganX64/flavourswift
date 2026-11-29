@@ -29,19 +29,23 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 18 regression tests across 8 files protect the shipped fixes: C-2 rate
-    limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and JSON 404,
-    H-2/M-1 catalog visibility, H-7 atomic order transitions, M-2/M-4/M-10
-    session revocation, M-9 atomic reset-token claim, and M-12 search caps.
+  - 35 regression tests across 9 files protect the shipped fixes and the auth
+    matrix: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
+    JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
+    M-2/M-4/M-10 session revocation, M-9 atomic reset-token claim, M-12 search
+    caps, and `auth-sessions.test.ts` (registration rules, login
+    success/failure and generic errors, deactivated accounts, `/auth/me`
+    probes, role guards and owner scoping, current-password enforcement, and
+    the HTTP password-reset flow).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 8 files, 18 tests passed (~15s) against a
+  - **Verification:** `pnpm test` → 9 files, 35 tests passed (~14s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
-  - **Still open:** checkout/pricing integration tests, admin/audit and upload
-    tests, frontend Vitest + React Testing Library, Playwright e2e, and CI
-    (H-5).
+  - **Still open:** checkout/pricing and payment tests, admin/audit and upload
+    tests, forgot-password enumeration (blocked on M-8), frontend Vitest +
+    React Testing Library, Playwright e2e, and CI (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
