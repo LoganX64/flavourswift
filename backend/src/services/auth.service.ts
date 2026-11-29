@@ -120,31 +120,35 @@ export const requestPasswordReset = async (email: string) => {
 
 /**
  * Reset password using a valid token.
+ *
+ * The token claim and the password write are a single atomic update: the
+ * token/expiry match is part of the filter, so two concurrent requests with the
+ * same token cannot both succeed, and a crash cannot leave a used token behind.
  */
 export const resetUserPassword = async (token: string, newPassword: string) => {
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-  const user = await User.findOne({
-    resetPasswordToken: hashedToken,
-    resetPasswordExpires: { $gt: new Date() },
-  }).select('+resetPasswordToken +resetPasswordExpires +tokenVersion');
+  // Hash before claiming the token: if hashing fails, the token stays valid.
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash(newPassword, salt);
 
-  if (!user) {
+  const updatedUser = await User.findOneAndUpdate(
+    {
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: new Date() },
+    },
+    {
+      $set: { password: passwordHash },
+      $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
+      // Revoke every session that existed before the reset.
+      $inc: { tokenVersion: 1 },
+    },
+    { runValidators: true }
+  );
+
+  if (!updatedUser) {
     throw new AppError('Token is invalid or has expired', 400);
   }
-
-  // Hash new password
-  const salt = await bcrypt.genSalt(10);
-  user.password = await bcrypt.hash(newPassword, salt);
-
-  // Clear reset token fields
-  user.resetPasswordToken = undefined;
-  user.resetPasswordExpires = undefined;
-
-  // Revoke every session that existed before the reset.
-  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
-
-  await user.save();
 
   return { message: 'Password has been reset successfully' };
 };

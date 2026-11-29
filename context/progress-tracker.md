@@ -16,6 +16,29 @@ change.
 
 ## Completed
 
+- Production-readiness fix M-9 — atomic password-reset token claim:
+  - `resetUserPassword` in `backend/src/services/auth.service.ts` now performs
+    the token claim and the password write in one atomic `findOneAndUpdate`:
+    the token hash and future expiry are part of the filter, `$set` writes the
+    new bcrypt hash, `$unset` clears `resetPasswordToken`/`resetPasswordExpires`,
+    and `$inc` advances `tokenVersion` to revoke existing sessions.
+  - bcrypt hashing happens before the claim, so a hashing failure leaves the
+    token valid; a no-match result returns the same `400 Token is invalid or has
+    expired` as an unknown token, so concurrency losers and token reuse are
+    indistinguishable from an invalid token.
+  - Behaviour for callers is unchanged (same success payload, same `400`
+    message, same session revocation).
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live test
+    against the development database created a temporary user, requested a reset
+    token, and ran two `resetUserPassword` calls concurrently: exactly one
+    succeeded and one returned `400`. The new password was stored, the old one
+    was rejected, both reset fields were removed, `tokenVersion` became `1`, and
+    token reuse, an unknown token, and an expired token each returned `400`
+    without changing the password. The temporary user was deleted. A permanent
+    regression test is still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `context/progress-tracker.md`.
+
 - Production-readiness fix M-2 — cookie-only session authentication:
   - Removed the `Authorization: Bearer <jwt>` fallback from both
     `authenticate` and `optionalAuthenticate` in

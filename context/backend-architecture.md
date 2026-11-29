@@ -224,6 +224,10 @@ The cookie's `expires` is derived from the signed JWT's `exp` claim, so
 `secure` in production, `SameSite=Strict`, `Path=/`).
 Password reset endpoints are disabled in production until email delivery is
 configured; development reset tokens are never returned in production.
+`resetUserPassword` claims the token and writes the new password in a single
+atomic `findOneAndUpdate` (token hash + future expiry in the filter, `$set`
+password, `$unset` reset fields, `$inc` `tokenVersion`), so a token is
+single-use even under concurrent requests and a crash cannot leave it reusable.
 User-facing responses use an explicit public projection; `password`,
 `tokenVersion`, and the reset-token fields are `select: false` and are stripped
 by model transforms.
