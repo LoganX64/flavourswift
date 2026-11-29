@@ -176,6 +176,16 @@ export interface PublicRestaurantsResponse {
 export interface CatalogSearchResponse {
   restaurants: PublicRestaurant[];
   menuItems: PublicMenuItem[];
+  totalRestaurants: number;
+  totalMenuItems: number;
+  limits: {
+    restaurants: number;
+    menuItems: number;
+  };
+  hasMore: {
+    restaurants: boolean;
+    menuItems: boolean;
+  };
 }
 
 export const getPublicRestaurants = async (

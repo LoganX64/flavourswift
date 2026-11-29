@@ -1,6 +1,14 @@
 export const DEFAULT_DELIVERY_FEE = 2.99;
 export const DEFAULT_DELIVERY_TIME = 30;
 
+/**
+ * Hard caps for the public search endpoint. Search is a discovery aid, not a
+ * catalog dump: a broad query (for example a single character) must never
+ * return every matching restaurant or menu item.
+ */
+export const SEARCH_RESTAURANT_LIMIT = 10;
+export const SEARCH_MENU_ITEM_LIMIT = 20;
+
 /** Escape user-supplied text before building a RegExp. */
 export const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -23,6 +31,14 @@ export const PUBLIC_RESTAURANT_FIELDS = [
   'isActive',
   'createdAt',
 ].join(' ');
+
+/** Aggregation projection matching `PUBLIC_RESTAURANT_FIELDS`. */
+export const PUBLIC_RESTAURANT_PROJECTION = PUBLIC_RESTAURANT_FIELDS.split(' ').reduce<
+  Record<string, 1>
+>((projection, field) => {
+  projection[field] = 1;
+  return projection;
+}, {});
 
 export interface PublicRestaurantShape {
   _id: unknown;

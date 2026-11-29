@@ -271,8 +271,11 @@ by model transforms.
 - GET `/restaurants` — `pincode`, `search`, `cuisine` (repeatable),
   `minRating`, `maxDeliveryFee`, `maxDeliveryTime`, `sort`
   (`rating` | `delivery_time` | `name` | `newest`), `page`, `limit`
-- GET `/restaurants/search?q=` — searches public restaurants and their menu
-  items; returns `{ restaurants, menuItems }`
+- GET `/restaurants/search?q=` — searches public restaurants and menu items;
+  returns `{ restaurants, menuItems, totalRestaurants, totalMenuItems, limits, hasMore }`.
+  Results are hard-capped at 10 restaurants and 20 menu items; menu items match
+  the query independently and their owning restaurant is joined with `$lookup`
+  and required to be approved + active.
 - GET `/restaurants/:id` — public detail (`400` malformed ObjectId, `404`
   missing/unapproved/inactive)
 - GET `/restaurants/:id/menu` — public menu with optional `?category=`
@@ -287,6 +290,8 @@ Public rules:
   - `GET /menus` → `{ items, total, page, limit, totalPages, facets: { categories, priceRange } }`
 - All query params are validated with strict Zod schemas; search text is
   regex-escaped before building a `RegExp`.
+- Search results are hard-capped (10 restaurants, 20 menu items) and report
+  `total*`/`hasMore`, so a broad query cannot return the catalog.
 - Missing fields on pre-existing documents are normalized (`deliveryFee 2.99`,
   `estimatedDeliveryTime 30`, `isVeg false`, `tags []`).
 

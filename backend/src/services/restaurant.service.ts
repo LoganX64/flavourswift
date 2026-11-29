@@ -7,6 +7,9 @@ import {
   DEFAULT_DELIVERY_FEE,
   DEFAULT_DELIVERY_TIME,
   PUBLIC_RESTAURANT_FIELDS,
+  PUBLIC_RESTAURANT_PROJECTION,
+  SEARCH_MENU_ITEM_LIMIT,
+  SEARCH_RESTAURANT_LIMIT,
   escapeRegex,
   roundCurrency,
   toPublicMenuItem,
@@ -361,44 +364,109 @@ export const getPublicRestaurantById = async (id: string) => {
 
 /**
  * Escape the user query and search publicly visible restaurants and menu
- * items. Menu items from non-public restaurants are never returned.
+ * items. Both result sets are hard-capped, so a broad query cannot return the
+ * whole catalog, and menu items from non-public restaurants are never returned.
+ *
+ * Menu items match the query independently of the restaurant filters: searching
+ * "pizza" returns pizza items from every public restaurant, not only from
+ * restaurants whose own name/city/cuisine matched. The owning restaurant is
+ * joined with `$lookup` and must be approved and active.
  */
 export const searchRestaurantsAndItems = async (q: string) => {
   const regex = new RegExp(escapeRegex(q), 'i');
 
-  const restaurants = await Restaurant.find({
-    isApproved: true,
-    isActive: true,
-    $or: [{ name: regex }, { city: regex }, { cuisines: regex }],
-  })
-    .select(PUBLIC_RESTAURANT_FIELDS)
-    .lean();
+  const [restaurantResult] = await Restaurant.aggregate([
+    {
+      $match: {
+        isApproved: true,
+        isActive: true,
+        $or: [{ name: regex }, { city: regex }, { cuisines: regex }],
+      },
+    },
+    {
+      $facet: {
+        data: [
+          { $sort: { rating: -1, _id: 1 } },
+          { $limit: SEARCH_RESTAURANT_LIMIT },
+          { $project: PUBLIC_RESTAURANT_PROJECTION },
+        ],
+        total: [{ $count: 'count' }],
+      },
+    },
+  ]);
 
-  const restaurantMap = new Map(
-    restaurants.map((restaurant) => [String(restaurant._id), restaurant])
+  const [menuItemResult] = await MenuItem.aggregate([
+    {
+      $match: {
+        isAvailable: true,
+        isDeleted: { $ne: true },
+        $or: [{ name: regex }, { description: regex }],
+      },
+    },
+    {
+      $lookup: {
+        from: Restaurant.collection.name,
+        localField: 'restaurantId',
+        foreignField: '_id',
+        as: 'restaurant',
+      },
+    },
+    { $unwind: '$restaurant' },
+    {
+      $match: {
+        'restaurant.isApproved': true,
+        'restaurant.isActive': true,
+      },
+    },
+    {
+      $facet: {
+        data: [
+          { $sort: { name: 1, _id: 1 } },
+          { $limit: SEARCH_MENU_ITEM_LIMIT },
+          {
+            $project: {
+              restaurantId: 1,
+              name: 1,
+              description: 1,
+              price: 1,
+              image: 1,
+              category: 1,
+              isVeg: 1,
+              tags: 1,
+              restaurantName: '$restaurant.name',
+              restaurantImageUrl: '$restaurant.imageUrl',
+            },
+          },
+        ],
+        total: [{ $count: 'count' }],
+      },
+    },
+  ]);
+
+  const restaurants = (restaurantResult?.data ?? []).map(toPublicRestaurant);
+  const totalRestaurants = restaurantResult?.total?.[0]?.count ?? 0;
+
+  const menuItems = (menuItemResult?.data ?? []).map((item: any) =>
+    toPublicMenuItem(item, {
+      restaurantName: item.restaurantName,
+      restaurantImageUrl: item.restaurantImageUrl ?? null,
+    })
   );
-
-  const menuItems =
-    restaurants.length === 0
-      ? []
-      : await MenuItem.find({
-          restaurantId: { $in: restaurants.map((restaurant) => restaurant._id) },
-          isAvailable: true,
-          isDeleted: { $ne: true },
-          $or: [{ name: regex }, { description: regex }],
-        })
-          .select('restaurantId name description price image category isVeg tags')
-          .lean();
+  const totalMenuItems = menuItemResult?.total?.[0]?.count ?? 0;
 
   return {
-    restaurants: restaurants.map(toPublicRestaurant),
-    menuItems: menuItems.map((item) => {
-      const restaurant = restaurantMap.get(String(item.restaurantId));
-      return toPublicMenuItem(item, {
-        restaurantName: restaurant?.name ?? '',
-        restaurantImageUrl: restaurant?.imageUrl ?? null,
-      });
-    }),
+    restaurants,
+    menuItems,
+    totalRestaurants,
+    totalMenuItems,
+    limits: {
+      restaurants: SEARCH_RESTAURANT_LIMIT,
+      menuItems: SEARCH_MENU_ITEM_LIMIT,
+    },
+    hasMore: {
+      restaurants: totalRestaurants > restaurants.length,
+      menuItems: totalMenuItems > menuItems.length,
+    },
   };
 };
 

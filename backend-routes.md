@@ -54,7 +54,7 @@ Public restaurant discovery is served only by `/restaurants`; the legacy
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
 | GET | `/restaurants` | Fetch public restaurants with filters, sorting, pagination and cuisine facets | No |
-| GET | `/restaurants/search` | Search public restaurants (`?q=` required, regex-escaped) | No |
+| GET | `/restaurants/search` | Search public restaurants and menu items (`?q=` required, regex-escaped, capped at 10 restaurants / 20 items) | No |
 | GET | `/restaurants/:id` | Fetch public restaurant details (`400` malformed id, `404` non-public) | No |
 | GET | `/restaurants/:id/menu` | Fetch public restaurant menu; optional `?category=` | No |
 
@@ -99,8 +99,13 @@ Zod; unknown params are rejected.
 
 Only approved + active restaurants are returned. `ownerId` is never exposed;
 missing legacy fields are normalized to their defaults. `GET /restaurants/search`
-returns `{ restaurants, menuItems }` using the public restaurant and menu item
-shapes described above; menu items only come from public restaurants.
+returns `{ restaurants, menuItems, totalRestaurants, totalMenuItems, limits, hasMore }`
+using the public restaurant and menu item shapes described above. Menu items
+match the query independently of the restaurant filters, so `?q=pizza` returns
+pizza items from every public restaurant; the owning restaurant is joined and
+must be approved + active. Results are hard-capped at 10 restaurants and 20 menu
+items (`limits`), while `total*` and `hasMore` report the uncapped match counts
+so clients can show "top N" results.
 
 ## 🍕 Menu Management (`/menus`)
 | Method | Endpoint | Description | Auth Required |

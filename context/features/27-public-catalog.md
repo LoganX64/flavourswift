@@ -259,7 +259,7 @@ Keep the existing endpoint but upgrade it:
 
 ```json
 {
-  "restaurants": [ /* public restaurant shape */ ],
+  "restaurants": [ /* public restaurant shape, max 10 */ ],
   "menuItems": [
     {
       "_id": "string",
@@ -273,7 +273,11 @@ Keep the existing endpoint but upgrade it:
       "isVeg": true,
       "tags": ["Popular"]
     }
-  ]
+  ],
+  "totalRestaurants": 3,
+  "totalMenuItems": 24,
+  "limits": { "restaurants": 10, "menuItems": 20 },
+  "hasMore": { "restaurants": false, "menuItems": true }
 }
 ```
 
@@ -282,7 +286,11 @@ Requirements:
 - `q` is required, trimmed, 1–100 characters.
 - Escape the regex before use.
 - Only approved/active restaurants and available/non-deleted menu items.
-- Exclude menu items whose restaurant is not public.
+- Exclude menu items whose restaurant is not public (join the owner and require
+  `isApproved`/`isActive`).
+- Menu items match the query independently of the restaurant filters.
+- Hard-cap the response (10 restaurants, 20 menu items) and return
+  `totalRestaurants`, `totalMenuItems`, `limits`, and `hasMore`.
 - Populate the restaurant name for menu results.
 
 ### `GET /restaurants/:id`

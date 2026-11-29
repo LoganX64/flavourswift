@@ -16,6 +16,32 @@ change.
 
 ## Completed
 
+- Production-readiness fix M-12 — bounded public search:
+  - `searchRestaurantsAndItems` in `backend/src/services/restaurant.service.ts`
+    now hard-caps results at 10 restaurants and 20 menu items
+    (`SEARCH_RESTAURANT_LIMIT`/`SEARCH_MENU_ITEM_LIMIT` in
+    `backend/src/utils/catalog.ts`), so a broad query such as `q=a` can no
+    longer return the whole catalog.
+  - Restaurants use one `$facet` aggregation (`data` sorted by rating then `_id`
+    with `$limit` and a public-field `$project`; `total` via `$count`).
+  - Menu items now match the query independently of the restaurant filters and
+    are joined to their owning restaurant with `$lookup`; the join is filtered
+    on `isApproved`/`isActive` before the capped `$facet`, so items from
+    non-public restaurants still never appear.
+  - The response adds `totalRestaurants`, `totalMenuItems`, `limits`, and
+    `hasMore`; the frontend `CatalogSearchResponse` type was extended.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and frontend
+    `pnpm exec tsc -b --noEmit` pass. A live service-level smoke test against
+    the development database (3 public restaurants, 24 public menu items)
+    confirmed `q=a` returns 3 restaurants / 20 items with `totalMenuItems: 24`
+    and `hasMore.menuItems: true`, `q=pizza` returns the matching restaurant
+    plus 2 pizza items with restaurant metadata, and a no-match query returns
+    empty arrays. No `ownerId`/`isDeleted` fields leaked and every returned item
+    belonged to an approved + active restaurant. A permanent regression test is
+    still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `backend-routes.md`, and `context/progress-tracker.md`.
+
 - Production-readiness fix M-9 — atomic password-reset token claim:
   - `resetUserPassword` in `backend/src/services/auth.service.ts` now performs
     the token claim and the password write in one atomic `findOneAndUpdate`:
