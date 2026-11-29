@@ -3,6 +3,7 @@ import { loginUser, requestPasswordReset, resetUserPassword, updateUserPassword 
 import { createUser } from '../services/user.service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { PUBLIC_USER_FIELDS } from '../utils/user.js';
 
 /**
  * POST /auth/register — Create a customer or restaurant-owner account.
@@ -64,7 +65,7 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
       return;
     }
 
-    const user = await User.findById(userId).select('-password').lean();
+    const user = await User.findById(userId).select(PUBLIC_USER_FIELDS).lean();
     res.status(200).json({ success: true, data: user ?? null });
   } catch (error) {
     next(error);

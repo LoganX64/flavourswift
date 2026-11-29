@@ -16,6 +16,23 @@ change.
 
 ## Completed
 
+- Production-readiness fixes H-6 and M-6 — user data exposure:
+  - `User.password`, `resetPasswordToken`, and `resetPasswordExpires` are now
+    `select: false`; `toJSON`/`toObject` transforms also strip them as defense
+    in depth.
+  - Added `PUBLIC_USER_FIELDS` in `utils/user.ts` and switched `/auth/me`,
+    `/users/me`, `/users`, `/users/:id`, admin updates, and profile-image
+    updates to the explicit positive projection.
+  - `loginUser` and `updateUserPassword` opt into `+password` only where the
+    hash is needed; `resetUserPassword` selects the reset fields before clearing
+    them so the token is reliably unset.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
+    with a temporary user confirmed default reads/login expose no password or
+    reset fields, password reset clears the token and rejects reuse, and
+    authenticated password changes still work. The temporary user was removed.
+    A permanent regression test is still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fix H-2 — public menu-item authorization:
   - `getMenuItemById` now requires the owning restaurant to be
     `isApproved: true` and `isActive: true`; non-public items return `404` so

@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { User, IUser } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { deleteImage, destroyImage } from '../utils/cloudinary.js';
+import { PUBLIC_USER_FIELDS } from '../utils/user.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -41,17 +42,17 @@ export const createUser = async (userData: Partial<IUser>) => {
 };
 
 /**
- * Fetch all users with passwords excluded.
+ * Fetch all users with only public fields.
  */
 export const getAllUsers = async () => {
-  return User.find().select('-password').lean();
+  return User.find().select(PUBLIC_USER_FIELDS).lean();
 };
 
 /**
  * Fetch a single user by ID. Throws 404 if not found.
  */
 export const getUserById = async (id: string) => {
-  const user = await User.findById(id).select('-password').lean();
+  const user = await User.findById(id).select(PUBLIC_USER_FIELDS).lean();
   if (!user) throw new AppError('User not found', 404);
   return user;
 };
@@ -71,7 +72,7 @@ export const updateUser = async (id: string, updates: Partial<IUser>) => {
   }
 
   const user = await User.findByIdAndUpdate(id, safeUpdates, { returnDocument: 'after', runValidators: true })
-    .select('-password')
+    .select(PUBLIC_USER_FIELDS)
     .lean();
 
   if (!user) throw new AppError('User not found', 404);
@@ -138,7 +139,7 @@ export const updateUserProfileImage = async (
     { profileImage: imageUrl, profileImagePublicId: imagePublicId },
     { returnDocument: 'after' }
   )
-    .select('-password')
+    .select(PUBLIC_USER_FIELDS)
     .lean()
     .catch(async (error) => {
       // The DB write failed — remove the freshly uploaded asset so it doesn't orphan.

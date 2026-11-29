@@ -10,7 +10,7 @@ import mongoose from 'mongoose';
  * Returns a signed JWT token and the user info (without password).
  */
 export const loginUser = async (email: string, password: string) => {
-  const user = await User.findOne({ email }).lean();
+  const user = await User.findOne({ email }).select('+password').lean();
   if (!user) {
     throw new AppError('Invalid email or password', 401);
   }
@@ -77,7 +77,7 @@ export const resetUserPassword = async (token: string, newPassword: string) => {
   const user = await User.findOne({
     resetPasswordToken: hashedToken,
     resetPasswordExpires: { $gt: new Date() },
-  });
+  }).select('+resetPasswordToken +resetPasswordExpires');
 
   if (!user) {
     throw new AppError('Token is invalid or has expired', 400);
@@ -105,7 +105,7 @@ export const updateUserPassword = async (
   currentPassword: string,
   newPassword: string
 ) => {
-  const user = await User.findById(new mongoose.Types.ObjectId(userId));
+  const user = await User.findById(new mongoose.Types.ObjectId(userId)).select('+password');
   if (!user) throw new AppError('User not found', 404);
 
   const isMatch = await bcrypt.compare(currentPassword, user.password as string);

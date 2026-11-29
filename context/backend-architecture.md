@@ -41,11 +41,13 @@ This document defines the backend architecture of the multi-restaurant food orde
 - _id
 - name
 - email
-- password
+- password (bcrypt hash, `select: false`)
 - role (customer | restaurantOwner | admin)
 - profileImage
 - phone
 - isActive
+- resetPasswordToken (SHA-256 hash, `select: false`)
+- resetPasswordExpires (`select: false`)
 - createdAt
 - updatedAt
 
@@ -218,6 +220,8 @@ the server prices it on demand through `POST /cart/quote`.
 Login returns user data while the JWT is issued only in the HTTP-only cookie.
 Password reset endpoints are disabled in production until email delivery is
 configured; development reset tokens are never returned in production.
+User-facing responses use an explicit public projection; `password` and the
+reset-token fields are `select: false` and are stripped by model transforms.
 
 ---
 
