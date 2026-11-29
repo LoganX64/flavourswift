@@ -16,6 +16,20 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-10 — JSON 404 for unknown API routes:
+  - Added a catch-all handler after all `/api` routes and before
+    `errorHandler` in `server.ts`, returning
+    `404 { success: false, message: 'Not found' }`.
+  - Unknown `/api/*` paths now return `Content-Type: application/json` with the
+    standard API envelope instead of Express's HTML 404. Non-API paths are
+    unchanged so the Vercel SPA rewrite still serves the frontend.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live server
+    request to `/api/does-not-exist` returned `404`, `application/json`, and
+    `{"success":false,"message":"Not found"}` with the security headers and
+    `X-Request-Id` intact; a non-API path still returned the expected HTML 404.
+    A permanent regression test is still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fix H-9 — graceful shutdown and readiness:
   - `server.ts` now captures the HTTP server and registers
     `setupGracefulShutdown(server)` from `utils/gracefulShutdown.ts`.

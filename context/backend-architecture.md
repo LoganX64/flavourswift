@@ -231,6 +231,9 @@ reset-token fields are `select: false` and are stripped by model transforms.
 - GET `/health/ready` — readiness probe; `200 READY` only when MongoDB is connected
   and shutdown has not started, otherwise `503 NOT_READY` with `database` and
   `shuttingDown` fields. Platform probes skip the global rate limiter.
+- Unknown `/api/*` routes return `404 { success: false, message: 'Not found' }`
+  as JSON from a catch-all handler placed after all API routes and before the
+  error handler. Non-API paths are left to the Vercel SPA rewrite.
 
 ---
 

@@ -90,6 +90,16 @@ app.use('/api/payment-methods', paymentMethodRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/categories', categoryRoutes);
 
+// Unknown API routes must return the standard JSON envelope. Without this,
+// Express falls back to an HTML 404, which clients parsing JSON report as a
+// generic server error. Non-API paths stay untouched for the Vercel SPA rewrite.
+app.use('/api', (req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: 'Not found',
+  });
+});
+
 // Error handling middleware (must be last)
 app.use(errorHandler);
 
