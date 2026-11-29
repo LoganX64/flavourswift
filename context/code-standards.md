@@ -136,6 +136,7 @@
 - `middleware/` — authentication, authorization, validation, error handling
 - `utils/` — reusable helpers (JWT, response formatting, etc.)
 - `config/` — database connection and environment configuration
+- `tests/` — Vitest/Supertest suites, setup, and factories (never imported by `src/`)
 
 ---
 
@@ -149,3 +150,28 @@
 - `routes/` — routing configuration
 - `utils/` — helper functions and constants
 - `.ts` / `.tsx` used throughout the project instead of `.js`
+
+---
+
+## Testing
+
+- Backend tests use **Vitest + Supertest** and live in `backend/tests/`.
+  They are outside `src/`, so the production `tsc` build never compiles them.
+- Import the app with `createApp()` from `src/app.ts`; never call `listen()` or
+  `connectDB()` from a test.
+- Run against a real MongoDB replica set (`mongodb-memory-server` in
+  `tests/setup/globalSetup.ts`) so transactions and compare-and-set paths are
+  exercised. It reuses a locally installed `mongod` when one is found.
+- `tests/setup/env.ts` must set required environment variables before any
+  module is imported, because some modules read `process.env` at load time.
+- `tests/setup/db.ts` owns connection lifecycle and wipes collections between
+  tests. Use the factories in `tests/helpers/factories.ts` instead of hand-built
+  documents.
+- Every fixed bug gets a regression test in `tests/regression/` named after the
+  finding (for example `M-9` → `reset-token.test.ts`). Assert behaviour through
+  the public API or service boundary, not private internals.
+- Each test must be independent: give every request a distinct
+  `X-Forwarded-For` when rate limits are involved, and never rely on execution
+  order between files.
+- Run `pnpm test` and `pnpm run test:typecheck` before committing. Frontend and
+  end-to-end coverage is still pending (H-4/H-5).

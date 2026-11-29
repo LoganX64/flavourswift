@@ -16,6 +16,35 @@ change.
 
 ## Completed
 
+- Quality fix H-4 — backend test harness and regression tier:
+  - Extracted the Express app into `backend/src/app.ts` (`createApp()`);
+    `backend/src/server.ts` now imports it, so tests exercise the real
+    middleware/route stack without `listen()` or `connectDB()`.
+  - Added Vitest 5 + Supertest 7 + `mongodb-memory-server` 11. Global setup
+    starts one temporary replica set (needed for checkout/payment
+    transactions) using the locally installed `mongod`
+    (`MONGOMS_SYSTEM_BINARY`, or `where`/`which mongod`), and only downloads a
+    binary when none is found.
+  - `backend/tests/setup/env.ts` pins the test environment before modules load;
+    `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
+    collections between tests; `backend/tests/helpers/*` provide factories and
+    cookie-auth helpers.
+  - 18 regression tests across 8 files protect the shipped fixes: C-2 rate
+    limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and JSON 404,
+    H-2/M-1 catalog visibility, H-7 atomic order transitions, M-2/M-4/M-10
+    session revocation, M-9 atomic reset-token claim, and M-12 search caps.
+  - Added `test`, `test:watch`, and `test:typecheck` scripts plus
+    `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
+    build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
+  - **Verification:** `pnpm test` → 8 files, 18 tests passed (~15s) against a
+    temporary replica set using the installed MongoDB 8.0 binary;
+    `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
+  - **Still open:** checkout/pricing integration tests, admin/audit and upload
+    tests, frontend Vitest + React Testing Library, Playwright e2e, and CI
+    (H-5).
+  - Updated `current-issues.md`, `context/code-standards.md`, and
+    `context/progress-tracker.md`.
+
 - Production-readiness fix M-12 — bounded public search:
   - `searchRestaurantsAndItems` in `backend/src/services/restaurant.service.ts`
     now hard-caps results at 10 restaurants and 20 menu items
@@ -37,8 +66,8 @@ change.
     and `hasMore.menuItems: true`, `q=pizza` returns the matching restaurant
     plus 2 pizza items with restaurant metadata, and a no-match query returns
     empty arrays. No `ownerId`/`isDeleted` fields leaked and every returned item
-    belonged to an approved + active restaurant. A permanent regression test is
-    still blocked on H-4.
+    belonged to an approved + active restaurant. Regression coverage:
+    `backend/tests/regression/search-caps.test.ts`.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `backend-routes.md`, and `context/progress-tracker.md`.
 
@@ -60,8 +89,7 @@ change.
     succeeded and one returned `400`. The new password was stored, the old one
     was rejected, both reset fields were removed, `tokenVersion` became `1`, and
     token reuse, an unknown token, and an expired token each returned `400`
-    without changing the password. The temporary user was deleted. A permanent
-    regression test is still blocked on H-4.
+    without changing the password. Regression coverage: `backend/tests/regression/reset-token.test.ts`.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
@@ -79,8 +107,8 @@ change.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A direct
     middleware smoke test confirmed a bearer-only request is rejected `401` by
     `authenticate` and treated as a guest by `optionalAuthenticate`, while a
-    malformed cookie still returns `401` and no token returns `401`/guest. A
-    permanent regression test is still blocked on H-4.
+    malformed cookie still returns `401` and no token returns `401`/guest.
+    Regression coverage: `backend/tests/regression/session-revocation.test.ts`.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
@@ -145,9 +173,9 @@ change.
     the clear cookie carried `HttpOnly`, `SameSite=Strict`, `Path=/`, and a past
     expiry; logout revoked every session for the account; a password change
     revoked the old token and the reissued cookie remained valid; password reset
-    and admin deactivation invalidated existing tokens; and a guest logout still
-    cleared the cookie. Temporary records were removed. A permanent regression
-    test is still blocked on H-4.
+    and admin deactivation invalidated existing tokens; a guest logout still
+    cleared the cookie. Regression coverage:
+    `backend/tests/regression/session-revocation.test.ts`.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
@@ -163,8 +191,8 @@ change.
     created temporary unapproved and inactive restaurants with active
     categories: both returned `404`; a public restaurant returned `200` with its
     categories; a missing id returned `404` with the standard JSON envelope; a
-    malformed id returned `400`. Temporary records were removed. A permanent
-    regression test is still blocked on H-4.
+    malformed id returned `400`. Regression coverage:
+    `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix H-10 — JSON 404 for unknown API routes:
@@ -178,7 +206,7 @@ change.
     request to `/api/does-not-exist` returned `404`, `application/json`, and
     `{"success":false,"message":"Not found"}` with the security headers and
     `X-Request-Id` intact; a non-API path still returned the expected HTML 404.
-    A permanent regression test is still blocked on H-4.
+    Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix H-9 — graceful shutdown and readiness:
@@ -195,8 +223,7 @@ change.
     returned `200 READY` from `/api/health/ready` and `200 UP` from
     `/api/health`; readiness returned `503 NOT_READY` during shutdown and with
     no database. Isolated signal tests (with and without Mongo) confirmed
-    `SIGTERM` closes the HTTP server, closes Mongoose, and exits `0`. A
-    permanent regression test is still blocked on H-4.
+    Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix H-8 — admin audit log:
@@ -215,8 +242,8 @@ change.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. Live HTTP smoke
     test confirmed auth enforcement, success/failure entries, actor population,
     snapshots and `changedFields`, filters, pagination, request-id echo/persistence,
-    and `400` for invalid filters. Temporary records were removed. A permanent
-    regression test is still blocked on H-4.
+    and `400` for invalid filters. Temporary records were removed. Not yet
+    covered by the regression tier (H-4).
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `backend/.env.example`.
 
@@ -230,9 +257,7 @@ change.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live concurrency
     test with two simultaneous `accepted → preparing` requests produced one
     success, one `409`, a persisted `preparing` status, and exactly one
-    notification. Invalid transitions return `409`; missing orders return `404`.
-    Temporary records were removed. A permanent regression test is still
-    blocked on H-4.
+    notification. Regression coverage: `backend/tests/regression/order-transition.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fixes H-6 and M-6 — user data exposure:
@@ -248,8 +273,7 @@ change.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
     with a temporary user confirmed default reads/login expose no password or
     reset fields, password reset clears the token and rejects reuse, and
-    authenticated password changes still work. The temporary user was removed.
-    A permanent regression test is still blocked on H-4.
+    authenticated password changes still work. Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix H-2 — public menu-item authorization:
@@ -260,8 +284,8 @@ change.
     restaurant name/image instead of returning the raw Mongoose document.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
     confirmed unapproved and inactive restaurant items return `404`, while a
-    public item returns only public fields. A permanent regression test is
-    still blocked on H-4.
+    public item returns only public fields. Regression coverage:
+    `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix H-1 — security headers:
@@ -274,7 +298,7 @@ change.
     CSP is left to the Vercel edge because the API only returns JSON.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes; a production-mode
     smoke request confirmed the headers and the absence of `X-Powered-By`/CSP.
-    A permanent header regression test is still blocked on H-4.
+    Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fixes C-2 and C-3 — backend hardening:
@@ -295,7 +319,7 @@ change.
     conflicts return a retryable `409`.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes; a local smoke
     test confirmed the login limiter returns `429` on the 11th failed attempt.
-    A concurrency regression test is still blocked on H-4.
+    Regression coverage: `backend/tests/regression/rate-limit.test.ts` and `cancel-finalize-race.test.ts`.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `backend/.env.example`.
 
