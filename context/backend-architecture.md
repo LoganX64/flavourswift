@@ -227,7 +227,10 @@ reset-token fields are `select: false` and are stripped by model transforms.
 
 ## System
 
-- GET `/health`
+- GET `/health` — liveness probe; `200` when MongoDB is connected, `503` otherwise.
+- GET `/health/ready` — readiness probe; `200 READY` only when MongoDB is connected
+  and shutdown has not started, otherwise `503 NOT_READY` with `database` and
+  `shuttingDown` fields. Platform probes skip the global rate limiter.
 
 ---
 
@@ -702,6 +705,22 @@ notifications are best-effort and idempotent repeats never duplicate them.
   multiple API instances.
 - `trust proxy` is set from `TRUST_PROXY` (default `1` in production, `0`
   locally) so `req.ip` is the forwarded client IP behind Render/Vercel.
+
+---
+
+## Graceful Shutdown
+
+- `server.ts` captures the HTTP server instance and registers
+  `SIGTERM`/`SIGINT` handlers from `utils/gracefulShutdown.ts`.
+- On a termination signal the process:
+  1. sets a `shuttingDown` flag that makes `/health/ready` return `503`;
+  2. stops accepting new connections with `server.close()`;
+  3. closes idle keep-alive sockets with `server.closeIdleConnections()`;
+  4. waits for in-flight requests to finish.
+- After the HTTP server drains, Mongoose is closed with
+  `mongoose.connection.close(false)` and the process exits `0`.
+- A 15-second timeout forces `closeAllConnections()` and exits `1` if a request
+  never finishes. Repeated signals are ignored.
 
 ---
 

@@ -26,6 +26,7 @@ import { requestId } from './middleware/requestId.middleware.js';
 import { logRoutes } from './utils/routeLogger.js';
 import morgan from 'morgan';
 import { validateEnv } from './utils/envValidator.js';
+import { setupGracefulShutdown } from './utils/gracefulShutdown.js';
 
 dotenv.config();
 validateEnv();
@@ -94,8 +95,10 @@ app.use(errorHandler);
 
 // Start accepting requests only after the database and checkout indexes are ready.
 void connectDB().then(() => {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     logRoutes(app);
   });
+
+  setupGracefulShutdown(server);
 });

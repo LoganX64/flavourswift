@@ -57,7 +57,9 @@ export const globalRateLimiter = createLimiter({
   skip: (req) =>
     req.method === 'OPTIONS' ||
     req.path === '/health' ||
-    req.path === '/health/',
+    req.path === '/health/' ||
+    req.path === '/health/ready' ||
+    req.path === '/health/ready/',
 });
 
 /**

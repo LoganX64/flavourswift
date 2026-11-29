@@ -16,6 +16,24 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-9 — graceful shutdown and readiness:
+  - `server.ts` now captures the HTTP server and registers
+    `setupGracefulShutdown(server)` from `utils/gracefulShutdown.ts`.
+  - On `SIGTERM`/`SIGINT` the process marks itself not ready, stops accepting
+    new connections, closes idle keep-alive sockets, drains in-flight requests,
+    closes Mongoose with `mongoose.connection.close(false)`, and exits `0`.
+    A 15-second timeout forces `closeAllConnections()` and exits `1`; repeated
+    signals are ignored.
+  - Added `GET /api/health/ready` (MongoDB connected and shutdown not started);
+    the global rate limiter now skips it alongside `/health`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live server
+    returned `200 READY` from `/api/health/ready` and `200 UP` from
+    `/api/health`; readiness returned `503 NOT_READY` during shutdown and with
+    no database. Isolated signal tests (with and without Mongo) confirmed
+    `SIGTERM` closes the HTTP server, closes Mongoose, and exits `0`. A
+    permanent regression test is still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fix H-8 — admin audit log:
   - Added `AuditLog` (`actorId`, `action`, `targetType`, `targetId`, `outcome`,
     `before`/`after` snapshots, `changedFields`, `error`, `ip`, `userAgent`,
