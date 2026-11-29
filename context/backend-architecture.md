@@ -218,10 +218,17 @@ the server prices it on demand through `POST /cart/quote`.
 - PUT  `/auth/update-password`
 
 Login returns user data while the JWT is issued only in the HTTP-only cookie.
+The cookie's `expires` is derived from the signed JWT's `exp` claim, so
+`JWT_EXPIRES_IN` controls both lifetimes. Cookie options live in
+`utils/authCookie.ts`, and set/clear use the same attributes (`httpOnly`,
+`secure` in production, `SameSite=Strict`, `Path=/`).
 Password reset endpoints are disabled in production until email delivery is
 configured; development reset tokens are never returned in production.
-User-facing responses use an explicit public projection; `password` and the
-reset-token fields are `select: false` and are stripped by model transforms.
+User-facing responses use an explicit public projection; `password`,
+`tokenVersion`, and the reset-token fields are `select: false` and are stripped
+by model transforms.
+`POST /auth/logout` revokes server-side sessions and clears the cookie; it uses
+`optionalAuthenticate` so an already-expired token can still be cleared.
 
 ---
 
@@ -642,12 +649,19 @@ notifications are best-effort and idempotent repeats never duplicate them.
 
 # 🔐 Authentication & Access Model
 
-- JWT stored in HTTP-only cookies
+- JWT stored in HTTP-only cookies. `JWT_EXPIRES_IN` (default `7d`) sets the
+  token lifetime and the cookie expiry is taken from the token's `exp` claim.
 - In the Render/Vercel deployment, Vercel proxies `/api/*` to Render so browser
   requests remain same-origin and the strict HTTP-only cookie works on the free
   platform domains. `FRONTEND_URL` must exactly match the Vercel origin for CORS.
-- Every authenticated request reloads the user's current `role` and `isActive`
-  from MongoDB so deactivation or demotion takes effect immediately.
+- Every authenticated request reloads the user's current `role`, `isActive`, and
+  `tokenVersion` from MongoDB so deactivation, demotion, and revocation take
+  effect immediately.
+- Each JWT carries the account's `tokenVersion`. Logout, authenticated password
+  change, password reset, and admin deactivation/delete increment it; tokens
+  with an older version are rejected. A password change reissues a token for the
+  current device. Because the counter is account-wide, logout and password
+  changes end **all** sessions for that account.
 - Role-based access: customer, restaurantOwner, admin
 - Ownership enforced via `ownerId`
 - Cart, checkout, order and payment-status routes are customer-only; the

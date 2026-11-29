@@ -1,9 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
-import { loginUser, requestPasswordReset, resetUserPassword, updateUserPassword } from '../services/auth.service.js';
+import {
+  loginUser,
+  requestPasswordReset,
+  resetUserPassword,
+  revokeUserSessions,
+  updateUserPassword,
+} from '../services/auth.service.js';
 import { createUser } from '../services/user.service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
+import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
 
 /**
  * POST /auth/register — Create a customer or restaurant-owner account.
@@ -25,13 +32,9 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     const { email, password } = req.body;
     const result = await loginUser(email, password);
 
-    // Set JWT in HTTP-only cookie as per architecture spec
-    res.cookie('token', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    // The cookie expiry comes from the signed JWT's `exp` claim, so changing
+    // JWT_EXPIRES_IN keeps both lifetimes aligned.
+    setAuthCookie(res, result.token, result.expiresAt);
 
     res.status(200).json({
       success: true,
@@ -45,10 +48,25 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 };
 
 /**
- * POST /auth/logout — Clear the JWT cookie.
+ * POST /auth/logout — Revoke every session for the account and clear the JWT
+ * cookie. The route uses `optionalAuthenticate`, so an expired token can still
+ * clear the browser cookie. Because the revocation counter is account-wide,
+ * logout signs the user out on every device.
  */
 export const logout = async (req: Request, res: Response, next: NextFunction) => {
-  res.clearCookie('token');
+  try {
+    const userId = (req as any).user?.userId;
+    if (userId) {
+      await revokeUserSessions(userId);
+    }
+  } catch (error) {
+    // Always clear the browser cookie, even if revocation fails.
+    clearAuthCookie(res);
+    next(error);
+    return;
+  }
+
+  clearAuthCookie(res);
   res.status(200).json({ success: true, data: { message: 'Logged out successfully' } });
 };
 
@@ -131,7 +149,15 @@ export const updatePassword = async (req: Request, res: Response, next: NextFunc
 
     const { currentPassword, newPassword } = req.body;
     const result = await updateUserPassword(userId, currentPassword, newPassword);
-    res.status(200).json({ success: true, data: result });
+
+    // Other sessions were revoked by the version bump; keep this device signed
+    // in with a freshly issued token.
+    setAuthCookie(res, result.token, result.expiresAt);
+
+    res.status(200).json({
+      success: true,
+      data: { message: result.message },
+    });
   } catch (error) {
     next(error);
   }

@@ -9,6 +9,11 @@ import { User } from "../models/User.js";
 export interface JwtPayload {
   userId: string;
   role: "customer" | "restaurantOwner" | "admin";
+  /**
+   * Session version at issue time. Tokens without the claim predate session
+   * revocation and are treated as version 0.
+   */
+  tokenVersion?: number;
 }
 
 /**
@@ -48,8 +53,14 @@ export const authenticate = async (
     }
 
     const decoded = jwt.verify(token, secret) as JwtPayload;
-    const user = await User.findById(decoded.userId).select("role isActive").lean();
-    if (!user || !user.isActive) {
+    const user = await User.findById(decoded.userId)
+      .select("role isActive +tokenVersion")
+      .lean();
+    if (
+      !user ||
+      !user.isActive ||
+      (decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
+    ) {
       throw new AppError("Invalid or expired session", 401);
     }
 
@@ -106,8 +117,13 @@ export const optionalAuthenticate = async (
   }
 
   try {
-    const user = await User.findById(decoded.userId).select("role isActive").lean();
-    if (user?.isActive) {
+    const user = await User.findById(decoded.userId)
+      .select("role isActive +tokenVersion")
+      .lean();
+    if (
+      user?.isActive &&
+      (decoded.tokenVersion ?? 0) === (user.tokenVersion ?? 0)
+    ) {
       (req as any).user = { userId: String(user._id), role: user.role };
     }
   } catch (error) {

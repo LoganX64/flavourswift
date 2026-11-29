@@ -13,7 +13,7 @@ const router = Router();
 
 router.post('/register', authIpRateLimiter, validate(userRegistrationSchema), register);
 router.post('/login', loginIpRateLimiter, loginEmailRateLimiter, validate(loginSchema), login);
-router.post('/logout', authenticate, logout);
+router.post('/logout', optionalAuthenticate, logout);
 router.get('/me', optionalAuthenticate, getMe);
 
 // Password Reset

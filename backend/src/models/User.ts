@@ -9,6 +9,12 @@ export interface IUser extends Document {
   profileImagePublicId?: string;
   phone?: string;
   isActive: boolean;
+  /**
+   * Monotonic session version. Included in every JWT; tokens whose version is
+   * lower than the stored value are rejected. Incremented to revoke all
+   * sessions for the account (logout, password change/reset, deactivation).
+   */
+  tokenVersion?: number;
   resetPasswordToken?: string;
   resetPasswordExpires?: Date;
   createdAt: Date;
@@ -25,6 +31,7 @@ const removeSensitiveFields = (
   ret: Record<string, unknown>
 ): Record<string, unknown> => {
   delete ret.password;
+  delete ret.tokenVersion;
   delete ret.resetPasswordToken;
   delete ret.resetPasswordExpires;
   return ret;
@@ -40,6 +47,7 @@ const UserSchema: Schema = new Schema(
     profileImagePublicId: { type: String },
     phone: { type: String },
     isActive: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0, select: false },
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
   },

@@ -16,6 +16,39 @@ change.
 
 ## Completed
 
+- Production-readiness fixes L-7, M-4, M-10, and H-12 — auth/session revocation
+  and cookie lifetime:
+  - Added `User.tokenVersion` (`select: false`, default `0`). Every JWT now
+    carries the value, and `authenticate`/`optionalAuthenticate` compare it with
+    the database user. Tokens without the claim are treated as version `0` for
+    backward compatibility.
+  - Added `utils/authCookie.ts` as the single source of truth for the `token`
+    cookie: `httpOnly`, `secure` in production, `SameSite=Strict`, `Path=/`.
+    `setAuthCookie` uses the signed JWT's `exp` claim as an absolute `expires`
+    date, and `clearAuthCookie` mirrors the same attributes. This fixes L-7 and
+    keeps the cookie and JWT lifetimes aligned for any `JWT_EXPIRES_IN` value
+    (H-12).
+  - `revokeUserSessions` increments `tokenVersion`. Logout, authenticated
+    password change, password reset, and admin deactivation/delete all revoke
+    existing tokens. Because the counter is account-wide, logout and password
+    changes sign the account out on every device (documented behavior).
+  - A password change reissues a fresh token/cookie for the current device, so
+    the user who changed the password stays signed in while other sessions are
+    invalidated. `POST /auth/logout` now uses `optionalAuthenticate`, so an
+    expired token can still clear the cookie.
+  - Documented `JWT_EXPIRES_IN` (default `7d`) in `backend/.env.example`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. Live HTTP smoke
+    tests confirmed: with `JWT_EXPIRES_IN=1h`, `JWT_EXPIRES_IN=3600`, and with
+    the default, the cookie `Expires` matched the JWT `exp` within 2 seconds;
+    the clear cookie carried `HttpOnly`, `SameSite=Strict`, `Path=/`, and a past
+    expiry; logout revoked every session for the account; a password change
+    revoked the old token and the reissued cookie remained valid; password reset
+    and admin deactivation invalidated existing tokens; and a guest logout still
+    cleared the cookie. Temporary records were removed. A permanent regression
+    test is still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/progress-tracker.md`, and `backend-routes.md`.
+
 - Production-readiness fix M-1 — public category authorization:
   - Added `getPublicCategoriesByRestaurantId` in `category.service.ts`. It
     requires the restaurant to be `isApproved: true` and `isActive: true` and

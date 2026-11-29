@@ -91,7 +91,15 @@ export const updateUser = async (id: string, updates: Partial<IUser>) => {
     }
   }
 
-  const user = await User.findByIdAndUpdate(id, safeUpdates, { returnDocument: 'after', runValidators: true })
+  const shouldRevokeSessions = safeUpdates.isActive === false;
+  const updateDocument = shouldRevokeSessions
+    ? { $set: safeUpdates, $inc: { tokenVersion: 1 } }
+    : safeUpdates;
+
+  const user = await User.findByIdAndUpdate(id, updateDocument, {
+    returnDocument: 'after',
+    runValidators: true,
+  })
     .select(PUBLIC_USER_FIELDS)
     .lean();
 
@@ -191,7 +199,7 @@ export const deleteUser = async (id: string, context: AuditActorContext) => {
 
   const user = await User.findByIdAndUpdate(
     id,
-    { isActive: false },
+    { $set: { isActive: false }, $inc: { tokenVersion: 1 } },
     { returnDocument: 'after' }
   )
     .select(USER_AUDIT_FIELDS)
