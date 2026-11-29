@@ -52,13 +52,16 @@ const columns: Array<{
 export function LiveOrders() {
   const {
     orders,
+    total,
     isLoading,
     pendingOrderId,
     refresh,
     accept,
     reject,
     updateStatus,
-  } = useRestaurantOrders();
+  } = useRestaurantOrders({
+    query: { group: "live", limit: 50 },
+  });
   const [rejectTarget, setRejectTarget] = useState<Order | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
   const shouldReduceMotion = useReducedMotion();
@@ -251,6 +254,9 @@ export function LiveOrders() {
           <h1 className="text-2xl font-bold tracking-tight">Live Orders</h1>
           <p className="text-sm text-muted-foreground">
             Orders refresh automatically every 30 seconds.
+            {total > orders.length
+              ? ` Showing the latest ${orders.length} of ${total} active orders.`
+              : ""}
           </p>
         </div>
         <Button

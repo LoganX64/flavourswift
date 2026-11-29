@@ -16,6 +16,7 @@ import {
   restaurantCreateSchema,
   restaurantUpdateSchema,
   orderStatusUpdateSchema,
+  ownerOrderQuerySchema,
   rejectOrderSchema,
 } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
@@ -32,7 +33,7 @@ router.get('/earnings', authenticate, authorize('restaurantOwner'), fetchMyResta
 // ─── Restaurant Orders ──────────────────────────────────────
 // Also owner specific, but under '/orders'
 
-router.get('/orders', authenticate, authorize('restaurantOwner'), fetchMyRestaurantOrders);
+router.get('/orders', authenticate, authorize('restaurantOwner'), validate(ownerOrderQuerySchema), fetchMyRestaurantOrders);
 router.put('/orders/:id/accept', authenticate, authorize('restaurantOwner'), acceptRestaurantOrder);
 router.put('/orders/:id/reject', authenticate, authorize('restaurantOwner'), validate(rejectOrderSchema), rejectRestaurantOrder);
 router.put('/orders/:id/status', authenticate, authorize('restaurantOwner'), validate(orderStatusUpdateSchema), updateRestaurantOrderStatus);

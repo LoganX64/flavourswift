@@ -11,6 +11,7 @@ import {
 import { validate } from '../middleware/validate.middleware.js';
 import {
   adminUserDeleteSchema,
+  adminUserQuerySchema,
   adminUserUpdateSchema,
   userUpdateSchema,
 } from '../utils/validation.js';
@@ -31,7 +32,7 @@ router.post(
 );
 
 // Admin/System endpoints
-router.get('/', authenticate, authorize('admin'), fetchAllUsers);
+router.get('/', authenticate, authorize('admin'), validate(adminUserQuerySchema), fetchAllUsers);
 router.get('/:id', authenticate, authorize('admin'), fetchUserById);
 router.put('/:id', authenticate, authorize('admin'), validate(adminUserUpdateSchema), updateUserById);
 router.delete('/:id', authenticate, authorize('admin'), validate(adminUserDeleteSchema), deleteUserById);

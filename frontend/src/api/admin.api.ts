@@ -149,6 +149,22 @@ export interface AdminUserRoleUpdate {
   currentPassword: string;
 }
 
+export interface AdminUsersResponse {
+  users: AdminUser[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminUserFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: AdminUserRole;
+  isActive?: boolean;
+}
+
 type QueryValue = string | number | boolean | undefined;
 
 const buildQuery = (params: object): string => {
@@ -194,8 +210,10 @@ export const deactivateAdminRestaurant = (id: string): Promise<AdminRestaurant> 
     method: 'PUT',
   });
 
-export const getAdminUsers = (): Promise<AdminUser[]> =>
-  apiClient<AdminUser[]>('/users');
+export const getAdminUsers = (
+  params: AdminUserFilters = {}
+): Promise<AdminUsersResponse> =>
+  apiClient<AdminUsersResponse>(`/users${buildQuery(params)}`);
 
 export const updateAdminUser = (
   id: string,

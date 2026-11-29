@@ -65,4 +65,9 @@ const OrderSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+// Paginated order lists (M-11): owner orders are filtered by restaurant (and
+// status/group), customer orders by user, both sorted newest-first.
+OrderSchema.index({ restaurantId: 1, status: 1, createdAt: -1, _id: -1 });
+OrderSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

@@ -7,6 +7,7 @@ import {
   CheckCircle2Icon,
   ClockIcon,
   InfoIcon,
+  Loader2Icon,
   TagIcon,
   Trash2Icon,
 } from "lucide-react"
@@ -15,6 +16,8 @@ import { toast } from "sonner"
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog"
 import { getApiErrorMessage } from "@/utils/api-error"
 import { cn } from "@/lib/utils"
+
+const PAGE_SIZE = 20;
 
 const TYPE_TILE: Record<Notification["type"], string> = {
   success: "bg-emerald-50 text-emerald-600",
@@ -34,15 +37,41 @@ function getIcon(type: Notification["type"]) {
 
 export function Notifications() {
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
 
   useEffect(() => {
-    notificationApi.getAll()
-      .then(setNotifications)
+    notificationApi.getAll({ page: 1, limit: PAGE_SIZE })
+      .then((result) => {
+        setNotifications(result.notifications)
+        setTotal(result.total)
+        setPage(1)
+      })
       .catch((err) => toast.error(getApiErrorMessage(err, "Failed to load notifications")))
       .finally(() => setLoading(false))
   }, [])
+
+  const handleLoadMore = async () => {
+    const nextPage = page + 1
+    setLoadingMore(true)
+
+    try {
+      const result = await notificationApi.getAll({ page: nextPage, limit: PAGE_SIZE })
+      setNotifications((prev) => {
+        const seen = new Set(prev.map((n) => n._id))
+        return [...prev, ...result.notifications.filter((n) => !seen.has(n._id))]
+      })
+      setTotal(result.total)
+      setPage(nextPage)
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to load more notifications"))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const handleMarkRead = async (id: string) => {
     try {
@@ -72,6 +101,7 @@ export function Notifications() {
     try {
       await notificationApi.remove(id)
       setNotifications((prev) => prev.filter((n) => n._id !== id))
+      setTotal((prev) => Math.max(0, prev - 1))
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Failed to delete notification"))
     }
@@ -202,6 +232,20 @@ export function Notifications() {
               <p className="mt-2 text-xs text-muted-foreground">{formatDate(n.createdAt)}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {!loading && notifications.length < total && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            className="h-10 gap-2 rounded-lg font-semibold"
+          >
+            {loadingMore && <Loader2Icon className="size-4 animate-spin" />}
+            {loadingMore ? "Loading…" : "Load more"}
+          </Button>
         </div>
       )}
     </div>

@@ -68,13 +68,26 @@ export const uploadProfileImage = async (req: Request, res: Response, next: Next
 };
 
 /**
- * GET /users — Fetch all users (passwords excluded).
+ * GET /users — Fetch a page of users (passwords excluded).
  */
 export const fetchAllUsers = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!(req as any).user) throw new AppError('Authentication required', 401);
-    const users = await getAllUsers();
-    res.status(200).json({ success: true, data: users });
+
+    const query = (req as any).validatedQuery as {
+      page: number;
+      limit: number;
+      search?: string;
+      role?: 'customer' | 'restaurantOwner' | 'admin';
+      isActive?: boolean;
+    };
+
+    const data = await getAllUsers(query.page, query.limit, {
+      search: query.search,
+      role: query.role,
+      isActive: query.isActive,
+    });
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

@@ -561,6 +561,61 @@ export const adminRestaurantQuerySchema = z.object({
     .strict(),
 });
 
+/**
+ * Admin user list: paginated with server-side search and role/status filters.
+ * The screen used to download every user and filter in the browser (M-11).
+ */
+export const adminUserQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(100, 'Limit cannot exceed 100')
+        .default(10),
+      search: optionalSearchSchema,
+      role: z.enum(['customer', 'restaurantOwner', 'admin']).optional(),
+      isActive: queryBooleanSchema.optional(),
+    })
+    .strict(),
+});
+
+const OWNER_ORDER_STATUSES = [
+  'placed',
+  'accepted',
+  'preparing',
+  'out_for_delivery',
+  'delivered',
+  'rejected',
+  'cancelled',
+] as const;
+
+export const OWNER_ORDER_GROUPS = ['all', 'live', 'history'] as const;
+
+/**
+ * Owner order list: paginated newest-first, scoped to the owner's restaurant.
+ * `group` lets the live board and the history table request only their statuses
+ * instead of downloading every order and filtering in the browser (M-11).
+ */
+export const ownerOrderQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(50, 'Limit cannot exceed 50')
+        .default(20),
+      group: z.enum(OWNER_ORDER_GROUPS).default('all'),
+      status: z.enum(OWNER_ORDER_STATUSES).optional(),
+      search: optionalSearchSchema,
+    })
+    .strict(),
+});
+
 const AUDIT_ACTIONS = [
   'restaurant.approve',
   'restaurant.reject',
@@ -603,6 +658,24 @@ export const notificationCreateSchema = z.object({
     message: z.string().trim().min(1, 'Message is required'),
     type: z.enum(['success', 'info', 'warning', 'promotion']).default('info'),
   }),
+});
+
+/**
+ * Notifications are paginated newest-first. The 50-item ceiling keeps the
+ * payload small even if a user has years of history.
+ */
+export const notificationQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(50, 'Limit cannot exceed 50')
+        .default(20),
+    })
+    .strict(),
 });
 
 // ─── Public Catalog Schemas ───────────────────────────────────

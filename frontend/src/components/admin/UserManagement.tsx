@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MoreHorizontalIcon,
   PencilIcon,
@@ -75,9 +75,8 @@ const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
 
 export function UserManagement() {
   const { user: currentUser } = useAuth();
-  const { users, isLoading, error, retry, pendingId, updateUser, updateUserRole } =
-    useAdminUsers();
 
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -94,54 +93,46 @@ export function UserManagement() {
   });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  // Debounce the search box so typing does not fire one request per keystroke.
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
 
-    return [...users]
-      .filter((user) => {
-        if (
-          query &&
-          !user.name.toLowerCase().includes(query) &&
-          !user.email.toLowerCase().includes(query)
-        ) {
-          return false;
-        }
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
 
-        if (roleFilter !== "all" && user.role !== roleFilter) {
-          return false;
-        }
+  const {
+    users,
+    total,
+    totalPages,
+    isLoading,
+    error,
+    retry,
+    pendingId,
+    updateUser,
+    updateUserRole,
+  } = useAdminUsers({
+    page,
+    pageSize,
+    search: search || undefined,
+    role: roleFilter === "all" ? undefined : roleFilter,
+    isActive: statusFilter === "all" ? undefined : statusFilter === "active",
+  });
 
-        if (statusFilter === "active" && !user.isActive) {
-          return false;
-        }
-
-        if (statusFilter === "inactive" && user.isActive) {
-          return false;
-        }
-
-        return true;
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-  }, [roleFilter, search, statusFilter, users]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedUsers = useMemo(
-    () =>
-      filteredUsers.slice(
-        (safePage - 1) * pageSize,
-        (safePage - 1) * pageSize + pageSize,
-      ),
-    [filteredUsers, pageSize, safePage],
-  );
+  // Keep the page in range when a filter change or mutation shrinks the
+  // result set. Adjusting during render is the React-recommended alternative
+  // to a state-syncing effect and converges after one extra render.
+  if (totalPages > 0 && page > totalPages) {
+    setPage(totalPages);
+  }
 
   const hasFilters =
-    search.trim().length > 0 || roleFilter !== "all" || statusFilter !== "all";
+    searchInput.trim().length > 0 || roleFilter !== "all" || statusFilter !== "all";
 
   const clearFilters = () => {
+    setSearchInput("");
     setSearch("");
     setRoleFilter("all");
     setStatusFilter("all");
@@ -155,7 +146,7 @@ export function UserManagement() {
     }));
   };
 
-  const pageUserIds = pagedUsers.map((user) => user._id);
+  const pageUserIds = users.map((user) => user._id);
   const allOnPageSelected =
     pageUserIds.length > 0 && pageUserIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageUserIds.some((id) => selectedIds.has(id));
@@ -207,11 +198,8 @@ export function UserManagement() {
               <div className="relative w-full sm:w-70">
                 <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
                   placeholder="Search by name or email…"
                   className="h-9 w-full pl-9"
                   aria-label="Search users"
@@ -320,7 +308,7 @@ export function UserManagement() {
                 ))}
               </div>
             </DataTableSurface>
-          ) : filteredUsers.length === 0 ? (
+          ) : users.length === 0 ? (
             <DataTableSurface>
               <AdminEmptyState
                 icon={UsersIcon}
@@ -374,7 +362,7 @@ export function UserManagement() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pagedUsers.map((user) => (
+                    {users.map((user) => (
                       <TableRow
                         key={user._id}
                         data-state={
@@ -461,9 +449,9 @@ export function UserManagement() {
               </DataTableSurface>
 
               <DataTablePagination
-                page={safePage}
+                page={page}
                 totalPages={totalPages}
-                total={filteredUsers.length}
+                total={total}
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={(size) => {

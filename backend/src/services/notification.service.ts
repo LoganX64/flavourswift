@@ -1,11 +1,28 @@
 import { Notification, INotification } from '../models/Notification.js';
 import { AppError } from '../utils/AppError.js';
+import { paginationMeta } from '../utils/pagination.js';
 
 /**
- * Fetch all notifications for the authenticated user, newest first.
+ * Fetch a page of notifications for the authenticated user, newest first.
+ * The `_id` tiebreaker keeps the order stable when timestamps collide.
  */
-export const getUserNotifications = async (userId: string) => {
-  return Notification.find({ userId }).sort({ createdAt: -1 }).lean();
+export const getUserNotifications = async (
+  userId: string,
+  page = 1,
+  limit = 20
+) => {
+  const skip = (page - 1) * limit;
+
+  const [notifications, total] = await Promise.all([
+    Notification.find({ userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Notification.countDocuments({ userId }),
+  ]);
+
+  return { notifications, ...paginationMeta(total, page, limit) };
 };
 
 /**

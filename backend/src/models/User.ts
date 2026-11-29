@@ -58,4 +58,9 @@ const UserSchema: Schema = new Schema(
   }
 );
 
+// Paginated admin user list (M-11): stable newest-first order, with equality
+// prefixes for the role/status filters.
+UserSchema.index({ createdAt: -1, _id: -1 });
+UserSchema.index({ role: 1, isActive: 1, createdAt: -1, _id: -1 });
+
 export const User = mongoose.model<IUser>('User', UserSchema);

@@ -16,6 +16,7 @@ import {
   toPublicRestaurant,
 } from '../utils/catalog.js';
 import { notifyOrderEvent } from './order-notification.service.js';
+import { paginationMeta } from '../utils/pagination.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -88,15 +89,80 @@ export const deleteRestaurant = async (id: string) => {
 
 // ─── Order Service Methods for Restaurant Owner ───────────────
 
+const OWNER_LIVE_ORDER_STATUSES = [
+  'placed',
+  'accepted',
+  'preparing',
+  'out_for_delivery',
+] as const;
+
+const OWNER_HISTORY_ORDER_STATUSES = ['delivered', 'rejected', 'cancelled'] as const;
+
+export interface OwnerOrderQuery {
+  page?: number;
+  limit?: number;
+  group?: 'all' | 'live' | 'history';
+  status?: string;
+  search?: string;
+}
+
 /**
- * Fetch all paid orders for a specific restaurant, newest first.
+ * Fetch a page of paid orders for a specific restaurant, newest first.
  * Unpaid orders (`created`) are excluded because they are not actionable.
+ *
+ * `group` scopes the live board and the history table to their own statuses so
+ * neither downloads the whole order history, and `search` matches a full order
+ * id or the customer's name/email. The `_id` tiebreaker makes pagination stable
+ * when two orders share a timestamp.
  */
-export const getRestaurantOrders = async (restaurantId: string) => {
-  return Order.find({ restaurantId, status: { $ne: 'created' } })
-    .populate('userId', 'name email phone')
-    .sort({ createdAt: -1 })
-    .lean();
+export const getRestaurantOrders = async (
+  restaurantId: string,
+  query: OwnerOrderQuery = {}
+) => {
+  const page = query.page ?? 1;
+  const limit = query.limit ?? 20;
+
+  const filter: Record<string, unknown> = {
+    restaurantId,
+    status: { $ne: 'created' },
+  };
+
+  if (query.status) {
+    filter.status = query.status;
+  } else if (query.group === 'live') {
+    filter.status = { $in: OWNER_LIVE_ORDER_STATUSES };
+  } else if (query.group === 'history') {
+    filter.status = { $in: OWNER_HISTORY_ORDER_STATUSES };
+  }
+
+  if (query.search) {
+    if (/^[0-9a-fA-F]{24}$/.test(query.search)) {
+      filter._id = query.search;
+    } else {
+      const regex = new RegExp(escapeRegex(query.search), 'i');
+      const customers = await User.find({
+        $or: [{ name: regex }, { email: regex }],
+      })
+        .select('_id')
+        .lean();
+
+      filter.userId = { $in: customers.map((customer) => customer._id) };
+    }
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .populate('userId', 'name email phone')
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  return { orders, ...paginationMeta(total, page, limit) };
 };
 
 /**

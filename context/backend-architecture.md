@@ -521,7 +521,14 @@ the transition or alter the HTTP response.
 
 ## Restaurant Orders
 
-- GET `/restaurant/orders` (excludes unpaid `created` orders, newest first, customer populated)
+- GET `/restaurant/orders?page=&limit=&group=&status=&search=`
+  - Paginated newest first (`createdAt`, then `_id`), customer populated, and
+    unpaid `created` orders excluded.
+  - `group` is `all` (default), `live` (`placed|accepted|preparing|out_for_delivery`),
+    or `history` (`delivered|rejected|cancelled`); `status` narrows within the group.
+  - `search` matches a full order id or the customer's name/email; regex input is escaped.
+  - Returns `{ orders, total, page, limit, totalPages }`; defaults `page=1`,
+    `limit=20`, max `50`.
 - PUT `/restaurant/orders/:id/accept` (`placed` → `accepted`)
 - PUT `/restaurant/orders/:id/reject` (body: `{ reason, note? }`; `placed` → `rejected`)
 - PUT `/restaurant/orders/:id/status` (body: `{ status }`; `accepted` → `preparing` → `out_for_delivery` → `delivered`)
@@ -586,7 +593,11 @@ not expose an Add Restaurant action.
 ## Admin (Users)
 
 - POST `/users`
-- GET  `/users`
+- GET  `/users?page=&limit=&search=&role=&isActive=`
+  - Admin-only, paginated newest first (`createdAt`, then `_id`).
+  - `search` matches name or email (escaped); `role` and `isActive` are optional.
+  - Returns `{ users, total, page, limit, totalPages }`; defaults `page=1`,
+    `limit=10`, max `100`. Only public user fields are returned.
 - GET  `/users/:id`
 - PUT  `/users/:id`
   - Accepts `name`, `phone`, `isActive`, and `currentPassword`.
@@ -650,7 +661,10 @@ not expose an Add Restaurant action.
 
 ## Notifications
 
-- GET    `/notifications`
+- GET    `/notifications?page=&limit=`
+  - Paginated newest first (`createdAt`, then `_id`).
+  - Returns `{ notifications, total, page, limit, totalPages }`; defaults
+    `page=1`, `limit=20`, max `50`.
 - POST   `/notifications`
 - PUT    `/notifications/read-all`
 - PUT    `/notifications/:id/read`

@@ -101,6 +101,11 @@
   - success: true/false
   - data or error object
 - Never expose internal database structure directly in responses.
+- Paginate any list that can grow without bound. Use the shared
+  `utils/pagination.ts` contract: `{ <collection>, total, page, limit, totalPages }`,
+  endpoint-specific defaults/caps in the Zod query schema, and a stable sort that
+  ends in `_id` so pages never overlap. Search and filters belong in the database,
+  never in the client over a fully downloaded list.
 
 ---
 

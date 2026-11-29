@@ -83,6 +83,26 @@ export interface EarningsSummary {
   orderCount: number;
 }
 
+export type OwnerOrderGroup = 'all' | 'live' | 'history';
+
+export type OwnerOrderStatus = Exclude<OrderStatus, 'created'>;
+
+export interface OwnerOrderFilters {
+  page?: number;
+  limit?: number;
+  group?: OwnerOrderGroup;
+  status?: OwnerOrderStatus;
+  search?: string;
+}
+
+export interface RestaurantOrdersResponse {
+  orders: Order[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export const getRestaurantMe = async (): Promise<Restaurant> => {
   return apiClient<Restaurant>('/restaurant/me');
 };
@@ -98,8 +118,12 @@ export const getRestaurantEarnings = async (): Promise<EarningsSummary> => {
   return apiClient<EarningsSummary>('/restaurant/earnings');
 };
 
-export const getRestaurantOrders = async (): Promise<Order[]> => {
-  return apiClient<Order[]>('/restaurant/orders');
+export const getRestaurantOrders = async (
+  params: OwnerOrderFilters = {}
+): Promise<RestaurantOrdersResponse> => {
+  return apiClient<RestaurantOrdersResponse>(
+    `/restaurant/orders${buildQueryString(params)}`
+  );
 };
 
 export const acceptOrder = async (orderId: string): Promise<Order> => {

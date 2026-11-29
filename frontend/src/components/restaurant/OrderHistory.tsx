@@ -1,5 +1,12 @@
-import { useMemo, useState } from "react";
-import { FileDownIcon, InboxIcon, SearchIcon, XIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  FileDownIcon,
+  InboxIcon,
+  Loader2Icon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -28,9 +35,14 @@ import {
 } from "@/components/ui/select";
 import { OrderStatusBadge } from "@/components/restaurant/OrderStatusBadge";
 import { useRestaurantOrders } from "@/hooks/useRestaurantOrders";
-import type { Order, OrderStatus } from "@/api/restaurant.api";
 import {
-  HISTORY_ORDER_STATUSES,
+  getRestaurantOrders,
+  type Order,
+  type OrderStatus,
+  type OwnerOrderStatus,
+} from "@/api/restaurant.api";
+import { getApiErrorMessage } from "@/utils/api-error";
+import {
   formatCurrency,
   formatOrderDate,
   formatOrderId,
@@ -43,13 +55,18 @@ type HistoryFilter =
   | Extract<OrderStatus, "delivered" | "rejected" | "cancelled">;
 type HistoryColumn = "date" | "customer" | "rejection";
 
+/** Bounds for the CSV export so a huge history cannot stall the browser. */
+const EXPORT_PAGE_SIZE = 50;
+const MAX_EXPORT_PAGES = 20;
+
 export function OrderHistory() {
-  const { orders, isLoading } = useRestaurantOrders({ polling: false });
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<HistoryFilter>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isExporting, setIsExporting] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState<
     Record<HistoryColumn, boolean>
   >({
@@ -58,46 +75,37 @@ export function OrderHistory() {
     rejection: true,
   });
 
-  const history = useMemo(
-    () =>
-      orders.filter((order) => HISTORY_ORDER_STATUSES.includes(order.status)),
-    [orders],
-  );
+  // Debounce the search box so typing does not fire one request per keystroke.
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
 
-  const filteredHistory = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
 
-    return history.filter((order) => {
-      if (statusFilter !== "all" && order.status !== statusFilter) {
-        return false;
-      }
+  const status =
+    statusFilter === "all" ? undefined : (statusFilter as OwnerOrderStatus);
 
-      if (!query) return true;
+  const { orders, total, totalPages, isLoading } = useRestaurantOrders({
+    polling: false,
+    query: {
+      group: "history",
+      status,
+      search: search || undefined,
+      page,
+      limit: pageSize,
+    },
+  });
 
-      const matchesCustomer = getCustomerName(order)
-        .toLowerCase()
-        .includes(query);
-      const matchesId = order._id.toLowerCase().includes(query);
-      const matchesItems = order.items.some((item) =>
-        item.name.toLowerCase().includes(query),
-      );
+  // Keep the page in range when a filter change shrinks the result set.
+  // Adjusting during render converges after one extra render without an effect.
+  if (totalPages > 0 && page > totalPages) {
+    setPage(totalPages);
+  }
 
-      return matchesCustomer || matchesId || matchesItems;
-    });
-  }, [history, searchQuery, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedHistory = useMemo(
-    () =>
-      filteredHistory.slice(
-        (safePage - 1) * pageSize,
-        (safePage - 1) * pageSize + pageSize,
-      ),
-    [filteredHistory, pageSize, safePage],
-  );
-
-  const pageOrderIds = pagedHistory.map((order) => order._id);
+  const pageOrderIds = orders.map((order) => order._id);
   const allOnPageSelected =
     pageOrderIds.length > 0 && pageOrderIds.every((id) => selectedIds.has(id));
   const someOnPageSelected = pageOrderIds.some((id) => selectedIds.has(id));
@@ -138,44 +146,78 @@ export function OrderHistory() {
     }));
   };
 
-  const handleExport = () => {
-    if (filteredHistory.length === 0) return;
+  const handleExport = async () => {
+    if (total === 0 || isExporting) return;
 
-    const header = [
-      "Order ID",
-      "Date",
-      "Customer",
-      "Items",
-      "Total",
-      "Status",
-      "Rejection Reason",
-      "Rejection Note",
-    ];
+    setIsExporting(true);
 
-    const rows = filteredHistory.map((order) => [
-      formatOrderId(order._id),
-      formatOrderDate(order.createdAt),
-      getCustomerName(order),
-      order.items.map((item) => `${item.quantity}x ${item.name}`).join("; "),
-      order.totalAmount.toFixed(2),
-      getOrderStatusLabel(order.status),
-      order.rejectionReason || "",
-      order.rejectionNote || "",
-    ]);
+    try {
+      const rowsToExport: Order[] = [];
 
-    const csv = [header, ...rows]
-      .map((row) =>
-        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
-      )
-      .join("\r\n");
+      for (let exportPage = 1; exportPage <= MAX_EXPORT_PAGES; exportPage += 1) {
+        const result = await getRestaurantOrders({
+          group: "history",
+          status,
+          search: search || undefined,
+          page: exportPage,
+          limit: EXPORT_PAGE_SIZE,
+        });
 
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `order-history-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+        rowsToExport.push(...result.orders);
+
+        if (exportPage >= result.totalPages || result.orders.length === 0) {
+          break;
+        }
+      }
+
+      if (rowsToExport.length === 0) return;
+
+      if (rowsToExport.length < total) {
+        toast.info(
+          `Exported the first ${rowsToExport.length} of ${total} matching orders.`,
+        );
+      }
+
+      const header = [
+        "Order ID",
+        "Date",
+        "Customer",
+        "Items",
+        "Total",
+        "Status",
+        "Rejection Reason",
+        "Rejection Note",
+      ];
+
+      const rows = rowsToExport.map((order) => [
+        formatOrderId(order._id),
+        formatOrderDate(order.createdAt),
+        getCustomerName(order),
+        order.items.map((item) => `${item.quantity}x ${item.name}`).join("; "),
+        order.totalAmount.toFixed(2),
+        getOrderStatusLabel(order.status),
+        order.rejectionReason || "",
+        order.rejectionNote || "",
+      ]);
+
+      const csv = [header, ...rows]
+        .map((row) =>
+          row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+        )
+        .join("\r\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `order-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Failed to export order history"));
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const renderRejection = (order: Order) => {
@@ -212,7 +254,7 @@ export function OrderHistory() {
     );
   }
 
-  const hasFilters = searchQuery.trim().length > 0 || statusFilter !== "all";
+  const hasFilters = searchInput.trim().length > 0 || statusFilter !== "all";
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
@@ -229,11 +271,8 @@ export function OrderHistory() {
             <div className="relative w-full sm:w-70">
               <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                value={searchQuery}
-                onChange={(event) => {
-                  setSearchQuery(event.target.value);
-                  setPage(1);
-                }}
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search by order, customer or item…"
                 className="h-9 w-full pl-9"
                 aria-label="Search order history"
@@ -266,7 +305,8 @@ export function OrderHistory() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSearchQuery("");
+                  setSearchInput("");
+                  setSearch("");
                   setStatusFilter("all");
                   setPage(1);
                 }}
@@ -299,30 +339,35 @@ export function OrderHistory() {
               variant="outline"
               size="sm"
               className="h-9 gap-2"
-              onClick={handleExport}
-              disabled={filteredHistory.length === 0}
+              onClick={() => void handleExport()}
+              disabled={total === 0 || isExporting}
             >
-              <FileDownIcon className="size-4" />
-              Export CSV
+              {isExporting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <FileDownIcon className="size-4" />
+              )}
+              {isExporting ? "Exporting…" : "Export CSV"}
             </Button>
           </div>
         </DataTableToolbar>
 
-        {filteredHistory.length === 0 ? (
+        {total === 0 ? (
           <DataTableSurface>
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
               <InboxIcon className="size-7 text-muted-foreground/50" />
               <p className="text-sm font-medium text-muted-foreground">
-                {history.length === 0
-                  ? "No order history yet"
-                  : "No orders match your filters"}
+                {hasFilters
+                  ? "No orders match your filters"
+                  : "No order history yet"}
               </p>
               {hasFilters ? (
                 <Button
                   variant="link"
                   size="sm"
                   onClick={() => {
-                    setSearchQuery("");
+                    setSearchInput("");
+                    setSearch("");
                     setStatusFilter("all");
                     setPage(1);
                   }}
@@ -362,7 +407,7 @@ export function OrderHistory() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pagedHistory.map((order) => (
+                  {orders.map((order) => (
                     <TableRow
                       key={order._id}
                       data-state={
@@ -414,9 +459,9 @@ export function OrderHistory() {
             </DataTableSurface>
 
             <DataTablePagination
-              page={safePage}
+              page={page}
               totalPages={totalPages}
-              total={filteredHistory.length}
+              total={total}
               pageSize={pageSize}
               onPageChange={setPage}
               onPageSizeChange={(size) => {

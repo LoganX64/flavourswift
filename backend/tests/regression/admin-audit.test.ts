@@ -585,11 +585,13 @@ describe('admin user management', () => {
 
     const list = await getAs('/api/users', cookie, ip);
     expect(list.status).toBe(200);
+    expect(list.body.data).toMatchObject({ page: 1, limit: 10 });
+    expect(list.body.data.users.length).toBeGreaterThan(0);
 
     const single = await getAs(`/api/users/${target._id}`, cookie, ip);
     expect(single.status).toBe(200);
 
-    for (const user of [list.body.data[0], single.body.data]) {
+    for (const user of [list.body.data.users[0], single.body.data]) {
       expect(user).not.toHaveProperty('password');
       expect(user).not.toHaveProperty('tokenVersion');
       expect(user).not.toHaveProperty('resetPasswordToken');

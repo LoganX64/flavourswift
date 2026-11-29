@@ -4,6 +4,8 @@ import { AppError } from '../utils/AppError.js';
 import type { AuditActorContext } from '../utils/audit.js';
 import { deleteImage, destroyImage } from '../utils/cloudinary.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
+import { escapeRegex } from '../utils/catalog.js';
+import { paginationMeta } from '../utils/pagination.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -61,11 +63,51 @@ export const createUser = async (userData: Partial<IUser>) => {
   return userObject;
 };
 
+export interface AdminUserFilters {
+  search?: string;
+  role?: IUser['role'];
+  isActive?: boolean;
+}
+
 /**
- * Fetch all users with only public fields.
+ * Fetch a page of users with only public fields, newest first. Search matches
+ * name or email and is escaped, so a query can never inject a regex. Role and
+ * active-status filters are applied server-side so the admin screen no longer
+ * downloads the whole user collection (M-11).
  */
-export const getAllUsers = async () => {
-  return User.find().select(PUBLIC_USER_FIELDS).lean();
+export const getAllUsers = async (
+  page = 1,
+  limit = 10,
+  filters: AdminUserFilters = {}
+) => {
+  const query: Record<string, unknown> = {};
+
+  if (filters.role) {
+    query.role = filters.role;
+  }
+
+  if (typeof filters.isActive === 'boolean') {
+    query.isActive = filters.isActive;
+  }
+
+  if (filters.search) {
+    const regex = new RegExp(escapeRegex(filters.search), 'i');
+    query.$or = [{ name: regex }, { email: regex }];
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [users, total] = await Promise.all([
+    User.find(query)
+      .select(PUBLIC_USER_FIELDS)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    User.countDocuments(query),
+  ]);
+
+  return { users, ...paginationMeta(total, page, limit) };
 };
 
 /**

@@ -97,8 +97,15 @@ export const fetchMyRestaurantOrders = async (req: Request, res: Response, next:
     if (!ownerId) throw new AppError('Authentication required', 401);
 
     const restaurant = await getRestaurantByOwnerId(ownerId as string);
-    const orders = await getRestaurantOrders(restaurant._id.toString());
-    res.status(200).json({ success: true, data: orders });
+    const query = (req as any).validatedQuery as {
+      page: number;
+      limit: number;
+      group: 'all' | 'live' | 'history';
+      status?: string;
+      search?: string;
+    };
+    const data = await getRestaurantOrders(restaurant._id.toString(), query);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

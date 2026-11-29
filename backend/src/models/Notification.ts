@@ -25,4 +25,7 @@ const NotificationSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+// Paginated newest-first reads (M-11): equality on `userId`, then a stable sort.
+NotificationSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+
 export const Notification = mongoose.model<INotification>('Notification', NotificationSchema);

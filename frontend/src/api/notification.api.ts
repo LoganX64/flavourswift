@@ -11,11 +11,32 @@ export interface Notification {
   updatedAt: string;
 }
 
+export interface NotificationPage {
+  notifications: Notification[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface NotificationQuery {
+  page?: number;
+  limit?: number;
+}
+
 const BASE = '/notifications';
 
 export const notificationApi = {
-  getAll: (): Promise<Notification[]> =>
-    apiClient<Notification[]>(BASE, { method: 'GET' }),
+  getAll: (params: NotificationQuery = {}): Promise<NotificationPage> => {
+    const search = new URLSearchParams();
+    if (params.page !== undefined) search.set('page', String(params.page));
+    if (params.limit !== undefined) search.set('limit', String(params.limit));
+
+    const query = search.toString();
+    return apiClient<NotificationPage>(`${BASE}${query ? `?${query}` : ''}`, {
+      method: 'GET',
+    });
+  },
 
   create: (data: {
     title: string;

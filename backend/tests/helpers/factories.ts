@@ -126,6 +126,8 @@ interface TestOrderInput {
   status?: OrderStatus;
   paymentId?: mongoose.Types.ObjectId | string;
   totalAmount?: number;
+  /** Explicit creation time so newest-first pagination is deterministic. */
+  createdAt?: Date;
 }
 
 export const createTestOrder = async (
@@ -155,6 +157,7 @@ export const createTestOrder = async (
       city: 'Testville',
       pincode: '123456',
     },
+    ...(input.createdAt ? { createdAt: input.createdAt } : {}),
   });
 };
 

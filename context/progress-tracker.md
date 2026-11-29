@@ -16,6 +16,29 @@ change.
 
 ## Completed
 
+- Security fix M-11 — paginated list endpoints:
+  - Added `backend/src/utils/pagination.ts` with shared
+    `DEFAULT_PAGE_SIZE = 20`, `MAX_PAGE_SIZE = 100`, and `paginationMeta()`.
+  - `GET /api/notifications?page&limit` (max 50) returns
+    `{ notifications, total, page, limit, totalPages }`, sorted by
+    `createdAt`/`_id`; the notifications tab adds a "Load more" button.
+  - `GET /api/users?page&limit&search&role&isActive` (max 100) moves admin
+    search/filtering server-side and returns `{ users, ...meta }`; the users
+    table debounces search and uses server pagination.
+  - `GET /api/restaurant/orders?page&limit&group&status&search` (max 50)
+    returns `{ orders, ...meta }`, scopes `live`/`history` status groups,
+    searches by order id or customer, and always excludes unpaid orders.
+    Live Orders requests `group=live&limit=50`; Order History uses server-side
+    status/search/page/pageSize with a bounded CSV export; the dashboard uses
+    the latest 100 orders plus `earnings.orderCount`.
+  - Added compound indexes on `Notification`, `User`, and `Order`.
+  - **Verification:** `backend/tests/regression/pagination.test.ts` (14 tests)
+    covers pages, stable ordering, filters, unpaid exclusion, and `400` for
+    invalid/oversized query params. Backend 134 tests across 17 files; backend
+    and frontend typecheck plus frontend lint pass.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
 - Security fix M-8 — non-enumerating password reset:
   - `POST /api/auth/forgot-password` now always returns `200` with the same
     generic message (`If an account exists with that email, a password reset
@@ -67,7 +90,7 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 120 regression tests across 16 files protect the shipped fixes and the core
+  - 134 regression tests across 17 files protect the shipped fixes and the core
     flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
     JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
     M-2/M-4/M-10 session revocation, M-8 non-enumerating forgot-password, M-9
@@ -86,12 +109,13 @@ change.
     (moderation visibility + audit rows, password-gated user actions, self
     guards, user projections, audit feed, stats), `uploads.test.ts`
     (Cloudinary mocked; M-5 content validation, MIME/size gates and avatar
-    replacement), and `payload-limits.test.ts` (100kb parser caps and
-    malformed JSON).
+    replacement), `payload-limits.test.ts` (100kb parser caps and malformed
+    JSON), and `pagination.test.ts` (M-11 list pagination, server-side filters,
+    stable ordering, and invalid-query `400`s).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 16 files, 120 tests passed (~36s) against a
+  - **Verification:** `pnpm test` → 17 files, 134 tests passed (~34s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, order-cap behavior (M-15),

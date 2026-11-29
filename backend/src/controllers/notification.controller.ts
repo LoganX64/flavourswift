@@ -9,15 +9,19 @@ import {
 import { AppError } from '../utils/AppError.js';
 
 /**
- * GET /api/notifications — Fetch current user's notifications.
+ * GET /api/notifications — Fetch a page of the current user's notifications.
  */
 export const fetchNotifications = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = (req as any).user?.userId;
     if (!userId) throw new AppError('Unauthorized', 401);
 
-    const notifications = await getUserNotifications(userId);
-    res.status(200).json({ success: true, data: notifications });
+    const { page, limit } = (req as any).validatedQuery as {
+      page: number;
+      limit: number;
+    };
+    const data = await getUserNotifications(userId, page, limit);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

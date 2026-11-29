@@ -76,6 +76,9 @@ const sumRevenue = (orders: Order[]) =>
 export function DashboardOverview() {
   const { orders, isLoading: ordersLoading } = useRestaurantOrders({
     polling: false,
+    // Charts and recent orders only need a bounded window; the all-time
+    // delivered count comes from the earnings summary below.
+    query: { group: "all", limit: 100 },
   });
   const [earnings, setEarnings] = useState<EarningsSummary>({
     totalEarnings: 0,
@@ -105,15 +108,12 @@ export function DashboardOverview() {
   }, []);
 
   const isLoading = ordersLoading || earningsLoading;
-  const deliveredOrders = orders.filter(
-    (order) => order.status === "delivered",
-  );
   const activeOrders = orders.filter((order) =>
     ACTIVE_ORDER_STATUSES.includes(order.status),
   );
   const averageOrderValue =
-    deliveredOrders.length > 0
-      ? earnings.totalEarnings / deliveredOrders.length
+    earnings.orderCount > 0
+      ? earnings.totalEarnings / earnings.orderCount
       : 0;
 
   const chartData = useMemo(() => {
@@ -201,7 +201,7 @@ export function DashboardOverview() {
     },
     {
       title: "Delivered Orders",
-      value: deliveredOrders.length.toString(),
+      value: earnings.orderCount.toString(),
       trend: trends.delivered,
       live: false,
       summary: getTrendSummary(trends.delivered),
