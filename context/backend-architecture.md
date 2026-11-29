@@ -635,6 +635,19 @@ notifications are best-effort and idempotent repeats never duplicate them.
 
 ---
 
+## Security Headers
+
+- `middleware/security.middleware.ts` applies `helmet` before logging, CORS,
+  rate limiting and all routes.
+- `nosniff`, frameguard (`SAMEORIGIN`), referrer policy (`no-referrer`), COOP
+  and CORP stay enabled; `X-Powered-By` is disabled.
+- HSTS (`max-age=15552000; includeSubDomains`) is emitted only when
+  `NODE_ENV=production`, so local HTTP development is unaffected.
+- Content-Security-Policy is intentionally omitted: this is a JSON API and the
+  React frontend is served by Vercel, where CSP belongs.
+
+---
+
 ## Abuse Prevention
 
 - `middleware/rateLimit.middleware.ts` applies layered per-IP limits using

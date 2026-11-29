@@ -21,6 +21,7 @@ import notificationRoutes from './routes/notification.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { globalRateLimiter } from './middleware/rateLimit.middleware.js';
+import { createSecurityHeaders } from './middleware/security.middleware.js';
 import { logRoutes } from './utils/routeLogger.js';
 import morgan from 'morgan';
 import { validateEnv } from './utils/envValidator.js';
@@ -44,6 +45,8 @@ if (trustProxyHops > 0) {
 }
 
 // Middleware
+app.disable('x-powered-by');
+app.use(createSecurityHeaders());
 app.use(morgan('dev'));
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',

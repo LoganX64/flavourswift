@@ -16,6 +16,19 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-1 — security headers:
+  - Added `backend/src/middleware/security.middleware.ts` using `helmet` 8.x
+    and applied it in `server.ts` before logging, CORS, rate limiting and all
+    routes.
+  - `nosniff`, frameguard (`SAMEORIGIN`), referrer policy (`no-referrer`), COOP
+    and CORP stay enabled; `X-Powered-By` is disabled.
+  - HSTS (`max-age=15552000; includeSubDomains`) is emitted only in production;
+    CSP is left to the Vercel edge because the API only returns JSON.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes; a production-mode
+    smoke request confirmed the headers and the absence of `X-Powered-By`/CSP.
+    A permanent header regression test is still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fixes C-2 and C-3 — backend hardening:
   - Added `backend/src/middleware/rateLimit.middleware.ts` using
     `express-rate-limit` 8.x: 300 requests/15 min per IP on `/api/*` (health
