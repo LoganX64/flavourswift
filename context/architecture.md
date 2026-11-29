@@ -330,4 +330,12 @@ Once an order is created:
 - `--reset` deletes demo-scoped records only; non-demo data is never deleted
 - Menu images are `http(s)` URLs; profile images remain Cloudinary uploads
 
+## 12. Render and Vercel demo deployment
+
+- Vercel serves the frontend and proxies `/api/*` to the Render backend using
+  `VITE_API_URL`; browser requests remain same-origin for cookie sessions.
+- Render production startup requires the exact Vercel origin in `FRONTEND_URL`.
+- User data must live in MongoDB replica-set storage and profile images in
+  Cloudinary; Render Free local files are ephemeral.
+
 ---

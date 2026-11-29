@@ -1439,3 +1439,12 @@ change.
   `/api/restaurants` remains the filtered public discovery API. Production
   frontend builds now fail clearly when `VITE_API_URL` is missing instead of
   silently targeting localhost.
+- **Render + Vercel free demo deployment:** Added a Render Blueprint for the
+  backend and a Vercel programmatic config that proxies `/api/*` to the Render
+  URL from `VITE_API_URL` and falls back to `index.html` for SPA routes. The
+  frontend now calls same-origin `/api` in production, preserving strict
+  HTTP-only cookies. Added Render/Vercel setup and free-tier limitations to the
+  README, frontend/backend architecture, and local frontend `.env.example`.
+  Fixed sidebar context type visibility and exported `toggleVariants`; frontend
+  production build passes. Backend type check passes, but local emitted build
+  hit `EPERM` writing pre-existing ignored `backend/dist` files.

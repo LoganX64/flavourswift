@@ -2,9 +2,11 @@
 
 This document defines the frontend structure, routing system, and UI architecture.
 
-Production builds require `VITE_API_URL` to be configured. Development builds
-may use the local backend fallback; production must never silently target a
-localhost API.
+Production builds require `VITE_API_URL` to be configured. On Vercel, this is
+the HTTPS Render API origin ending in `/api`; `vercel.mjs` proxies `/api/*`
+through the frontend origin and rewrites client-side routes to `index.html`.
+Production browser code calls same-origin `/api`, keeping auth cookies
+first-party. Development builds may use the local backend fallback.
 
 ---
 

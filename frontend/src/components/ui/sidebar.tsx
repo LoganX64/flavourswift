@@ -21,7 +21,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { PanelLeftIcon } from "lucide-react";
-import { SidebarContext, useSidebar } from "@/components/ui/sidebar-context";
+import {
+  SidebarContext,
+  useSidebar,
+  type SidebarContextProps,
+} from "@/components/ui/sidebar-context";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -90,7 +94,7 @@ function SidebarProvider({
   // This makes it easier to style the sidebar with Tailwind classes.
   const state: "expanded" | "collapsed" = open ? "expanded" : "collapsed";
 
-  const contextValue = React.useMemo(
+  const contextValue: SidebarContextProps = React.useMemo(
     () => ({
       state,
       open,

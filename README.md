@@ -174,6 +174,57 @@ Currently, the project is divided into:
 - `/frontend`: Contains the React Vite application.
 - `/context`: Contains the system architecture, UI tokens, and AI workflow constraints.
 
+## Free demo deployment (Render + Vercel)
+
+The repository includes `render.yaml` for the backend and `frontend/vercel.mjs`
+for Vercel routing. This setup proxies browser API traffic through the Vercel
+origin, preserving the HTTP-only `SameSite=Strict` session cookie on Render's
+and Vercel's separate free domains.
+
+### Deploy the backend to Render
+
+Choose the Vercel project name first so you can enter its expected canonical
+origin (for example, `https://your-project.vercel.app`) for `FRONTEND_URL` when
+creating the Blueprint. Then create a Blueprint from the repository and use the
+`flavorswift-api` web service. Its root directory is `backend`; the build and
+start commands and `/api/health` health check are in `render.yaml`. Set the
+prompted environment values in Render. `MongoDB_URL` must point to a replica-set
+deployment (for example, a dedicated MongoDB Atlas database), and Cloudinary
+credentials are required by backend startup validation. Render supplies `PORT`
+automatically.
+
+### Deploy the frontend to Vercel
+
+Create a Vercel project with root directory `frontend`, framework preset Vite,
+build command `pnpm build` and output directory `dist`. Set `VITE_API_URL` in
+Vercel's Production environment to the Render API URL, including `/api`, for
+example `https://your-service.onrender.com/api`. The Vercel config uses this
+value for the API proxy; the frontend itself calls `/api` on its own origin.
+Set the same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
+
+After the first Vercel deploy, confirm its canonical origin matches Render's
+`FRONTEND_URL`; if it differs, update Render and redeploy. Use the origin only,
+with no trailing slash. Local `.env` files are git-ignored; values needed by
+deployed services must also be entered in the Render or Vercel environment
+settings. Vite variables are public build-time values, so never put secrets in
+`VITE_*` variables.
+
+### Seed the walkthrough data
+
+Use a dedicated database for the demo. From the local `backend` folder, set
+`NODE_ENV=production`, `MongoDB_URL` to that database, and `DEMO_ADMIN_PASSWORD`
+to a private password of at least 16 characters, then run `pnpm seed:demo`.
+Keep `ENABLE_DEMO_PAYMENTS=true` only for this walkthrough deployment. Never
+run the seed's `--reset` against real customer data.
+
+### Free-tier limitations
+
+Render Free sleeps after 15 minutes without traffic and may take about a minute
+to wake; its filesystem is ephemeral. This app keeps user data in MongoDB and
+profile images in Cloudinary, so it does not rely on local disk persistence.
+Use this setup for an evaluator/demo deployment; it is not suitable for a
+reliability-sensitive production service.
+
 ---
 
 _Designed and developed with 💡 and Antigravity AI._

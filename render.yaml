@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: flavorswift-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        sync: false
+      - key: MongoDB_URL
+        sync: false
+      - key: JWT_KEY
+        generateValue: true
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ENABLE_DEMO_PAYMENTS
+        value: "true"
+      - key: MOCK_WEBHOOK_SECRET
+        generateValue: true
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false

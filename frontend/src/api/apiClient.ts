@@ -4,7 +4,12 @@ if (import.meta.env.PROD && !configuredApiUrl) {
   throw new Error('VITE_API_URL must be configured for production builds.');
 }
 
-export const API_BASE_URL = configuredApiUrl || 'http://localhost:5000/api';
+// Production traffic is routed through Vercel's same-origin API rewrite so
+// HTTP-only cookies remain first-party. VITE_API_URL is consumed by vercel.mjs
+// as the upstream Render API URL.
+export const API_BASE_URL = import.meta.env.PROD
+  ? '/api'
+  : configuredApiUrl || 'http://localhost:5000/api';
 export const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL || '';
 
 /**

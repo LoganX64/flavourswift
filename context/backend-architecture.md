@@ -592,6 +592,9 @@ notifications are best-effort and idempotent repeats never duplicate them.
 # 🔐 Authentication & Access Model
 
 - JWT stored in HTTP-only cookies
+- In the Render/Vercel deployment, Vercel proxies `/api/*` to Render so browser
+  requests remain same-origin and the strict HTTP-only cookie works on the free
+  platform domains. `FRONTEND_URL` must exactly match the Vercel origin for CORS.
 - Every authenticated request reloads the user's current `role` and `isActive`
   from MongoDB so deactivation or demotion takes effect immediately.
 - Role-based access: customer, restaurantOwner, admin

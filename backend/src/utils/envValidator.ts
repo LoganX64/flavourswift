@@ -32,6 +32,10 @@ const OPTIONAL_NUMERIC_ENV_VARS: {
 export const validateEnv = () => {
   const missingVars = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
 
+  if (process.env.NODE_ENV === 'production' && !process.env.FRONTEND_URL) {
+    missingVars.push('FRONTEND_URL');
+  }
+
   if (missingVars.length > 0) {
     console.error('❌ CRITICAL ERROR: Missing required environment variables:');
     missingVars.forEach((v) => console.error(`   - ${v}`));
