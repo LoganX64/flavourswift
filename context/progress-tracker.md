@@ -16,6 +16,25 @@ change.
 
 ## Completed
 
+- Production-readiness fix M-2 — cookie-only session authentication:
+  - Removed the `Authorization: Bearer <jwt>` fallback from both
+    `authenticate` and `optionalAuthenticate` in
+    `backend/src/middleware/auth.middleware.ts`. The session JWT is now read
+    only from the HTTP-only `token` cookie.
+  - Deleted the dead commented-out token logging that lived beside the branch.
+  - Middleware doc comments now state that auth is cookie-only by design, so a
+    future native/mobile client gets a separate versioned token flow instead of
+    re-adding a header fallback.
+  - Signature verification, the `isActive` check, `tokenVersion` comparison,
+    `req.user`, and `authorize(...)` are unchanged.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A direct
+    middleware smoke test confirmed a bearer-only request is rejected `401` by
+    `authenticate` and treated as a guest by `optionalAuthenticate`, while a
+    malformed cookie still returns `401` and no token returns `401`/guest. A
+    permanent regression test is still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `context/progress-tracker.md`.
+
 - Production-readiness fix H-13 — admin privilege re-authentication:
   - Added `PUT /api/admin/users/:id/role` (`{ role, currentPassword }`). The
     acting admin's own password is bcrypt-verified before the role changes, so a

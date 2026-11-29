@@ -17,7 +17,10 @@ export interface JwtPayload {
 }
 
 /**
- * Middleware that verifies the JWT from the HTTP-only cookie (or Authorization header).
+ * Middleware that verifies the JWT from the HTTP-only cookie.
+ * The session token is cookie-only by design; the `Authorization` header is
+ * deliberately not accepted, so there is a single auth transport to reason
+ * about (and no JS-readable copy of the token).
  * On success, attaches `req.user` with { userId, role }.
  */
 export const authenticate = async (
@@ -26,19 +29,7 @@ export const authenticate = async (
   next: NextFunction,
 ) => {
   try {
-    const token =
-      req.cookies?.token ||
-      (req.headers.authorization?.startsWith("Bearer ")
-        ? req.headers.authorization.split(" ")[1]
-        : null);
-
-    if (token && req.cookies?.token) {
-      // Console logging token for initial testing only. Remove in production.
-      // console.log(`[AUTH] Token from Cookie: ${token}`);
-    } else if (token) {
-      // Console logging token for initial testing only. Remove in production.
-      // console.log(`[AUTH] Token from Header: ${token}`);
-    }
+    const token = req.cookies?.token;
 
     if (!token) {
       throw new AppError("Authentication required", 401);
@@ -80,21 +71,18 @@ export const authenticate = async (
 };
 
 /**
- * Middleware that attaches `req.user` when a valid JWT is present but never
- * rejects the request. Use it for endpoints that must behave differently for
- * guests (for example the `/auth/me` session probe) so signed-out visitors do
- * not trigger expected 401 responses in the browser console.
+ * Middleware that attaches `req.user` when a valid cookie session is present but
+ * never rejects the request. Use it for endpoints that must behave differently
+ * for guests (for example the `/auth/me` session probe) so signed-out visitors
+ * do not trigger expected 401 responses in the browser console.
+ * Like `authenticate`, it reads the JWT from the HTTP-only cookie only.
  */
 export const optionalAuthenticate = async (
   req: Request,
   _res: Response,
   next: NextFunction,
 ) => {
-  const token =
-    req.cookies?.token ||
-    (req.headers.authorization?.startsWith("Bearer ")
-      ? req.headers.authorization.split(" ")[1]
-      : null);
+  const token = req.cookies?.token;
 
   if (!token) {
     next();

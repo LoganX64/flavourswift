@@ -668,6 +668,11 @@ notifications are best-effort and idempotent repeats never duplicate them.
 
 - JWT stored in HTTP-only cookies. `JWT_EXPIRES_IN` (default `7d`) sets the
   token lifetime and the cookie expiry is taken from the token's `exp` claim.
+- The session JWT is read **only** from the `token` cookie. `authenticate` and
+  `optionalAuthenticate` deliberately ignore `Authorization: Bearer`, so the web
+  client has a single auth transport and no JS-readable copy of the token. A
+  future native/mobile client would need a separate, versioned token flow rather
+  than reusing the cookie session.
 - In the Render/Vercel deployment, Vercel proxies `/api/*` to Render so browser
   requests remain same-origin and the strict HTTP-only cookie works on the free
   platform domains. `FRONTEND_URL` must exactly match the Vercel origin for CORS.
