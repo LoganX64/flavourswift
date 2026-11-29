@@ -252,7 +252,7 @@ describe('catalog pagination and facets', () => {
     expect(names(response.body)).toEqual(['Alpha Pizza', 'Gamma Sushi']);
   });
 
-  it('computes cuisine facets across the whole public catalog, not the filter', async () => {
+  it('keeps cuisine facets global when only the cuisine filter is applied', async () => {
     const response = await getRestaurants(
       { cuisine: 'Pizza' },
       '198.51.100.151'
@@ -266,6 +266,54 @@ describe('catalog pagination and facets', () => {
       'Pizza',
       'Sushi',
     ]);
+  });
+
+  it('scopes cuisine facets to the active non-cuisine filters', async () => {
+    const response = await getRestaurants(
+      { pincode: '111111' },
+      '198.51.100.159'
+    );
+
+    // Only Alpha Pizza (Pizza, Italian) and Gamma Sushi (Sushi, Japanese)
+    // are in this pincode, so the facet must not list the catalog-wide values.
+    expect(response.body.data.facets.cuisines).toEqual([
+      'Italian',
+      'Japanese',
+      'Pizza',
+      'Sushi',
+    ]);
+  });
+
+  it('normalizes cuisine facets by trimming and de-duplicating case', async () => {
+    const owner = await createTestUser({ role: 'restaurantOwner' });
+    await createTestRestaurant(owner._id, {
+      name: 'Casing Kitchen',
+      cuisines: ['  Pizza  ', 'PIZZA', ' italian '],
+    });
+
+    const response = await getRestaurants({}, '198.51.100.160');
+    const cuisines: string[] = response.body.data.facets.cuisines;
+    const lowercased = cuisines.map((cuisine) => cuisine.toLowerCase());
+
+    expect(lowercased.filter((cuisine) => cuisine === 'pizza')).toHaveLength(1);
+    expect(lowercased).toContain('italian');
+    expect(cuisines.every((cuisine) => cuisine === cuisine.trim())).toBe(true);
+  });
+
+  it('caps cuisine facets at the configured limit', async () => {
+    const owner = await createTestUser({ role: 'restaurantOwner' });
+    await createTestRestaurant(owner._id, {
+      name: 'Cuisine Overflow',
+      cuisines: Array.from(
+        { length: 55 },
+        (_, index) => `Cuisine ${String(index + 1).padStart(2, '0')}`
+      ),
+    });
+
+    const response = await getRestaurants({}, '198.51.100.161');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.facets.cuisines).toHaveLength(50);
   });
 
   it('filters by pincode', async () => {

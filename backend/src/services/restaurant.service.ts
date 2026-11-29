@@ -6,6 +6,7 @@ import { AppError } from '../utils/AppError.js';
 import {
   DEFAULT_DELIVERY_FEE,
   DEFAULT_DELIVERY_TIME,
+  CUISINE_FACET_LIMIT,
   PUBLIC_RESTAURANT_FIELDS,
   PUBLIC_RESTAURANT_PROJECTION,
   SEARCH_MENU_ITEM_LIMIT,
@@ -309,8 +310,9 @@ const NORMALIZE_RESTAURANT_STAGE = {
 
 /**
  * Public restaurant discovery with server-side filtering, sorting and
- * pagination. Cuisine facets are computed across every approved/active
- * restaurant, independent of the current filter selection.
+ * pagination. Cuisine facets are scoped to the active non-cuisine filters and
+ * capped, so the facet payload stays bounded and never collapses to the
+ * currently selected cuisine (which would break multi-select).
  */
 export const getDiscoverRestaurants = async (
   filters: DiscoverRestaurantFilters = {}
@@ -319,16 +321,37 @@ export const getDiscoverRestaurants = async (
   const limit = filters.limit ?? 12;
   const sort = filters.sort ?? 'newest';
 
-  const conditions: Record<string, unknown>[] = [];
+  // Facets describe what else is available under the current filters, so they
+  // honour every filter except the cuisine selection itself. Excluding cuisine
+  // keeps multi-select usable: choosing Pizza must not hide Burgers.
+  const facetConditions: Record<string, unknown>[] = [];
 
   if (filters.pincode) {
-    conditions.push({ pincode: filters.pincode });
+    facetConditions.push({ pincode: filters.pincode });
   }
 
   if (filters.search) {
     const regex = new RegExp(escapeRegex(filters.search), 'i');
-    conditions.push({ $or: [{ name: regex }, { city: regex }, { cuisines: regex }] });
+    facetConditions.push({
+      $or: [{ name: regex }, { city: regex }, { cuisines: regex }],
+    });
   }
+
+  if (typeof filters.minRating === 'number') {
+    facetConditions.push({ rating: { $gte: filters.minRating } });
+  }
+
+  if (typeof filters.maxDeliveryFee === 'number') {
+    facetConditions.push({ deliveryFee: { $lte: filters.maxDeliveryFee } });
+  }
+
+  if (typeof filters.maxDeliveryTime === 'number') {
+    facetConditions.push({
+      estimatedDeliveryTime: { $lte: filters.maxDeliveryTime },
+    });
+  }
+
+  const conditions = [...facetConditions];
 
   if (filters.cuisine) {
     const cuisines = filters.cuisine
@@ -345,24 +368,15 @@ export const getDiscoverRestaurants = async (
     }
   }
 
-  if (typeof filters.minRating === 'number') {
-    conditions.push({ rating: { $gte: filters.minRating } });
-  }
-
-  if (typeof filters.maxDeliveryFee === 'number') {
-    conditions.push({ deliveryFee: { $lte: filters.maxDeliveryFee } });
-  }
-
-  if (typeof filters.maxDeliveryTime === 'number') {
-    conditions.push({ estimatedDeliveryTime: { $lte: filters.maxDeliveryTime } });
-  }
-
-  const filterMatch =
-    conditions.length === 0
+  const toMatch = (entries: Record<string, unknown>[]) =>
+    entries.length === 0
       ? {}
-      : conditions.length === 1
-        ? conditions[0]
-        : { $and: conditions };
+      : entries.length === 1
+        ? entries[0]
+        : { $and: entries };
+
+  const filterMatch = toMatch(conditions);
+  const facetMatch = toMatch(facetConditions);
 
   const sortOption: Record<string, 1 | -1> = { ...PUBLIC_RESTAURANT_SORT[sort], _id: 1 };
 
@@ -380,14 +394,25 @@ export const getDiscoverRestaurants = async (
         ],
         total: [{ $match: filterMatch }, { $count: 'count' }],
         cuisines: [
+          { $match: facetMatch },
           { $unwind: '$cuisines' },
-          { $match: { cuisines: { $nin: ['', null] } } },
           {
-            $group: {
-              _id: { $toLower: '$cuisines' },
-              name: { $first: '$cuisines' },
+            $project: {
+              cuisineName: {
+                $trim: { input: { $ifNull: ['$cuisines', ''] } },
+              },
             },
           },
+          { $match: { cuisineName: { $nin: ['', null] } } },
+          {
+            $group: {
+              _id: { $toLower: '$cuisineName' },
+              name: { $first: '$cuisineName' },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1, name: 1 } },
+          { $limit: CUISINE_FACET_LIMIT },
           { $sort: { name: 1 } },
         ],
       },

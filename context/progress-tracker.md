@@ -16,6 +16,25 @@ change.
 
 ## Completed
 
+- API-scale fix M-13 — scoped and capped cuisine facets:
+  - `getDiscoverRestaurants` in `backend/src/services/restaurant.service.ts`
+    now builds a `facetMatch` from every active filter except `cuisine`, so
+    pincode/search/rating/fee/time narrow the facet while the cuisine
+    selection itself is excluded (multi-select never collapses to the chosen
+    value).
+  - Cuisine values are trimmed and grouped case-insensitively, so
+    `'  Pizza  '`, `'PIZZA'` and `'Pizza'` produce one facet entry.
+  - The distinct list is ranked by restaurant count (then name), capped at
+    `CUISINE_FACET_LIMIT = 50` (`backend/src/utils/catalog.ts`), and returned
+    alphabetically. The public response shape is unchanged.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. `pnpm test` →
+    18 files, 144 tests passed. `catalog-pagination.test.ts` adds three tests
+    (pincode-scoped facets, trim/case de-duplication, 50-value cap); the
+    existing cuisine-only facet test still passes.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/features/27-public-catalog.md`, `backend-routes.md`, and
+    `context/progress-tracker.md`.
+
 - Security fix M-7 — per-account failed-login lockout:
   - Added `backend/src/models/LoginAttempt.ts`: a TTL-cleaned counter keyed by
     normalised email (`failedAttempts`, `lastFailedAt`, `lockedUntil`,

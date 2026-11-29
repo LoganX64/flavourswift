@@ -98,7 +98,11 @@ Zod; unknown params are rejected.
 ```
 
 Only approved + active restaurants are returned. `ownerId` is never exposed;
-missing legacy fields are normalized to their defaults. `GET /restaurants/search`
+missing legacy fields are normalized to their defaults. Cuisine facets are
+scoped to the active non-cuisine filters, trimmed and de-duplicated
+case-insensitively, and capped at 50 values by restaurant count; the selected
+cuisine is excluded from the facet match so multi-select keeps working.
+`GET /restaurants/search`
 returns `{ restaurants, menuItems, totalRestaurants, totalMenuItems, limits, hasMore }`
 using the public restaurant and menu item shapes described above. Menu items
 match the query independently of the restaurant filters, so `?q=pizza` returns

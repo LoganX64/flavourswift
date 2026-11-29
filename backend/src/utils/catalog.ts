@@ -9,6 +9,12 @@ export const DEFAULT_DELIVERY_TIME = 30;
 export const SEARCH_RESTAURANT_LIMIT = 10;
 export const SEARCH_MENU_ITEM_LIMIT = 20;
 
+/**
+ * Cuisine facets are a filter control, not a catalog dump. Cap the distinct
+ * values so a large catalog cannot return an unbounded facet payload.
+ */
+export const CUISINE_FACET_LIMIT = 50;
+
 /** Escape user-supplied text before building a RegExp. */
 export const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

@@ -245,8 +245,13 @@ Requirements:
 - Do not select `ownerId` in public responses.
 - `search` matches restaurant name, city or cuisines; escape regex input.
 - `cuisine` matches any entry in `cuisines` (case-insensitive).
-- `facets.cuisines` is computed across **all** approved/active restaurants,
-  not only the current page, so filter controls do not jump between pages.
+- `facets.cuisines` is computed across **all** approved/active restaurants
+  that match the active non-cuisine filters (pincode, search, rating, fee,
+  time), not only the current page, so filter controls do not jump between
+  pages. The cuisine selection is excluded from the facet match so choosing
+  one cuisine never hides the others. Values are trimmed, grouped
+  case-insensitively, and capped at 50 (`CUISINE_FACET_LIMIT`) by restaurant
+  count.
 - Sort `delivery_time` ascending, `rating` descending, `name` ascending,
   `newest` by `createdAt: -1`.
 - `page`/`limit` are validated and return an empty page when out of range.

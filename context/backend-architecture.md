@@ -322,6 +322,10 @@ Public rules:
 - List responses use envelopes:
   - `GET /restaurants` → `{ restaurants, total, page, limit, totalPages, facets: { cuisines } }`
   - `GET /menus` → `{ items, total, page, limit, totalPages, facets: { categories, priceRange } }`
+- Cuisine facets are scoped to the active non-cuisine filters (pincode, search,
+  rating, fee, time), trimmed and grouped case-insensitively, and capped at 50
+  values (`CUISINE_FACET_LIMIT`) by restaurant count. The cuisine selection is
+  excluded from the facet match so choosing one cuisine never hides the others.
 - All query params are validated with strict Zod schemas; search text is
   regex-escaped before building a `RegExp`.
 - Search results are hard-capped (10 restaurants, 20 menu items) and report
