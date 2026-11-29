@@ -16,6 +16,21 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-7 — atomic owner order transitions:
+  - `updateOrderStatus` now uses one compare-and-set
+    (`{ _id, restaurantId, status: expectedStatus }`) instead of read-then-save.
+  - The customer notification is emitted only by the request that actually
+    committed the transition.
+  - Concurrent losers re-read the order and receive `409` with the current
+    status; missing/foreign orders still return `404`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live concurrency
+    test with two simultaneous `accepted → preparing` requests produced one
+    success, one `409`, a persisted `preparing` status, and exactly one
+    notification. Invalid transitions return `409`; missing orders return `404`.
+    Temporary records were removed. A permanent regression test is still
+    blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fixes H-6 and M-6 — user data exposure:
   - `User.password`, `resetPasswordToken`, and `resetPasswordExpires` are now
     `select: false`; `toJSON`/`toObject` transforms also strip them as defense

@@ -492,7 +492,9 @@ the transition or alter the HTTP response.
 Owner transitions keep their existing HTTP contracts. After a successful
 accept/reject/status transition, the customer receives one notification
 (`Order accepted`, `Order rejected`, `Preparing your order`, `On the way`,
-`Order delivered`).
+`Order delivered`). Forward transitions use a compare-and-set filtered on the
+expected current status; concurrent losers receive `409` and no duplicate
+notification is sent.
 
 ---
 

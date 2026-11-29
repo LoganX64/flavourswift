@@ -147,6 +147,11 @@ const ORDER_STATUS_TRANSITIONS: Partial<Record<IOrder['status'], IOrder['status'
 /**
  * Move an order through the fulfilment lifecycle.
  * Accept/reject are handled by dedicated services.
+ *
+ * The transition is a single compare-and-set update filtered on the expected
+ * current status, so two concurrent requests cannot both advance the order or
+ * emit duplicate notifications. A loser re-reads the committed status and
+ * receives `409`.
  */
 export const updateOrderStatus = async (orderId: string, restaurantId: string, status: IOrder['status']) => {
   const expectedStatus = (Object.keys(ORDER_STATUS_TRANSITIONS) as IOrder['status'][]).find(
@@ -157,19 +162,28 @@ export const updateOrderStatus = async (orderId: string, restaurantId: string, s
     throw new AppError(`Orders cannot be moved to '${status}'`, 400);
   }
 
-  const order = await Order.findOne({ _id: orderId, restaurantId });
-  if (!order) throw new AppError('Order not found', 404);
+  const order = await Order.findOneAndUpdate(
+    { _id: orderId, restaurantId, status: expectedStatus },
+    { $set: { status } },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .populate('userId', 'name email phone')
+    .lean();
 
-  if (order.status !== expectedStatus) {
+  if (!order) {
+    const current = await Order.findOne({ _id: orderId, restaurantId })
+      .select('status')
+      .lean();
+
+    if (!current) {
+      throw new AppError('Order not found', 404);
+    }
+
     throw new AppError(
-      `Cannot move order from '${order.status}' to '${status}'`,
-      400
+      `Cannot move order from '${current.status}' to '${status}'`,
+      409
     );
   }
-
-  order.status = status;
-  await order.save();
-  await order.populate('userId', 'name email phone');
 
   const notificationEvents = {
     preparing: 'preparing',
@@ -182,7 +196,7 @@ export const updateOrderStatus = async (orderId: string, restaurantId: string, s
     await notifyOrderEvent(order.userId, order, event);
   }
 
-  return order.toObject();
+  return order;
 };
 
 // ─── Customer Service Methods ─────────────────────────────────
