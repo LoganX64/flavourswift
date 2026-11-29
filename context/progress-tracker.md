@@ -16,6 +16,28 @@ change.
 
 ## Completed
 
+- Production-readiness fixes C-2 and C-3 — backend hardening:
+  - Added `backend/src/middleware/rateLimit.middleware.ts` using
+    `express-rate-limit` 8.x: 300 requests/15 min per IP on `/api/*` (health
+    probes and CORS preflights skipped), 10 failed logins/15 min per IP and per
+    normalised email, 10 register/password-reset attempts/15 min per IP,
+    30 webhook requests/min, and 60 public catalog/search requests/min.
+    `429` responses use the standard `{ success: false, message }` envelope with
+    `RateLimit-*` and `Retry-After` headers.
+  - Added `TRUST_PROXY` (validated in `utils/envValidator.ts`; defaults to `1`
+    in production and `0` locally) so `req.ip` and the limits key on the
+    forwarded client IP behind Render/Vercel.
+  - Cancellation and payment finalisation now claim a `PENDING` payment with a
+    compare-and-set; order transitions use per-order compare-and-set updates
+    and notify only the orders actually changed. The non-transaction fallback
+    restores the payment claim if an order write fails, and transient write
+    conflicts return a retryable `409`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes; a local smoke
+    test confirmed the login limiter returns `429` on the 11th failed attempt.
+    A concurrency regression test is still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `backend/.env.example`.
+
 - Home page image payload reduced from ~31 MB to ~0.5 MB:
   - Converted the 16 category PNGs (~30 MB total) to 320 px WebP files
     (~290 KB total) and pointed `categories.tsx` at them.

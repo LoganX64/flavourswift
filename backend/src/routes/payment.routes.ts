@@ -11,11 +11,12 @@ import {
   paymentWebhookSchema,
 } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
+import { webhookRateLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = Router();
 
 // Mock webhook is authenticated by its shared secret header instead of a session.
-router.post('/webhook', validate(paymentWebhookSchema), paymentWebhook);
+router.post('/webhook', webhookRateLimiter, validate(paymentWebhookSchema), paymentWebhook);
 
 // Customer-owned payment status and demo confirmation.
 router.get(

@@ -12,6 +12,7 @@ import { calculateOrderTotals } from '../utils/pricing.js';
 import { DEMO_LIMITS, assertWithinDemoLimit, orderLimitMessage } from '../utils/demo-limits.js';
 import {
   endOptionalTransaction,
+  isTransientTransactionError,
   startOptionalTransaction,
 } from '../utils/transactions.js';
 import { notifyOrderEvent } from './order-notification.service.js';
@@ -511,9 +512,13 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
     : null;
 
   if (order.status !== 'created') {
+    // A failed payment cancels its orders too, so both terminal payment
+    // statuses count as an already-cancelled order.
     const idempotent =
       order.status === 'cancelled' &&
-      (!payment || payment.status === 'CANCELLED');
+      (!payment ||
+        payment.status === 'CANCELLED' ||
+        payment.status === 'FAILED');
 
     if (!idempotent) {
       throw new AppError('Order can no longer be cancelled.', 409);
@@ -553,21 +558,76 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
 
   const session = await startOptionalTransaction();
   const sessionOptions = session ? { session } : {};
+  const cancelledIds: string[] = [];
+  let paymentClaimed = false;
 
   try {
+    // Claim the payment with a compare-and-set so finalisation cannot succeed
+    // concurrently. If another request already changed it, fall through to
+    // the committed state instead of overwriting it.
     if (payment) {
-      await Payment.updateOne(
-        { _id: payment._id, userId },
+      const claimed = await Payment.findOneAndUpdate(
+        { _id: payment._id, userId, status: 'PENDING' },
         { $set: { status: 'CANCELLED' } },
-        sessionOptions
+        { new: true, ...sessionOptions }
       );
+
+      if (!claimed) {
+        if (session) {
+          await session.abortTransaction();
+        }
+
+        const latestPayment = await Payment.findById(payment._id).lean();
+
+        if (
+          latestPayment &&
+          (latestPayment.status === 'CANCELLED' ||
+            latestPayment.status === 'FAILED')
+        ) {
+          // The payment is already terminal; repair any order the previous
+          // non-atomic path left in `created`.
+          await Order.updateMany(
+            {
+              _id: { $in: latestPayment.orderIds },
+              userId,
+              status: 'created',
+            },
+            { $set: { status: 'cancelled' } }
+          );
+
+          return {
+            orders: await loadCancellationOrders(
+              userId,
+              latestPayment.orderIds
+            ),
+            payment: {
+              _id: String(latestPayment._id),
+              status: latestPayment.status,
+            },
+            alreadyCancelled: true,
+          };
+        }
+
+        throw new AppError('Order can no longer be cancelled.', 409);
+      }
+
+      paymentClaimed = true;
     }
 
-    await Order.updateMany(
-      { _id: { $in: cancellableIds }, userId, status: 'created' },
-      { $set: { status: 'cancelled' } },
-      sessionOptions
-    );
+    // Cancel each order with a compare-and-set and remember only the orders
+    // this request actually transitioned, so notifications are never emitted
+    // for an order another request already handled.
+    for (const id of cancellableIds) {
+      const cancelled = await Order.findOneAndUpdate(
+        { _id: id, userId, status: 'created' },
+        { $set: { status: 'cancelled' } },
+        { new: true, ...sessionOptions }
+      );
+
+      if (cancelled) {
+        cancelledIds.push(String(cancelled._id));
+      }
+    }
 
     if (session) {
       await session.commitTransaction();
@@ -576,6 +636,23 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
     if (session?.inTransaction()) {
       await session.abortTransaction();
     }
+
+    // Without a transaction the payment claim is already committed. Restore
+    // it if the order writes failed so payment and orders stay aligned.
+    if (!session && paymentClaimed && payment) {
+      await Payment.updateOne(
+        { _id: payment._id, status: 'CANCELLED' },
+        { $set: { status: 'PENDING' } }
+      ).catch(() => undefined);
+    }
+
+    if (isTransientTransactionError(error)) {
+      throw new AppError(
+        'Order is being updated by another request. Please try again.',
+        409
+      );
+    }
+
     throw error;
   } finally {
     endOptionalTransaction(session);
@@ -589,9 +666,9 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
     ? await Payment.findById(payment._id).lean()
     : null;
 
-  // Notifications run after the transition commits and are best-effort. The
-  // idempotent path above returns early, so repeats never duplicate them.
-  const cancelledSet = new Set(cancellableIds.map((id) => String(id)));
+  // Notifications run after the transition commits and are best-effort. Only
+  // orders transitioned by this request are notified.
+  const cancelledSet = new Set(cancelledIds);
   await Promise.allSettled(
     updatedOrders
       .filter((candidate) => cancelledSet.has(candidate._id))
@@ -603,6 +680,6 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
     payment: updatedPayment
       ? { _id: String(updatedPayment._id), status: updatedPayment.status }
       : null,
-    alreadyCancelled: false,
+    alreadyCancelled: cancelledIds.length === 0,
   };
 };

@@ -11,8 +11,11 @@ import {
   publicRestaurantSearchQuerySchema,
   publicRestaurantMenuQuerySchema,
 } from '../utils/validation.js';
+import { catalogRateLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = Router();
+
+router.use(catalogRateLimiter);
 
 router.get('/', validate(publicRestaurantQuerySchema), fetchCustomerRestaurants);
 router.get('/search', validate(publicRestaurantSearchQuerySchema), searchRestaurantAndFoodItems);

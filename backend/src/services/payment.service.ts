@@ -6,6 +6,7 @@ import { roundCurrency } from '../utils/catalog.js';
 import { isDemoPaymentsEnabled } from '../utils/pricing.js';
 import {
   endOptionalTransaction,
+  isTransientTransactionError,
   startOptionalTransaction,
 } from '../utils/transactions.js';
 import { notifyOrderEvent } from './order-notification.service.js';
@@ -124,7 +125,7 @@ const finalizeWithoutTransaction = async (
     }
   } catch (error) {
     await Promise.all([
-      Payment.updateOne({ _id: paymentId }, { status: 'PENDING' }),
+      Payment.updateOne({ _id: paymentId, status }, { status: 'PENDING' }),
       Order.updateMany(
         { _id: { $in: payment.orderIds }, status: orderStatus },
         { status: 'created' }
@@ -172,21 +173,28 @@ export const finalizePayment = async (
   }
 
   try {
-    const payment = await Payment.findById(paymentId).session(session);
-    if (!payment) {
-      throw new AppError('Payment not found', 404);
-    }
+    // Compare-and-set the payment status inside the transaction. Only one of
+    // cancellation/finalisation can claim a `PENDING` payment, so the two can
+    // never commit divergent states.
+    const payment = await Payment.findOneAndUpdate(
+      { _id: paymentId, status: 'PENDING' },
+      { $set: { status } },
+      { new: true, session }
+    );
 
-    if (payment.status !== 'PENDING') {
+    if (!payment) {
       await session.abortTransaction();
+
+      const latest = await Payment.findById(paymentId).lean();
+      if (!latest) {
+        throw new AppError('Payment not found', 404);
+      }
+
       return {
-        ...(await loadPaymentResponse(payment.toObject())),
+        ...(await loadPaymentResponse(latest)),
         alreadyProcessed: true,
       };
     }
-
-    payment.status = status;
-    await payment.save({ session });
 
     await Order.updateMany(
       { _id: { $in: payment.orderIds }, status: 'created' },
@@ -214,6 +222,19 @@ export const finalizePayment = async (
     if (session.inTransaction()) {
       await session.abortTransaction();
     }
+
+    // A concurrent cancellation claimed the payment first; report the
+    // committed state instead of a transient write conflict.
+    if (isTransientTransactionError(error)) {
+      const latest = await Payment.findById(paymentId).lean();
+      if (latest && latest.status !== 'PENDING') {
+        return {
+          ...(await loadPaymentResponse(latest)),
+          alreadyProcessed: true,
+        };
+      }
+    }
+
     throw error;
   } finally {
     endOptionalTransaction(session);

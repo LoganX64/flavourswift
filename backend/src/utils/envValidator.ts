@@ -63,6 +63,17 @@ export const validateEnv = () => {
     process.exit(1);
   }
 
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy !== undefined && trustProxy.trim() !== '') {
+    const hops = Number(trustProxy);
+    if (!Number.isInteger(hops) || hops < 0) {
+      console.error('❌ CRITICAL ERROR: Invalid environment variables:');
+      console.error('   - TRUST_PROXY must be a non-negative integer (trusted proxy hops)');
+      console.error('\nPlease check your .env file and try again.');
+      process.exit(1);
+    }
+  }
+
   if (process.env.ENABLE_DEMO_PAYMENTS === 'true' && !process.env.MOCK_WEBHOOK_SECRET) {
     console.warn(
       '⚠️  ENABLE_DEMO_PAYMENTS is true but MOCK_WEBHOOK_SECRET is not set. Webhook calls will be rejected.'

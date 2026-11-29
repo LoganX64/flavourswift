@@ -10,6 +10,7 @@ import {
 import { validate } from '../middleware/validate.middleware.js';
 import { menuCreateSchema, menuUpdateSchema, publicMenuQuerySchema } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
+import { catalogRateLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = Router();
 
@@ -18,8 +19,8 @@ const router = Router();
 router.get('/me', authenticate, authorize('restaurantOwner'), fetchMyMenuItems);
 
 // public routes
-router.get('/', validate(publicMenuQuerySchema), fetchAllMenuItems);
-router.get('/:id', fetchMenuItemById);
+router.get('/', catalogRateLimiter, validate(publicMenuQuerySchema), fetchAllMenuItems);
+router.get('/:id', catalogRateLimiter, fetchMenuItemById);
 
 // protected routes
 router.post('/', authenticate, authorize('restaurantOwner'), validate(menuCreateSchema), addMenuItem);

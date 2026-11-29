@@ -629,6 +629,27 @@ notifications are best-effort and idempotent repeats never duplicate them.
 - Clear the cart only after payment success
 - Cancellation is a status-only transition before placement; it never mutates
   order items, prices or the cart
+- Cancellation and payment finalisation both claim the payment with a
+  compare-and-set on `status: 'PENDING'`, so only one can commit; the loser
+  returns the committed state (`alreadyProcessed`) or `409`
+
+---
+
+## Abuse Prevention
+
+- `middleware/rateLimit.middleware.ts` applies layered per-IP limits using
+  `express-rate-limit`:
+  - 300 requests / 15 min on `/api/*` (health probes and CORS preflights are skipped)
+  - 10 failed login attempts / 15 min per IP **and** per normalised email
+  - 10 register / forgot-password / reset-password attempts / 15 min per IP
+  - 30 webhook requests / min per IP
+  - 60 public catalog/search requests / min per IP
+- Rejections return `429 { success: false, message }` with standard
+  `RateLimit-*` headers and `Retry-After`.
+- The store is in-memory and per process; use a shared store before running
+  multiple API instances.
+- `trust proxy` is set from `TRUST_PROXY` (default `1` in production, `0`
+  locally) so `req.ip` is the forwarded client IP behind Render/Vercel.
 
 ---
 
@@ -645,6 +666,8 @@ notifications are best-effort and idempotent repeats never duplicate them.
   duplicates already exist.
 - Customers can cancel only their own `created` orders; `placed` and later
   statuses are immutable to customers
+- Payment status transitions (`PENDING → SUCCESS | FAILED | CANCELLED`) are
+  compare-and-set; cancellation and finalisation cannot both win
 - Ownership must always be enforced
 - Role checks enforced in middleware
 - Price frozen at order creation

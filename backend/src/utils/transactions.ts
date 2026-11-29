@@ -69,3 +69,25 @@ export const startOptionalTransaction = async (): Promise<
 export const endOptionalTransaction = (session: mongoose.ClientSession | null) => {
   session?.endSession();
 };
+
+/**
+ * True for MongoDB errors that mean a concurrent transaction touched the same
+ * document (write conflict) or that the driver marked the transaction as
+ * transiently retryable. Callers can re-read the committed state instead of
+ * surfacing a 500.
+ */
+export const isTransientTransactionError = (error: unknown): boolean => {
+  if (!error || typeof error !== 'object') return false;
+
+  const candidate = error as {
+    code?: number;
+    codeName?: string;
+    hasErrorLabel?: (label: string) => boolean;
+  };
+
+  return (
+    candidate.code === 112 ||
+    candidate.codeName === 'WriteConflict' ||
+    candidate.hasErrorLabel?.('TransientTransactionError') === true
+  );
+};

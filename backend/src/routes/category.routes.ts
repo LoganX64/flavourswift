@@ -9,6 +9,7 @@ import {
 import { validate } from '../middleware/validate.middleware.js';
 import { categoryCreateSchema, categoryUpdateSchema } from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
+import { catalogRateLimiter } from '../middleware/rateLimit.middleware.js';
 
 const router = Router();
 
@@ -19,6 +20,6 @@ router.put('/:id', authenticate, authorize('restaurantOwner'), validate(category
 router.delete('/:id', authenticate, authorize('restaurantOwner'), deleteCategoryById);
 
 // Public route — get categories for a specific restaurant
-router.get('/restaurant/:restaurantId', fetchCategoriesByRestaurant);
+router.get('/restaurant/:restaurantId', catalogRateLimiter, fetchCategoriesByRestaurant);
 
 export default router;

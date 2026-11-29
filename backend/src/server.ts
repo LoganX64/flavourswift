@@ -20,6 +20,7 @@ import paymentMethodRoutes from './routes/paymentMethod.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
+import { globalRateLimiter } from './middleware/rateLimit.middleware.js';
 import { logRoutes } from './utils/routeLogger.js';
 import morgan from 'morgan';
 import { validateEnv } from './utils/envValidator.js';
@@ -30,6 +31,18 @@ validateEnv();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+// Behind Render (and the Vercel `/api` rewrite) the client IP is forwarded in
+// `X-Forwarded-For`. Trust the configured number of hops so `req.ip` — and
+// therefore rate limiting — keys on the real client instead of the proxy.
+// Production defaults to the single Render hop; set TRUST_PROXY explicitly
+// when the deployment adds more proxies.
+const trustProxyHops = Number(
+  process.env.TRUST_PROXY || (process.env.NODE_ENV === 'production' ? 1 : 0)
+);
+if (trustProxyHops > 0) {
+  app.set('trust proxy', trustProxyHops);
+}
+
 // Middleware
 app.use(morgan('dev'));
 app.use(cors({
@@ -37,6 +50,11 @@ app.use(cors({
   credentials: true,
 }));
 app.use(cookieParser());
+
+// Rate limiting runs before the body parsers so rejected requests are cheap.
+// CORS/cookie parsing stay above it so 429 responses keep their headers.
+app.use('/api', globalRateLimiter);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
