@@ -79,10 +79,11 @@ export const getUserById = async (id: string) => {
 
 /**
  * Update a user by ID. Only whitelisted fields are accepted.
- * Password updates are NOT allowed through this endpoint.
+ * Password and role updates are NOT allowed through this endpoint; role changes
+ * are a dedicated, re-authenticated admin action (`updateUserRoleByAdmin`).
  */
 export const updateUser = async (id: string, updates: Partial<IUser>) => {
-  const ALLOWED_FIELDS: (keyof IUser)[] = ['name', 'phone', 'role', 'isActive'];
+  const ALLOWED_FIELDS: (keyof IUser)[] = ['name', 'phone', 'isActive'];
 
   const safeUpdates: Partial<IUser> = {};
   for (const key of ALLOWED_FIELDS) {
@@ -108,32 +109,88 @@ export const updateUser = async (id: string, updates: Partial<IUser>) => {
 };
 
 /**
- * Update a user as an administrator. Prevents an admin from changing their
- * own role or active status, which would otherwise lock them out.
+ * Verify the acting admin's own password before a privilege-plane change.
+ * A stolen session cookie alone must not be enough to grant or revoke admin.
+ */
+const verifyActorPassword = async (
+  actorId: string,
+  currentPassword?: string
+) => {
+  if (!currentPassword) {
+    throw new AppError(
+      'Current password is required to change a role or account status',
+      400
+    );
+  }
+
+  const actor = await User.findById(actorId).select('+password').lean();
+  if (!actor?.password) {
+    throw new AppError('Authentication required', 401);
+  }
+
+  const matches = await bcrypt.compare(currentPassword, actor.password);
+  if (!matches) {
+    throw new AppError('Current password is incorrect', 400);
+  }
+};
+
+/**
+ * The admin plane must always keep at least one active admin. Self-changes are
+ * blocked before this runs, so the invariant holds structurally; encoding it
+ * keeps the guarantee explicit and survives future changes to the self-guard.
+ */
+const assertNotLastActiveAdmin = async (targetId: string) => {
+  const remaining = await User.countDocuments({
+    _id: { $ne: targetId },
+    role: 'admin',
+    isActive: true,
+  });
+
+  if (remaining === 0) {
+    throw new AppError('At least one active admin account must remain', 409);
+  }
+};
+
+export interface AdminUserUpdateInput {
+  name?: string;
+  phone?: string;
+  isActive?: boolean;
+  currentPassword?: string;
+}
+
+export interface AdminUserRoleInput {
+  role: IUser['role'];
+  currentPassword: string;
+}
+
+/**
+ * Update a user as an administrator. Prevents an admin from changing their own
+ * active status, and requires the acting admin's password for any status change
+ * (deactivation also evicts every session of the target via `tokenVersion`).
+ *
+ * Role changes are deliberately not accepted here; they go through
+ * `updateUserRoleByAdmin`.
  *
  * The before snapshot is read explicitly so the audit entry records the exact
- * values that changed. Failed attempts (self-lockout, unknown target) are
- * audited too; audit writes never alter the action's own outcome.
+ * values that changed. Failed attempts (self-lockout, wrong password, unknown
+ * target) are audited too; audit writes never alter the action's own outcome.
  */
 export const updateUserByAdmin = async (
   actorId: string,
   targetId: string,
-  updates: Partial<IUser>,
+  updates: AdminUserUpdateInput,
   context: AuditActorContext
 ) => {
-  if (
-    actorId === targetId &&
-    (updates.role !== undefined || updates.isActive !== undefined)
-  ) {
+  if (actorId === targetId && updates.isActive !== undefined) {
     await recordAuditLog({
       ...context,
       action: 'user.update',
       targetType: 'user',
       targetId,
       outcome: 'failure',
-      error: 'You cannot change your own role or active status',
+      error: 'You cannot change your own active status',
     });
-    throw new AppError('You cannot change your own role or active status', 400);
+    throw new AppError('You cannot change your own active status', 400);
   }
 
   const before = await User.findById(targetId).select(USER_AUDIT_FIELDS).lean();
@@ -149,9 +206,34 @@ export const updateUserByAdmin = async (
     throw new AppError('User not found', 404);
   }
 
+  if (updates.isActive !== undefined) {
+    try {
+      await verifyActorPassword(actorId, updates.currentPassword);
+      if (updates.isActive === false && before.role === 'admin') {
+        await assertNotLastActiveAdmin(targetId);
+      }
+    } catch (error) {
+      await recordAuditLog({
+        ...context,
+        action: 'user.update',
+        targetType: 'user',
+        targetId,
+        outcome: 'failure',
+        before: userAuditSnapshot(before),
+        error: error instanceof Error ? error.message : 'User update failed',
+      });
+      throw error;
+    }
+  }
+
+  const safeUpdates: Partial<IUser> = {};
+  if (updates.name !== undefined) safeUpdates.name = updates.name;
+  if (updates.phone !== undefined) safeUpdates.phone = updates.phone;
+  if (updates.isActive !== undefined) safeUpdates.isActive = updates.isActive;
+
   let user;
   try {
-    user = await updateUser(targetId, updates);
+    user = await updateUser(targetId, safeUpdates);
   } catch (error) {
     await recordAuditLog({
       ...context,
@@ -180,10 +262,133 @@ export const updateUserByAdmin = async (
 };
 
 /**
+ * Grant or revoke the admin role. Requires the acting admin's own password and
+ * blocks self-changes, so a single compromised admin session cannot promote an
+ * account (a persistent backdoor) or demote the last other admin.
+ */
+export const updateUserRoleByAdmin = async (
+  actorId: string,
+  targetId: string,
+  input: AdminUserRoleInput,
+  context: AuditActorContext
+) => {
+  if (actorId === targetId) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.role',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      error: 'You cannot change your own role',
+    });
+    throw new AppError('You cannot change your own role', 400);
+  }
+
+  try {
+    await verifyActorPassword(actorId, input.currentPassword);
+  } catch (error) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.role',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      error: error instanceof Error ? error.message : 'Role change failed',
+    });
+    throw error;
+  }
+
+  const before = await User.findById(targetId).select(USER_AUDIT_FIELDS).lean();
+  if (!before) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.role',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      error: 'User not found',
+    });
+    throw new AppError('User not found', 404);
+  }
+
+  if (before.role === 'admin' && input.role !== 'admin') {
+    try {
+      await assertNotLastActiveAdmin(targetId);
+    } catch (error) {
+      await recordAuditLog({
+        ...context,
+        action: 'user.role',
+        targetType: 'user',
+        targetId,
+        outcome: 'failure',
+        before: userAuditSnapshot(before),
+        error: error instanceof Error ? error.message : 'Role change failed',
+      });
+      throw error;
+    }
+  }
+
+  const user = await User.findByIdAndUpdate(
+    targetId,
+    { $set: { role: input.role } },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .select(PUBLIC_USER_FIELDS)
+    .lean();
+
+  if (!user) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.role',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      before: userAuditSnapshot(before),
+      error: 'User not found',
+    });
+    throw new AppError('User not found', 404);
+  }
+
+  await recordAuditLog({
+    ...context,
+    action: 'user.role',
+    targetType: 'user',
+    targetId,
+    outcome: 'success',
+    before: userAuditSnapshot(before),
+    after: userAuditSnapshot(user),
+    changedFields: changedUserFields(before, user),
+  });
+
+  return user;
+};
+
+/**
  * Soft-delete a user by setting isActive = false.
  * Does NOT remove the document from the database.
+ *
+ * Deactivating an account is a privilege-plane change: it bumps `tokenVersion`
+ * and evicts every session, so an admin target requires the acting admin's
+ * password. Self-deletion is blocked to keep at least one active admin.
  */
-export const deleteUser = async (id: string, context: AuditActorContext) => {
+export const deleteUser = async (
+  actorId: string,
+  id: string,
+  currentPassword: string | undefined,
+  context: AuditActorContext
+) => {
+  if (actorId === id) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.delete',
+      targetType: 'user',
+      targetId: id,
+      outcome: 'failure',
+      error: 'You cannot deactivate your own account',
+    });
+    throw new AppError('You cannot deactivate your own account', 400);
+  }
+
   const before = await User.findById(id).select(USER_AUDIT_FIELDS).lean();
   if (!before) {
     await recordAuditLog({
@@ -195,6 +400,24 @@ export const deleteUser = async (id: string, context: AuditActorContext) => {
       error: 'User not found',
     });
     throw new AppError('User not found', 404);
+  }
+
+  if (before.role === 'admin') {
+    try {
+      await verifyActorPassword(actorId, currentPassword);
+      await assertNotLastActiveAdmin(id);
+    } catch (error) {
+      await recordAuditLog({
+        ...context,
+        action: 'user.delete',
+        targetType: 'user',
+        targetId: id,
+        outcome: 'failure',
+        before: userAuditSnapshot(before),
+        error: error instanceof Error ? error.message : 'User delete failed',
+      });
+      throw error;
+    }
   }
 
   const user = await User.findByIdAndUpdate(

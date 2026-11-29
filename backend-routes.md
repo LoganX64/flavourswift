@@ -21,8 +21,8 @@ This document provides a comprehensive list of all API endpoints available in th
 | POST | `/users/profile-image` | Upload/Update profile image (multipart `image`, Cloudinary; unchanged by demo limits) | Yes |
 | GET | `/users` | Fetch all users (Admin) | Yes(to check whether user is admin or not) |
 | GET | `/users/:id` | Fetch user by ID (Admin) | Yes(to check whether user is admin or not) |
-| PUT | `/users/:id` | Update user by ID (Admin). Rejects self role/`isActive` changes with `400` | Yes (Admin) |
-| DELETE | `/users/:id` | Delete user by ID (Admin) | Yes(to check whether user is admin or not) |
+| PUT | `/users/:id` | Update name/phone/`isActive` (Admin). Rejects `role` with `400`; any `isActive` change requires `currentPassword`; self status changes are rejected | Yes (Admin) |
+| DELETE | `/users/:id` | Soft-delete user (Admin). Rejects self-deletion; deactivating an admin requires `currentPassword` in the body | Yes(to check whether user is admin or not) |
 
 ## 📍 Address Management (`/addresses`)
 | Method | Endpoint | Description | Auth Required |
@@ -303,6 +303,7 @@ through `POST /notifications`.
 | PUT | `/admin/restaurants/:id/deactivate` | Deactivate a restaurant (`isActive: false`) | Yes (Admin) |
 | GET | `/admin/orders` | Platform-wide paid orders with `page`, `limit`, `status`, `restaurantId`, `search`, `from`, `to` | Yes (Admin) |
 | GET | `/admin/stats` | Platform totals and range-scoped analytics (`range=7d\|30d\|90d`) | Yes (Admin) |
+| PUT | `/admin/users/:id/role` | Grant/revoke the admin role; body `{ role, currentPassword }` (acting admin re-authenticates) | Yes (Admin) |
 
 `POST /admin/restaurants` is not implemented; the admin UI does not expose an
 Add Restaurant action.

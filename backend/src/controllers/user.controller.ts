@@ -117,9 +117,15 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
  */
 export const deleteUserById = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!(req as any).user) throw new AppError('Authentication required', 401);
+    const actorId = (req as any).user?.userId;
+    if (!actorId) throw new AppError('Authentication required', 401);
+    const currentPassword = (
+      req.body as { currentPassword?: string } | undefined
+    )?.currentPassword;
     const result = await deleteUser(
+      actorId,
       req.params.id as string,
+      currentPassword,
       getAuditActorContext(req)
     );
     res.status(200).json({ success: true, data: result });

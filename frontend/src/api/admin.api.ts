@@ -138,8 +138,15 @@ export interface AdminUser {
 export interface AdminUserUpdate {
   name?: string;
   phone?: string;
-  role?: AdminUserRole;
   isActive?: boolean;
+  /** Required whenever `isActive` is present; verified server-side. */
+  currentPassword?: string;
+}
+
+export interface AdminUserRoleUpdate {
+  role: AdminUserRole;
+  /** The acting admin's own password; verified server-side. */
+  currentPassword: string;
 }
 
 type QueryValue = string | number | boolean | undefined;
@@ -195,6 +202,19 @@ export const updateAdminUser = (
   data: AdminUserUpdate
 ): Promise<AdminUser> =>
   apiClient<AdminUser>(`/users/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+
+/**
+ * Grant or revoke the admin role. Requires the acting admin's own password so a
+ * stolen session alone cannot escalate privileges.
+ */
+export const updateAdminUserRole = (
+  id: string,
+  data: AdminUserRoleUpdate
+): Promise<AdminUser> =>
+  apiClient<AdminUser>(`/admin/users/${id}/role`, {
     method: 'PUT',
     body: JSON.stringify(data),
   });

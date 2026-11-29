@@ -9,7 +9,11 @@ import {
   uploadProfileImage,
 } from '../controllers/user.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { userUpdateSchema } from '../utils/validation.js';
+import {
+  adminUserDeleteSchema,
+  adminUserUpdateSchema,
+  userUpdateSchema,
+} from '../utils/validation.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
 
@@ -23,7 +27,7 @@ router.post('/profile-image', authenticate, upload.single('image'), uploadProfil
 // Admin/System endpoints
 router.get('/', authenticate, authorize('admin'), fetchAllUsers);
 router.get('/:id', authenticate, authorize('admin'), fetchUserById);
-router.put('/:id', authenticate, authorize('admin'), validate(userUpdateSchema), updateUserById);
-router.delete('/:id', authenticate, authorize('admin'), deleteUserById);
+router.put('/:id', authenticate, authorize('admin'), validate(adminUserUpdateSchema), updateUserById);
+router.delete('/:id', authenticate, authorize('admin'), validate(adminUserDeleteSchema), deleteUserById);
 
 export default router;

@@ -23,6 +23,12 @@ export const userRegistrationSchema = z.object({
   }),
 });
 
+/**
+ * Self-service profile update. Role and account status are deliberately absent:
+ * privilege changes are admin-only and go through `adminUserRoleUpdateSchema`
+ * or `adminUserUpdateSchema`, both of which require the acting admin's own
+ * password.
+ */
 export const userUpdateSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1, 'Name cannot be empty').optional(),
@@ -30,9 +36,52 @@ export const userUpdateSchema = z.object({
       .string()
       .regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally starting with +')
       .optional(),
-    role: z.enum(['customer', 'restaurantOwner', 'admin']).optional(),
-    isActive: z.boolean().optional(),
   }),
+});
+
+/**
+ * Admin update of another user's profile/status. `role` is intentionally not
+ * accepted here — granting or revoking admin requires
+ * `PUT /admin/users/:id/role`. `currentPassword` (the acting admin's own
+ * password) is required whenever `isActive` is present; the conditional rule is
+ * enforced in the service so the validation schema stays strict.
+ */
+export const adminUserUpdateSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(1, 'Name cannot be empty').optional(),
+    phone: z
+      .string()
+      .regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally starting with +')
+      .optional(),
+    isActive: z.boolean().optional(),
+    currentPassword: z.string().min(1, 'Current password is required').optional(),
+  }),
+});
+
+/**
+ * Privilege change. Requires the acting admin to re-authenticate with their own
+ * password so a stolen admin session alone cannot mint another admin.
+ */
+export const adminUserRoleUpdateSchema = z.object({
+  body: z.object({
+    role: z.enum(['customer', 'restaurantOwner', 'admin']),
+    currentPassword: z
+      .string({ message: 'Current password is required' })
+      .min(1, 'Current password is required'),
+  }),
+});
+
+/**
+ * Soft delete accepts an optional re-authentication body. Deactivating an admin
+ * requires the acting admin's password; the body is optional so plain user
+ * deactivation stays a single request.
+ */
+export const adminUserDeleteSchema = z.object({
+  body: z
+    .object({
+      currentPassword: z.string().min(1, 'Current password is required').optional(),
+    })
+    .optional(),
 });
 
 // ─── Auth Schemas ────────────────────────────────────────────
@@ -517,6 +566,7 @@ const AUDIT_ACTIONS = [
   'restaurant.reject',
   'restaurant.deactivate',
   'user.update',
+  'user.role',
   'user.delete',
 ] as const;
 

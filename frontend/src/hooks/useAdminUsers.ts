@@ -3,7 +3,9 @@ import { toast } from 'sonner';
 import {
   getAdminUsers,
   updateAdminUser,
+  updateAdminUserRole,
   type AdminUser,
+  type AdminUserRoleUpdate,
   type AdminUserUpdate,
 } from '@/api/admin.api';
 import { getApiErrorMessage } from '@/utils/api-error';
@@ -91,6 +93,24 @@ export function useAdminUsers() {
     }
   };
 
+  const updateUserRole = async (id: string, data: AdminUserRoleUpdate) => {
+    if (pendingId) return false;
+
+    setPendingId(id);
+
+    try {
+      await updateAdminUserRole(id, data);
+      toast.success('Role updated');
+      await load({ silent: true });
+      return true;
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update role'));
+      return false;
+    } finally {
+      setPendingId(null);
+    }
+  };
+
   return {
     users,
     isLoading,
@@ -99,5 +119,6 @@ export function useAdminUsers() {
     refresh,
     pendingId,
     updateUser,
+    updateUserRole,
   };
 }

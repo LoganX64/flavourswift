@@ -75,7 +75,7 @@ const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
 
 export function UserManagement() {
   const { user: currentUser } = useAuth();
-  const { users, isLoading, error, retry, pendingId, updateUser } =
+  const { users, isLoading, error, retry, pendingId, updateUser, updateUserRole } =
     useAdminUsers();
 
   const [search, setSearch] = useState("");
@@ -488,6 +488,7 @@ export function UserManagement() {
         currentUserId={currentUser?._id ?? ""}
         isSaving={pendingId === editingUser?._id}
         onSave={updateUser}
+        onSaveRole={updateUserRole}
       />
     </div>
   );

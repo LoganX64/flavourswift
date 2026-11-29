@@ -5,6 +5,7 @@ export type AuditAction =
   | 'restaurant.reject'
   | 'restaurant.deactivate'
   | 'user.update'
+  | 'user.role'
   | 'user.delete';
 
 export type AuditTargetType = 'user' | 'restaurant';

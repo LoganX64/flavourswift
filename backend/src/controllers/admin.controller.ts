@@ -14,7 +14,10 @@ import type {
   AdminStatsRange,
 } from '../services/admin.service.js';
 import type { AuditLogFilters } from '../services/audit.service.js';
+import { updateUserRoleByAdmin } from '../services/user.service.js';
+import type { AdminUserRoleInput } from '../services/user.service.js';
 import { getAuditActorContext } from '../utils/audit.js';
+import { AppError } from '../utils/AppError.js';
 
 export const fetchAdminRestaurants = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -121,6 +124,29 @@ export const fetchAdminAuditLogs = async (req: Request, res: Response, next: Nex
     });
 
     res.status(200).json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PUT /admin/users/:id/role — grant or revoke the admin role.
+ * Requires the acting admin's own password (re-authentication) and rejects
+ * self-changes, so a stolen session alone cannot escalate privileges.
+ */
+export const updateAdminUserRole = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const actorId = (req as any).user?.userId;
+    if (!actorId) throw new AppError('Authentication required', 401);
+
+    const user = await updateUserRoleByAdmin(
+      actorId,
+      req.params.id as string,
+      req.body as AdminUserRoleInput,
+      getAuditActorContext(req)
+    );
+
+    res.status(200).json({ success: true, data: user });
   } catch (error) {
     next(error);
   }

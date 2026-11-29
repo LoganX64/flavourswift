@@ -19,7 +19,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { getRoleLabel } from '@/utils/admin-status';
-import type { AdminUser, AdminUserRole, AdminUserUpdate } from '@/api/admin.api';
+import type {
+  AdminUser,
+  AdminUserRole,
+  AdminUserRoleUpdate,
+  AdminUserUpdate,
+} from '@/api/admin.api';
 
 interface UserEditDialogProps {
   open: boolean;
@@ -28,9 +33,10 @@ interface UserEditDialogProps {
   currentUserId: string;
   isSaving: boolean;
   onSave: (id: string, data: AdminUserUpdate) => Promise<boolean>;
+  onSaveRole: (id: string, data: AdminUserRoleUpdate) => Promise<boolean>;
 }
 
-type Step = 'form' | 'confirm-role' | 'confirm-deactivate';
+type Step = 'form' | 'confirm';
 
 const PHONE_PATTERN = /^\+?[0-9]{10,15}$/;
 
@@ -41,6 +47,7 @@ export function UserEditDialog({
   currentUserId,
   isSaving,
   onSave,
+  onSaveRole,
 }: UserEditDialogProps) {
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -48,23 +55,23 @@ export function UserEditDialog({
   const [isActive, setIsActive] = useState(user?.isActive ?? true);
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
   const [step, setStep] = useState<Step>('form');
-  const [pendingUpdate, setPendingUpdate] = useState<AdminUserUpdate | null>(null);
+  const [pendingProfile, setPendingProfile] = useState<AdminUserUpdate>({});
+  const [pendingRole, setPendingRole] = useState<AdminUserRole | null>(null);
+  const [pendingIsActive, setPendingIsActive] = useState<boolean | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   if (!user) return null;
 
   const isSelf = user._id === currentUserId;
+  const roleChanged = !isSelf && role !== user.role;
+  const statusChanged = !isSelf && isActive !== user.isActive;
 
   const isDirty =
     name.trim() !== user.name ||
     phone.trim() !== (user.phone ?? '') ||
-    (!isSelf && (role !== user.role || isActive !== user.isActive));
-
-  const submit = async (update: AdminUserUpdate) => {
-    const success = await onSave(user._id, update);
-    if (success) {
-      onOpenChange(false);
-    }
-  };
+    roleChanged ||
+    statusChanged;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -82,38 +89,92 @@ export function UserEditDialog({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const update: AdminUserUpdate = {};
+    const profile: AdminUserUpdate = {};
 
-    if (name.trim() !== user.name) update.name = name.trim();
+    if (name.trim() !== user.name) profile.name = name.trim();
     if (phone.trim() && phone.trim() !== (user.phone ?? '')) {
-      update.phone = phone.trim();
+      profile.phone = phone.trim();
     }
 
-    if (!isSelf) {
-      if (role !== user.role) update.role = role;
-      if (isActive !== user.isActive) update.isActive = isActive;
-    }
-
-    if (Object.keys(update).length === 0) {
+    if (!profile.name && !profile.phone && !roleChanged && !statusChanged) {
       onOpenChange(false);
       return;
     }
 
-    setPendingUpdate(update);
+    setPendingProfile(profile);
+    setPendingRole(roleChanged ? role : null);
+    setPendingIsActive(statusChanged ? isActive : null);
+    setCurrentPassword('');
+    setPasswordError(null);
 
-    if (update.role) {
-      setStep('confirm-role');
-    } else if (update.isActive === false) {
-      setStep('confirm-deactivate');
-    } else {
-      void submit(update);
+    if (roleChanged || statusChanged) {
+      setStep('confirm');
+      return;
     }
+
+    void submitProfile(profile);
+  };
+
+  const submitProfile = async (update: AdminUserUpdate) => {
+    const success = await onSave(user._id, update);
+    if (success) {
+      onOpenChange(false);
+    }
+  };
+
+  /**
+   * Privilege-plane changes require the acting admin to re-enter their own
+   * password. Profile details are saved first, then the role, so a failed role
+   * change leaves the account's permissions untouched.
+   */
+  const handleConfirm = async () => {
+    if (!currentPassword.trim()) {
+      setPasswordError('Enter your password to continue');
+      return;
+    }
+
+    const profileUpdate: AdminUserUpdate = { ...pendingProfile };
+    if (pendingIsActive !== null) {
+      profileUpdate.isActive = pendingIsActive;
+      profileUpdate.currentPassword = currentPassword;
+    }
+
+    if (Object.keys(profileUpdate).length > 0) {
+      const success = await onSave(user._id, profileUpdate);
+      if (!success) return;
+    }
+
+    if (pendingRole) {
+      const success = await onSaveRole(user._id, {
+        role: pendingRole,
+        currentPassword,
+      });
+      if (!success) return;
+    }
+
+    onOpenChange(false);
   };
 
   const handleDialogChange = (next: boolean) => {
     if (isSaving) return;
     onOpenChange(next);
   };
+
+  const confirmTitle = roleChanged
+    ? statusChanged
+      ? 'Update this user’s access?'
+      : 'Change this user’s role?'
+    : isActive
+      ? 'Reactivate this user?'
+      : 'Deactivate this user?';
+
+  const confirmDescription = roleChanged
+    ? `This changes ${user.name} from ${getRoleLabel(user.role)} to ${getRoleLabel(
+        role
+      )}. Access permissions update immediately.`
+    : isActive
+      ? `${user.name} will be able to sign in again with their existing credentials.`
+      : `${user.name} will no longer be able to sign in. Their data is preserved and the account can be reactivated later.`;
 
   return (
     <Dialog open={open} onOpenChange={handleDialogChange}>
@@ -219,34 +280,56 @@ export function UserEditDialog({
         ) : (
           <div className="flex flex-col gap-5">
             <DialogHeader>
-              <DialogTitle>
-                {step === 'confirm-role' ? 'Change this user’s role?' : 'Deactivate this user?'}
-              </DialogTitle>
-              <DialogDescription>
-                {step === 'confirm-role'
-                  ? `This changes ${user.name} from ${getRoleLabel(user.role)} to ${getRoleLabel(role)}. Access permissions update immediately.`
-                  : `${user.name} will no longer be able to sign in. Their data is preserved and the account can be reactivated later.`}
-              </DialogDescription>
+              <DialogTitle>{confirmTitle}</DialogTitle>
+              <DialogDescription>{confirmDescription}</DialogDescription>
             </DialogHeader>
+
+            <div className="grid gap-2">
+              <Label htmlFor="admin-user-current-password">Your password</Label>
+              <Input
+                id="admin-user-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(event) => {
+                  setCurrentPassword(event.target.value);
+                  if (passwordError) setPasswordError(null);
+                }}
+                aria-invalid={Boolean(passwordError)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Role and status changes require your own password so a stolen
+                session alone cannot change access.
+              </p>
+              {passwordError ? (
+                <p className="text-xs text-destructive">{passwordError}</p>
+              ) : null}
+            </div>
 
             <DialogFooter className="gap-2">
               <Button
                 variant="outline"
-                onClick={() => setStep('form')}
+                onClick={() => {
+                  setCurrentPassword('');
+                  setPasswordError(null);
+                  setStep('form');
+                }}
                 disabled={isSaving}
               >
                 Back
               </Button>
               <Button
-                variant={step === 'confirm-deactivate' ? 'destructive' : 'default'}
-                onClick={() => pendingUpdate && void submit(pendingUpdate)}
+                variant={!roleChanged && !isActive ? 'destructive' : 'default'}
+                onClick={() => void handleConfirm()}
                 disabled={isSaving}
               >
                 {isSaving
                   ? 'Working…'
-                  : step === 'confirm-role'
+                  : roleChanged
                     ? 'Confirm role change'
-                    : 'Deactivate user'}
+                    : isActive
+                      ? 'Reactivate user'
+                      : 'Deactivate user'}
               </Button>
             </DialogFooter>
           </div>

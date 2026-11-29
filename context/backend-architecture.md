@@ -568,15 +568,32 @@ not expose an Add Restaurant action.
 - GET  `/users`
 - GET  `/users/:id`
 - PUT  `/users/:id`
-  - Admin self-protection: if the target is the authenticated admin, changes to
-    `role` or `isActive` are rejected with `400`.
+  - Accepts `name`, `phone`, `isActive`, and `currentPassword`.
+  - `role` is rejected by strict validation (`400`); privilege changes go through
+    the dedicated endpoint below.
+  - Any `isActive` change requires the acting admin's own `currentPassword`
+    (bcrypt-verified). Deactivating another admin also evicts every session of
+    that account via `tokenVersion`.
+  - Admin self-protection: changing your own `isActive` is rejected with `400`.
   - Successful updates write a `user.update` audit entry with before/after
-    snapshots and `changedFields`; self-lockout attempts, missing users, and
-    unexpected failures are audited as `failure`.
+    snapshots and `changedFields`; self-lockout attempts, wrong passwords,
+    missing users, and unexpected failures are audited as `failure`.
+- PUT `/admin/users/:id/role`
+  - Body: `{ role: 'customer' | 'restaurantOwner' | 'admin', currentPassword }`.
+  - Requires the acting admin's own password (re-authentication) so a stolen
+    session cookie alone cannot mint another admin.
+  - Rejects self role changes with `400`; writes a `user.role` audit entry with
+    `changedFields: ['role']`. Failures (wrong password, self-change, missing
+    user, last-admin demotion) are audited too.
+  - The admin plane always keeps at least one active admin: self-changes are
+    blocked and a demotion/deactivation that would leave zero active admins
+    returns `409`.
 - DELETE `/users/:id`
   - Soft-deletes by setting `isActive: false`.
-  - Writes a `user.delete` audit entry with before/after state; missing users
-    are audited as a failure.
+  - Rejects self-deletion (`400`). Deactivating an admin requires
+    `currentPassword` in the optional JSON body.
+  - Writes a `user.delete` audit entry with before/after state; missing users and
+    failed re-authentication are audited as a failure.
 
 ---
 
@@ -585,7 +602,7 @@ not expose an Add Restaurant action.
 - GET `/admin/audit-logs?page=&limit=&action=&targetType=&targetId=&actorId=&outcome=&from=&to=`
   - Admin-only; newest first (`createdAt`, then `_id`).
   - `action`: `restaurant.approve`, `restaurant.reject`, `restaurant.deactivate`,
-    `user.update`, `user.delete`.
+    `user.update`, `user.role`, `user.delete`.
   - `targetType`: `user` | `restaurant`; `outcome`: `success` | `failure`.
   - `from` / `to` accept ISO dates; date-only values expand to UTC start/end of day.
   - Defaults: `page=1`, `limit=20`, max `100`. Invalid or unknown filters return `400`.
@@ -663,6 +680,9 @@ notifications are best-effort and idempotent repeats never duplicate them.
   current device. Because the counter is account-wide, logout and password
   changes end **all** sessions for that account.
 - Role-based access: customer, restaurantOwner, admin
+- Privilege-plane changes (grant/revoke admin, activate/deactivate an account)
+  require the acting admin's own password, and the admin plane always keeps at
+  least one active admin. See **Admin (Users)**.
 - Ownership enforced via `ownerId`
 - Cart, checkout, order and payment-status routes are customer-only; the
   mock webhook is authenticated by its shared secret instead of a session

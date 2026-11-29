@@ -7,6 +7,7 @@ import {
   approveAdminRestaurant,
   rejectAdminRestaurant,
   deactivateAdminRestaurant,
+  updateAdminUserRole,
 } from '../controllers/admin.controller.js';
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
@@ -15,6 +16,7 @@ import {
   adminOrderQuerySchema,
   adminRestaurantQuerySchema,
   adminStatsQuerySchema,
+  adminUserRoleUpdateSchema,
 } from '../utils/validation.js';
 
 const router = Router();
@@ -23,6 +25,12 @@ const router = Router();
 router.use(authenticate, authorize('admin'));
 
 router.get('/audit-logs', validate(adminAuditLogQuerySchema), fetchAdminAuditLogs);
+
+router.put(
+  '/users/:id/role',
+  validate(adminUserRoleUpdateSchema),
+  updateAdminUserRole
+);
 
 router.get(
   '/restaurants',

@@ -16,6 +16,40 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-13 — admin privilege re-authentication:
+  - Added `PUT /api/admin/users/:id/role` (`{ role, currentPassword }`). The
+    acting admin's own password is bcrypt-verified before the role changes, so a
+    stolen session cookie alone can no longer mint another admin.
+  - Removed `role` from the generic user-update schema and from the `updateUser`
+    service whitelist. `PUT /users/:id` now rejects `role` with `400` and accepts
+    only `name`, `phone`, `isActive`, and `currentPassword`.
+  - Any `isActive` change requires `currentPassword`; deactivation also evicts
+    every session of the target via `tokenVersion`.
+  - Blocked self-deletion and required `currentPassword` to delete another admin,
+    because soft delete was otherwise an unguarded path to the same outcome.
+  - Added `assertNotLastActiveAdmin`: a demotion or deactivation that would leave
+    zero active admins returns `409`. Self-changes are blocked first, so this is
+    a structural invariant made explicit.
+  - Added the `user.role` audit action (success and failure entries) and included
+    it in the `/admin/audit-logs` action filter.
+  - Admin UI: `UserEditDialog` requires the acting admin's password at the
+    confirmation step for role and status changes and calls the dedicated role
+    endpoint; `useAdminUsers` exposes `updateUserRole`; `admin.api.ts` adds
+    `updateAdminUserRole`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes; frontend
+    `pnpm exec tsc -b --noEmit` and `pnpm run lint` pass. Live HTTP smoke tests
+    confirmed: `role` on `PUT /users/:id` → `400`; role change with no/wrong
+    password → `400`; with the correct password → `200`; self role change →
+    `400`; `isActive` change with no password → `400` and with the password →
+    `200` (deactivate and reactivate); deleting another admin without a password
+    → `400`, with the password → `200`; self-deletion → `400`; deleting a
+    customer still works without a password; audit entries record success with
+    `changedFields: ['role']` and failures with their reasons. Temporary users
+    and audit rows were removed. A permanent regression test is still blocked on
+    H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/progress-tracker.md`, and `backend-routes.md`.
+
 - Production-readiness fixes L-7, M-4, M-10, and H-12 — auth/session revocation
   and cookie lifetime:
   - Added `User.tokenVersion` (`select: false`, default `0`). Every JWT now
