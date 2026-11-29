@@ -179,9 +179,10 @@
 - Mock external network services (for example Cloudinary in `uploads.test.ts`)
   at the module boundary with `vi.mock`; the suite must never make a real
   network call.
-- Do not encode an unfixed vulnerability as a passing assertion (M-8
-  forgot-password enumeration, M-14 cleanup ordering). Leave a comment
-  explaining why the case is absent until the finding is fixed; once a finding
-  is fixed (for example M-5 magic-byte validation), assert the secure behaviour.
+- Do not encode an unfixed vulnerability as a passing assertion (for example
+  M-14 cleanup ordering). Leave a comment explaining why the case is absent
+  until the finding is fixed; once a finding is fixed (for example M-5
+  magic-byte validation or M-8 non-enumerating reset), assert the secure
+  behaviour.
 - Run `pnpm test` and `pnpm run test:typecheck` before committing. Frontend and
   end-to-end coverage is still pending (H-4/H-5).

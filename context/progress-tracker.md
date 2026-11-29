@@ -16,6 +16,26 @@ change.
 
 ## Completed
 
+- Security fix M-8 — non-enumerating password reset:
+  - `POST /api/auth/forgot-password` now always returns `200` with the same
+    generic message (`If an account exists with that email, a password reset
+    link has been sent.`) for registered and unregistered emails; the response
+    never contains the reset token.
+  - `requestPasswordReset()` returns `null` for an unknown account and only
+    generates/stores a one-hour token when the account exists. Outside tests
+    the token is written to the server log so the developer flow still works
+    without email delivery.
+  - Added `forgotPasswordEmailRateLimiter` (10 requests / 15 min per normalised
+    email) after the existing per-IP limiter; every request counts because the
+    endpoint always answers `200`.
+  - **Verification:** `auth-sessions.test.ts` adds 3 tests (identical generic
+    response for known/unknown, token stored only for existing accounts,
+    per-email limit across IPs) and the reset-flow test now obtains the token
+    from the service. Backend 120 tests across 16 files; backend typechecks and
+    frontend lint pass.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
 - Security fix M-5 — content-based upload validation:
   - Added `backend/src/utils/image-validation.ts`: `normalizeImage()` decodes
     the upload with `sharp`, derives the real format from the bytes, allows
@@ -29,7 +49,7 @@ change.
   - The frontend `accept` list and client-side type check match the allowlist.
   - **Verification:** `uploads.test.ts` → 13 tests (renamed HTML, SVG declared
     and disguised, truncated PNG, MIME mismatch, 25MP cap, JPEG/WebP/GIF
-    re-encoding, replacement cleanup). Backend 117 tests across 16 files;
+    re-encoding, replacement cleanup). Backend 120 tests across 16 files;
     backend/frontend typecheck and frontend lint pass.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
@@ -47,13 +67,15 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 117 regression tests across 16 files protect the shipped fixes and the core
+  - 120 regression tests across 16 files protect the shipped fixes and the core
     flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
     JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
-    M-2/M-4/M-10 session revocation, M-9 atomic reset-token claim, M-12 search
-    caps, `auth-sessions.test.ts` (registration rules, login success/failure
-    and generic errors, deactivated accounts, `/auth/me` probes, role guards
-    and owner scoping, current-password enforcement, HTTP password-reset flow),
+    M-2/M-4/M-10 session revocation, M-8 non-enumerating forgot-password, M-9
+    atomic reset-token claim, M-12 search caps, `auth-sessions.test.ts`
+    (registration rules, login success/failure and generic errors, deactivated
+    accounts, `/auth/me` probes, role guards and owner scoping,
+    current-password enforcement, non-enumerating forgot-password, HTTP
+    password-reset flow),
     `pricing.test.ts` (tax/fee/rounding unit tests), `checkout-pricing.test.ts`
     (server-authoritative pricing, multi-restaurant split, pending-payment
     resume, availability/address validation, cart locking),
@@ -69,13 +91,12 @@ change.
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 16 files, 117 tests passed (~34s) against a
+  - **Verification:** `pnpm test` → 16 files, 120 tests passed (~36s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
-  - **Still open:** forgot-password enumeration (blocked on M-8), order
-    read/cancel ownership, order-cap behavior (M-15), asset cleanup ordering
-    (M-14), frontend Vitest + React Testing Library, Playwright e2e, and CI
-    (H-5).
+  - **Still open:** order read/cancel ownership, order-cap behavior (M-15),
+    asset cleanup ordering (M-14), frontend Vitest + React Testing Library,
+    Playwright e2e, and CI (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 

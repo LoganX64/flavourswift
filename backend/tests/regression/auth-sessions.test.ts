@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { Order } from '../../src/models/Order.js';
 import { User } from '../../src/models/User.js';
+import { PASSWORD_RESET_REQUEST_MESSAGE } from '../../src/controllers/auth.controller.js';
+import { requestPasswordReset } from '../../src/services/auth.service.js';
 import { app, cookieHeader, login } from '../helpers/http.js';
 import {
   createTestOrder,
@@ -46,11 +48,7 @@ const postAs = (path: string, ip: string, cookie?: string) => {
  * - login success/failure, deactivated accounts, non-enumerating errors
  * - the `/auth/me` session probe for guests and signed-in users
  * - role guards and owner scoping
- * - password reset over HTTP
- *
- * The forgot-password enumeration case (M-8) is intentionally not asserted:
- * the endpoint still returns `404` for an unknown email until that finding is
- * fixed, so a test here would lock in the leak.
+ * - password reset over HTTP, including non-enumerating forgot-password (M-8)
  */
 describe('registration', () => {
   it('creates a customer without exposing credentials', async () => {
@@ -320,20 +318,15 @@ describe('password reset over HTTP', () => {
     }
   });
 
-  it('issues a token in non-production and resets the password once', async () => {
+  it('resets the password once with a token issued out of band', async () => {
     const user = await createTestUser();
 
-    const requestReset = await postAs(
-      '/api/auth/forgot-password',
-      '198.51.100.89'
-    ).send({ email: user.email });
+    // M-8: the token is never returned over HTTP. A developer reads it from the
+    // server log; the test calls the service directly.
+    const token = await requestPasswordReset(user.email);
+    if (!token) throw new Error('Expected a reset token for an existing account');
 
-    expect(requestReset.status).toBe(200);
-    const token = requestReset.body.data.resetToken as string;
-    expect(token).toBeTruthy();
-
-    // The dev flow stores a one-hour expiry (M-3 keeps the token out of HTTP
-    // responses in production).
+    // The flow stores a one-hour expiry.
     const stored = await User.findById(user._id)
       .select('+resetPasswordExpires')
       .lean();
@@ -366,6 +359,77 @@ describe('password reset over HTTP', () => {
     expect(replay.body).toEqual({
       success: false,
       message: 'Token is invalid or has expired',
+    });
+  });
+
+  it('returns the same generic 200 response for known and unknown emails (M-8)', async () => {
+    const user = await createTestUser();
+
+    const known = await postAs(
+      '/api/auth/forgot-password',
+      '198.51.100.100'
+    ).send({ email: user.email });
+    const unknown = await postAs(
+      '/api/auth/forgot-password',
+      '198.51.100.101'
+    ).send({ email: 'no-such-account@example.com' });
+
+    expect(known.status).toBe(200);
+    expect(unknown.status).toBe(200);
+    expect(known.body).toEqual({
+      success: true,
+      message: PASSWORD_RESET_REQUEST_MESSAGE,
+    });
+    // Byte-for-byte identical: no token, no extra fields, no different wording.
+    expect(unknown.body).toEqual(known.body);
+  });
+
+  it('issues a reset token only for an existing account (M-8)', async () => {
+    const user = await createTestUser();
+
+    const known = await postAs(
+      '/api/auth/forgot-password',
+      '198.51.100.102'
+    ).send({ email: user.email });
+    expect(known.status).toBe(200);
+
+    const stored = await User.findById(user._id)
+      .select('+resetPasswordToken +resetPasswordExpires')
+      .lean();
+    expect(stored?.resetPasswordToken).toMatch(/^[a-f0-9]{64}$/);
+    expect(stored?.resetPasswordExpires).toBeInstanceOf(Date);
+
+    const unknownEmail = 'never-registered@example.com';
+    const unknown = await postAs(
+      '/api/auth/forgot-password',
+      '198.51.100.103'
+    ).send({ email: unknownEmail });
+    expect(unknown.status).toBe(200);
+    expect(await User.findOne({ email: unknownEmail })).toBeNull();
+  });
+
+  it('rate limits repeated requests for the same email across different IPs (M-8)', async () => {
+    const email = 'reset-flood-target@example.com';
+
+    // Distinct source IPs so only the per-email limiter can trigger.
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await postAs(
+        '/api/auth/forgot-password',
+        `203.0.113.${201 + attempt}`
+      ).send({ email });
+
+      expect(response.status).toBe(200);
+    }
+
+    const blocked = await postAs(
+      '/api/auth/forgot-password',
+      '203.0.113.211'
+    ).send({ email });
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({
+      success: false,
+      message: 'Too many authentication attempts. Please try again later.',
     });
   });
 });

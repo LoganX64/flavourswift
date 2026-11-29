@@ -102,6 +102,19 @@ export const loginEmailRateLimiter = createLimiter({
   keyGenerator: normalizedEmailKey,
 });
 
+/**
+ * Forgot-password requests are limited per normalised email in addition to the
+ * per-IP limit, so an attacker cannot probe account existence or spam a
+ * victim's inbox from many IPs. Unlike login, every request counts: the
+ * endpoint always answers `200`, so `skipSuccessfulRequests` must stay off.
+ */
+export const forgotPasswordEmailRateLimiter = createLimiter({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 10,
+  message: MESSAGES.auth,
+  keyGenerator: normalizedEmailKey,
+});
+
 /** Mock payment webhook: 30 requests per minute per IP. */
 export const webhookRateLimiter = createLimiter({
   windowMs: ONE_MINUTE,

@@ -96,11 +96,14 @@ export const loginUser = async (email: string, password: string) => {
 /**
  * Generate a password reset token and save it to the user record.
  * In a real-world scenario, this would trigger an email.
+ *
+ * Returns `null` when no account exists. Callers must respond identically in
+ * that case so the endpoint cannot be used to enumerate registered emails.
  */
-export const requestPasswordReset = async (email: string) => {
+export const requestPasswordReset = async (email: string): Promise<string | null> => {
   const user = await User.findOne({ email: email.toLowerCase() });
   if (!user) {
-    throw new AppError('No user found with that email address', 404);
+    return null;
   }
 
   // Generate random token

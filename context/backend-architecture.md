@@ -231,7 +231,11 @@ The cookie's `expires` is derived from the signed JWT's `exp` claim, so
 `utils/authCookie.ts`, and set/clear use the same attributes (`httpOnly`,
 `secure` in production, `SameSite=Strict`, `Path=/`).
 Password reset endpoints are disabled in production until email delivery is
-configured; development reset tokens are never returned in production.
+configured. `POST /auth/forgot-password` always answers `200` with the same
+generic message whether or not the email is registered (M-8); it stores a
+one-hour token only for existing accounts and never returns the token over HTTP.
+Outside tests the token is written to the server log so the developer flow works
+without email delivery. Requests are limited per IP and per normalised email.
 `resetUserPassword` claims the token and writes the new password in a single
 atomic `findOneAndUpdate` (token hash + future expiry in the filter, `$set`
 password, `$unset` reset fields, `$inc` `tokenVersion`), so a token is
@@ -762,6 +766,7 @@ notifications are best-effort and idempotent repeats never duplicate them.
   - 300 requests / 15 min on `/api/*` (health probes and CORS preflights are skipped)
   - 10 failed login attempts / 15 min per IP **and** per normalised email
   - 10 register / forgot-password / reset-password attempts / 15 min per IP
+  - 10 forgot-password attempts / 15 min per normalised email (M-8)
   - 30 webhook requests / min per IP
   - 60 public catalog/search requests / min per IP
 - Rejections return `429 { success: false, message }` with standard

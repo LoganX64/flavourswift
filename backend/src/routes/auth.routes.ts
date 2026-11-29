@@ -5,6 +5,7 @@ import { loginSchema, userRegistrationSchema, forgotPasswordSchema, resetPasswor
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 import {
   authIpRateLimiter,
+  forgotPasswordEmailRateLimiter,
   loginEmailRateLimiter,
   loginIpRateLimiter,
 } from '../middleware/rateLimit.middleware.js';
@@ -17,7 +18,13 @@ router.post('/logout', optionalAuthenticate, logout);
 router.get('/me', optionalAuthenticate, getMe);
 
 // Password Reset
-router.post('/forgot-password', authIpRateLimiter, validate(forgotPasswordSchema), forgotPassword);
+router.post(
+  '/forgot-password',
+  authIpRateLimiter,
+  forgotPasswordEmailRateLimiter,
+  validate(forgotPasswordSchema),
+  forgotPassword
+);
 router.post('/reset-password/:token', authIpRateLimiter, validate(resetPasswordSchema), resetPassword);
 router.put('/update-password', authenticate, validate(updatePasswordSchema), updatePassword);
 

@@ -15,6 +15,7 @@ describe('M-9 atomic password-reset token claim', () => {
   it('lets exactly one concurrent reset with the same token succeed', async () => {
     const user = await createTestUser();
     const token = await requestPasswordReset(user.email);
+    if (!token) throw new Error('Expected a reset token for an existing account');
 
     const firstPassword = 'NewPassword1!';
     const secondPassword = 'NewPassword2!';
@@ -53,6 +54,7 @@ describe('M-9 atomic password-reset token claim', () => {
   it('rejects reuse of a consumed token', async () => {
     const user = await createTestUser();
     const token = await requestPasswordReset(user.email);
+    if (!token) throw new Error('Expected a reset token for an existing account');
 
     await resetUserPassword(token, 'NewPassword1!');
 

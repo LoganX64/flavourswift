@@ -91,6 +91,14 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
 };
 
 /**
+ * Returned by `forgot-password` for every request, whether or not the email is
+ * registered. The wording must stay identical in both cases: any difference is
+ * an account-enumeration oracle.
+ */
+export const PASSWORD_RESET_REQUEST_MESSAGE =
+  'If an account exists with that email, a password reset link has been sent.';
+
+/**
  * POST /auth/forgot-password — Request a password reset token.
  */
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
@@ -105,12 +113,20 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     const { email } = req.body;
     const resetToken = await requestPasswordReset(email);
 
-    // In production, you would not return the token in the response.
-    // It would be sent via email. For development/testing, we return it.
+    // The token is never returned over HTTP (M-8/M-3): that would reveal
+    // whether the account exists. Outside tests, write it to the server log so
+    // a developer can still complete the flow without email delivery.
+    if (process.env.NODE_ENV !== 'test') {
+      console.info(
+        resetToken
+          ? `[auth] Password reset token for ${email}: ${resetToken}`
+          : `[auth] Password reset requested for an unknown email: ${email}`
+      );
+    }
+
     res.status(200).json({
       success: true,
-      message: 'Password reset token generated',
-      data: { resetToken },
+      message: PASSWORD_RESET_REQUEST_MESSAGE,
     });
   } catch (error) {
     next(error);
