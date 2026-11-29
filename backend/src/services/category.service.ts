@@ -1,17 +1,22 @@
 import { Category, ICategory } from '../models/Category.js';
 import { Restaurant } from '../models/Restaurant.js';
+import type { ClientSession } from 'mongoose';
 import { AppError } from '../utils/AppError.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
   categoryLimitMessage,
 } from '../utils/demo-limits.js';
 
-const assertCategoryCapacity = async (restaurantId: string) => {
+const assertCategoryCapacity = async (
+  restaurantId: string,
+  session: ClientSession | null
+) => {
   const activeCount = await Category.countDocuments({
     restaurantId,
     isActive: true,
-  });
+  }).session(session);
   assertWithinDemoLimit(
     activeCount,
     DEMO_LIMITS.categoriesPerRestaurant,
@@ -22,29 +27,37 @@ const assertCategoryCapacity = async (restaurantId: string) => {
 /**
  * Create a new category for a restaurant.
  * If a soft-deleted category with the same name exists, reactivate it.
+ *
+ * The duplicate-name lookup, cap count, and write all run under one lock so
+ * concurrent creates cannot both pass the cap (M-16).
  */
 export const createCategory = async (restaurantId: string, data: Partial<ICategory>) => {
-  // Check for any existing record (active or soft-deleted) with the same name
-  const existing = await Category.findOne({ restaurantId, name: data.name });
+  return withDemoCapLock(`categories:${restaurantId}`, async (session) => {
+    // Check for any existing record (active or soft-deleted) with the same name
+    const existing = await Category.findOne({
+      restaurantId,
+      name: data.name,
+    }).session(session);
 
-  if (existing) {
-    if (existing.isActive) {
-      // Truly a duplicate — reject
-      throw new AppError('Category with this name already exists', 400);
+    if (existing) {
+      if (existing.isActive) {
+        // Truly a duplicate — reject
+        throw new AppError('Category with this name already exists', 400);
+      }
+      // Reactivating makes the category visible again, so it counts against the cap.
+      await assertCategoryCapacity(restaurantId, session);
+      existing.isActive = true;
+      if (data.description !== undefined) existing.description = data.description;
+      await existing.save({ session });
+      return existing.toObject();
     }
-    // Reactivating makes the category visible again, so it counts against the cap.
-    await assertCategoryCapacity(restaurantId);
-    existing.isActive = true;
-    if (data.description !== undefined) existing.description = data.description;
-    await existing.save();
-    return existing.toObject();
-  }
 
-  await assertCategoryCapacity(restaurantId);
+    await assertCategoryCapacity(restaurantId, session);
 
-  const category = new Category({ ...data, restaurantId });
-  await category.save();
-  return category.toObject();
+    const category = new Category({ ...data, restaurantId });
+    await category.save({ session });
+    return category.toObject();
+  });
 };
 
 /**

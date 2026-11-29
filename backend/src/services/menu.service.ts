@@ -2,6 +2,7 @@ import { MenuItem, IMenuItem } from '../models/MenuItem.js';
 import { Restaurant } from '../models/Restaurant.js';
 import { AppError } from '../utils/AppError.js';
 import { deleteImage } from '../utils/cloudinary.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
 import { escapeRegex, roundCurrency, toPublicMenuItem } from '../utils/catalog.js';
 import {
   DEMO_LIMITS,
@@ -19,22 +20,25 @@ export const createMenuItem = async (
     throw new AppError('Restaurant not found or unauthorized', 403);
   }
 
-  const itemCount = await MenuItem.countDocuments({
-    restaurantId: restaurant._id,
-    isDeleted: { $ne: true },
-  });
-  assertWithinDemoLimit(
-    itemCount,
-    DEMO_LIMITS.menuItemsPerRestaurant,
-    menuItemLimitMessage()
-  );
+  return withDemoCapLock(`menu-items:${restaurant._id}`, async (session) => {
+    // Re-count inside the lock so concurrent creates cannot both pass (M-16).
+    const itemCount = await MenuItem.countDocuments({
+      restaurantId: restaurant._id,
+      isDeleted: { $ne: true },
+    }).session(session);
+    assertWithinDemoLimit(
+      itemCount,
+      DEMO_LIMITS.menuItemsPerRestaurant,
+      menuItemLimitMessage()
+    );
 
-  const menuItem = new MenuItem({
-    ...data,
-    restaurantId: restaurant._id,
+    const menuItem = new MenuItem({
+      ...data,
+      restaurantId: restaurant._id,
+    });
+    await menuItem.save({ session });
+    return menuItem.toObject();
   });
-  await menuItem.save();
-  return menuItem.toObject();
 };
 
 export const getAllMenuItems = async (restaurantId?: string) => {

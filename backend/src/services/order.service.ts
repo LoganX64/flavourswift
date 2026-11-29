@@ -160,15 +160,6 @@ export const placeOrderFromCart = async (
     return loadCheckoutResponse(existingPayment, true);
   }
 
-  // Lifetime cap (M-15): every order counts, including cancelled and rejected
-  // ones. Cancelling does not free a slot, so the demo cap cannot be bypassed.
-  const orderCount = await Order.countDocuments({ userId });
-  assertWithinDemoLimit(
-    orderCount,
-    DEMO_LIMITS.ordersPerCustomer,
-    orderLimitMessage()
-  );
-
   const cart = await Cart.findOne({ userId }).lean();
   if (!cart || cart.items.length === 0) {
     throw new AppError('Cart is empty', 400);
@@ -244,6 +235,19 @@ export const placeOrderFromCart = async (
     group.items.push(line);
     groups.set(key, group);
   }
+
+  // Lifetime cap (M-15): every order counts, including cancelled and rejected
+  // ones. A checkout inserts one order per restaurant, so account for every
+  // order it is about to create. Concurrent checkouts for the same customer are
+  // serialised by the unique pending-payment index
+  // (`uniq_pending_payment_per_user`): the loser's transaction aborts and it
+  // resumes the winner's payment instead of inserting extra orders (M-16).
+  const orderCount = await Order.countDocuments({ userId });
+  assertWithinDemoLimit(
+    orderCount + groups.size - 1,
+    DEMO_LIMITS.ordersPerCustomer,
+    orderLimitMessage()
+  );
 
   const addressSnapshot = {
     addressLine: address.addressLine,
@@ -331,7 +335,7 @@ export const placeOrderFromCart = async (
       ]).catch(() => undefined);
     }
 
-    if (isPendingPaymentConflict(error)) {
+    if (isPendingPaymentConflict(error) || isTransientTransactionError(error)) {
       const concurrentPayment = await Payment.findOne({
         userId,
         status: 'PENDING',

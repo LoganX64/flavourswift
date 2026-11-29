@@ -30,6 +30,13 @@ const detectTransactionSupport = async (): Promise<boolean> => {
 };
 
 /**
+ * True when the connected MongoDB deployment supports multi-document
+ * transactions (a replica set or mongos).
+ */
+export const supportsTransactions = (): Promise<boolean> =>
+  detectTransactionSupport();
+
+/**
  * Opens a transaction when the connected MongoDB deployment supports one.
  *
  * Development-only fallback: a standalone local MongoDB cannot run

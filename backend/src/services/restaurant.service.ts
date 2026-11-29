@@ -18,6 +18,7 @@ import {
 } from '../utils/catalog.js';
 import { notifyOrderEvent } from './order-notification.service.js';
 import { paginationMeta } from '../utils/pagination.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -40,16 +41,20 @@ export const createRestaurant = async (ownerId: string, data: Partial<IRestauran
     throw new AppError('Only restaurant owners can create restaurants', 403);
   }
 
-  const restaurantCount = await Restaurant.countDocuments({});
-  assertWithinDemoLimit(
-    restaurantCount,
-    DEMO_LIMITS.restaurants,
-    restaurantLimitMessage()
-  );
+  return withDemoCapLock('restaurants', async (session) => {
+    // The cap is re-counted inside the lock so concurrent creates cannot both
+    // observe `limit - 1` (M-16).
+    const restaurantCount = await Restaurant.countDocuments({}).session(session);
+    assertWithinDemoLimit(
+      restaurantCount,
+      DEMO_LIMITS.restaurants,
+      restaurantLimitMessage()
+    );
 
-  const restaurant = new Restaurant({ ...data, ownerId });
-  await restaurant.save();
-  return restaurant.toObject();
+    const restaurant = new Restaurant({ ...data, ownerId });
+    await restaurant.save({ session });
+    return restaurant.toObject();
+  });
 };
 
 /**

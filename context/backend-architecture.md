@@ -413,6 +413,19 @@ keep a shared installation from growing without bound:
   `menu.service.ts`, `order.service.ts` and `user.service.ts`, never only in
   the UI.
 - Only creates are capped. Updates, deletes and soft deletes are not.
+- **Concurrency (M-16):** the capped creates call
+  `utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a replica set the
+  callback runs inside a transaction that increments a per-scope `DemoLock`
+  document first, so a concurrent cap operation on the same scope hits a write
+  conflict and the driver's `withTransaction` retries against committed data.
+  The count is always recomputed, so soft deletes and reactivations cannot
+  drift it. Standalone dev MongoDB (no transactions) serialises the same scope
+  with an in-process keyed mutex; production refuses the fallback and returns
+  `500` without a replica set, matching checkout.
+- Checkout reserves one slot per order it will insert
+  (`orderCount + groups.size - 1`), and concurrent checkouts for one customer
+  are serialised by the `uniq_pending_payment_per_user` partial unique index:
+  the loser resumes the winner's pending payment instead of adding orders.
 - Categories count when `isActive: true`; creating or reactivating beyond the
   cap returns `409`.
 - Menu items count when `isDeleted !== true`.

@@ -111,6 +111,11 @@
   enumerate accounts. Lock after 5 consecutive failures with exponential backoff,
   clear on success, keep the `429` message generic, and notify the real owner
   only when the lock first engages. See `auth.service.ts` (M-7).
+- Demo caps (`utils/demo-limits.ts`) are count-then-insert checks, so any create
+  that enforces one must go through `utils/demo-cap-lock.ts#withDemoCapLock` and
+  pass its session to the count and the write. Never re-introduce a bare
+  `countDocuments` followed by `save()` for a capped collection. Checkout must
+  reserve a slot per order it inserts. See M-16.
 
 ---
 
@@ -189,10 +194,9 @@
 - Mock external network services (for example Cloudinary in `uploads.test.ts`)
   at the module boundary with `vi.mock`; the suite must never make a real
   network call.
-- Do not encode an unfixed vulnerability as a passing assertion (for example
-  M-14 cleanup ordering). Leave a comment explaining why the case is absent
-  until the finding is fixed; once a finding is fixed (for example M-5
-  magic-byte validation or M-8 non-enumerating reset), assert the secure
-  behaviour.
+- Do not encode an unfixed vulnerability as a passing assertion. Leave a comment
+  explaining why the case is absent until the finding is fixed; once a finding is
+  fixed (for example M-5 magic-byte validation or M-8 non-enumerating reset),
+  assert the secure behaviour.
 - Run `pnpm test` and `pnpm run test:typecheck` before committing. Frontend and
   end-to-end coverage is still pending (H-4/H-5).

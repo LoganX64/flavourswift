@@ -16,6 +16,33 @@ change.
 
 ## Completed
 
+- Demo-limits fix M-16 — caps are enforced atomically under concurrency:
+  - Added `backend/src/models/DemoLock.ts` and
+    `backend/src/utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a
+    replica set the count re-check and insert run inside a transaction that
+    increments a per-scope lock document first, so concurrent cap operations
+    conflict and the driver's `withTransaction` retries against committed data.
+    The count is always recomputed, so soft deletes/reactivations cannot drift
+    it.
+  - `createRestaurant`, `createCategory`, `createMenuItem`, and `createUser`
+    now run through the lock; the category path also serialises its
+    duplicate-name lookup and reactivation. Standalone dev MongoDB falls back
+    to an in-process keyed mutex; production refuses the fallback without a
+    replica set.
+  - Checkout now reserves a slot per order it will insert
+    (`orderCount + groups.size - 1`), and the checkout catch treats transient
+    write conflicts like pending-payment conflicts so concurrent checkouts
+    resume the winner's payment instead of adding orders.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm run test:typecheck` pass. `pnpm test` → 21 files, 158 tests passed.
+    `demo-caps-concurrency.test.ts` adds seven tests: concurrent creates for
+    categories, menu items, restaurants, and customer accounts never exceed
+    their caps; a multi-restaurant checkout that would exceed the order cap is
+    rejected; one below the cap inserts every order; and two concurrent
+    checkouts produce one order plus one resumed payment.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
 - Demo-limits fix M-15 — order cap is explicitly a lifetime cap:
   - `placeOrderFromCart` in `backend/src/services/order.service.ts` keeps
     counting every order for the customer, including `cancelled` and
@@ -193,12 +220,14 @@ change.
     stable ordering, and invalid-query `400`s), `login-lockout.test.ts`
     (M-7 threshold lock, unknown-email parity, reset/expiry, notification, and
     exponential backoff), `menu-image-cleanup.test.ts` (M-14
-    commit-before-delete ordering for menu updates and deletes), and
-    `order-cap.test.ts` (M-15 lifetime order cap counts cancelled orders).
+    commit-before-delete ordering for menu updates and deletes),
+    `order-cap.test.ts` (M-15 lifetime order cap counts cancelled orders), and
+    `demo-caps-concurrency.test.ts` (M-16 concurrent capped creates,
+    multi-restaurant order accounting, and concurrent checkout serialisation).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 20 files, 151 tests passed (~37s) against a
+  - **Verification:** `pnpm test` → 21 files, 158 tests passed (~37s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, frontend Vitest + React

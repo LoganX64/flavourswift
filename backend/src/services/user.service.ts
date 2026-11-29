@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import type { ClientSession } from 'mongoose';
 import { User, IUser } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import type { AuditActorContext } from '../utils/audit.js';
@@ -6,6 +7,7 @@ import { deleteImage, destroyImage } from '../utils/cloudinary.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
 import { escapeRegex } from '../utils/catalog.js';
 import { paginationMeta } from '../utils/pagination.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
 import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
@@ -38,29 +40,44 @@ const changedUserFields = (
 export const createUser = async (userData: Partial<IUser>) => {
   const role = userData.role || 'customer';
 
-  if (role === 'customer') {
-    const customerCount = await User.countDocuments({ role: 'customer' });
-    assertWithinDemoLimit(
-      customerCount,
-      DEMO_LIMITS.customers,
-      customerLimitMessage()
-    );
-  }
-
   const existingUser = await User.findOne({ email: userData.email });
   if (existingUser) {
     throw new AppError('User with this email already exists', 409);
   }
 
+  // Hash before opening the transaction: bcrypt is deliberately slow and must
+  // not extend the cap lock window.
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(userData.password as string, salt);
 
-  const user = new User({ ...userData, password: hashedPassword });
-  await user.save();
+  const insert = async (session: ClientSession | null) => {
+    if (role === 'customer') {
+      // Re-count inside the lock so concurrent registrations cannot both pass
+      // the customer cap (M-16).
+      const customerCount = await User.countDocuments({
+        role: 'customer',
+      }).session(session);
+      assertWithinDemoLimit(
+        customerCount,
+        DEMO_LIMITS.customers,
+        customerLimitMessage()
+      );
+    }
 
-  const userObject = user.toObject();
-  delete userObject.password;
-  return userObject;
+    const user = new User({ ...userData, password: hashedPassword });
+    await user.save({ session });
+
+    const userObject = user.toObject();
+    delete userObject.password;
+    return userObject;
+  };
+
+  // Only customer accounts are capped; owners and admins bypass the lock.
+  if (role !== 'customer') {
+    return insert(null);
+  }
+
+  return withDemoCapLock('customers', insert);
 };
 
 export interface AdminUserFilters {
