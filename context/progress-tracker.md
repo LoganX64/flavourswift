@@ -29,7 +29,7 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 64 regression tests across 12 files protect the shipped fixes and the core
+  - 111 regression tests across 16 files protect the shipped fixes and the core
     flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
     JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
     M-2/M-4/M-10 session revocation, M-9 atomic reset-token claim, M-12 search
@@ -38,18 +38,25 @@ change.
     and owner scoping, current-password enforcement, HTTP password-reset flow),
     `pricing.test.ts` (tax/fee/rounding unit tests), `checkout-pricing.test.ts`
     (server-authoritative pricing, multi-restaurant split, pending-payment
-    resume, availability/address validation, cart locking), and
+    resume, availability/address validation, cart locking),
     `payments-mock.test.ts` (demo-confirm flag gate, ownership, MOCK-only,
-    SUCCESS/FAILED outcomes, webhook secret and idempotency).
+    SUCCESS/FAILED outcomes, webhook secret and idempotency),
+    `catalog-pagination.test.ts` (pagination, four sort orders, facets,
+    filters, escaped search, invalid queries), `admin-audit.test.ts`
+    (moderation visibility + audit rows, password-gated user actions, self
+    guards, user projections, audit feed, stats), `uploads.test.ts`
+    (Cloudinary mocked; MIME/size gates and avatar replacement), and
+    `payload-limits.test.ts` (100kb parser caps and malformed JSON).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 12 files, 64 tests passed (~19s) against a
+  - **Verification:** `pnpm test` → 16 files, 111 tests passed (~28s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
-  - **Still open:** admin/audit and upload tests, forgot-password enumeration
-    (blocked on M-8), catalog pagination/facets, payload/file-size limits,
-    frontend Vitest + React Testing Library, Playwright e2e, and CI (H-5).
+  - **Still open:** forgot-password enumeration (blocked on M-8), order
+    read/cancel ownership, order-cap behavior (M-15), magic-byte upload
+    validation (M-5), asset cleanup ordering (M-14), frontend Vitest + React
+    Testing Library, Playwright e2e, and CI (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 

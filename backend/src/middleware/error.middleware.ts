@@ -74,6 +74,23 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
     return;
   }
 
+  // ── Body parser errors (oversized or malformed bodies) ───────
+  if (err.type === 'entity.too.large') {
+    res.status(413).json({
+      success: false,
+      message: 'Request payload too large',
+    });
+    return;
+  }
+
+  if (err.type === 'entity.parse.failed') {
+    res.status(400).json({
+      success: false,
+      message: 'Invalid JSON payload',
+    });
+    return;
+  }
+
   // ── Multer errors (file upload issues) ───────────────────────
   if (err.name === 'MulterError') {
     let message = err.message;

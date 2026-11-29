@@ -49,11 +49,15 @@ export const createTestUser = async (input: TestUserInput = {}) => {
 interface TestRestaurantInput {
   name?: string;
   city?: string;
+  pincode?: string;
   cuisines?: string[];
   isApproved?: boolean;
   isActive?: boolean;
   rating?: number;
   deliveryFee?: number;
+  estimatedDeliveryTime?: number;
+  /** Explicit creation time so `newest` sorting is deterministic. */
+  createdAt?: Date;
 }
 
 export const createTestRestaurant = async (
@@ -66,13 +70,14 @@ export const createTestRestaurant = async (
     addressLine: '1 Test Street',
     city: input.city ?? 'Testville',
     state: 'TS',
-    pincode: '123456',
+    pincode: input.pincode ?? '123456',
     cuisines: input.cuisines ?? ['Test'],
     isApproved: input.isApproved ?? true,
     isActive: input.isActive ?? true,
     rating: input.rating ?? 4.2,
     deliveryFee: input.deliveryFee ?? 2.99,
-    estimatedDeliveryTime: 30,
+    estimatedDeliveryTime: input.estimatedDeliveryTime ?? 30,
+    ...(input.createdAt ? { createdAt: input.createdAt } : {}),
   });
 };
 
