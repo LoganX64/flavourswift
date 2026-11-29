@@ -328,6 +328,12 @@ never capped.
 - PUT    `/categories/:id`
 - DELETE `/categories/:id`
 
+`GET /categories/restaurant/:restaurantId` is public but only returns categories
+when the restaurant is `isApproved: true` and `isActive: true`; otherwise it
+returns `404` so the taxonomy of a pending, rejected, or deactivated restaurant
+cannot be enumerated. The owner-scoped `GET /categories/me` is unaffected and
+still works for non-public restaurants.
+
 ---
 
 ## Demo Limits

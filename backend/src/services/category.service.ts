@@ -1,4 +1,5 @@
 import { Category, ICategory } from '../models/Category.js';
+import { Restaurant } from '../models/Restaurant.js';
 import { AppError } from '../utils/AppError.js';
 import {
   DEMO_LIMITS,
@@ -51,6 +52,27 @@ export const createCategory = async (restaurantId: string, data: Partial<ICatego
  */
 export const getCategoriesByRestaurantId = async (restaurantId: string) => {
   return Category.find({ restaurantId, isActive: true }).sort({ name: 1 }).lean();
+};
+
+/**
+ * Public categories for a restaurant. Only approved and active restaurants are
+ * visible; anything else is reported as missing so the category taxonomy of a
+ * pending, rejected, or deactivated restaurant cannot be enumerated.
+ */
+export const getPublicCategoriesByRestaurantId = async (restaurantId: string) => {
+  const restaurant = await Restaurant.findOne({
+    _id: restaurantId,
+    isApproved: true,
+    isActive: true,
+  })
+    .select('_id')
+    .lean();
+
+  if (!restaurant) {
+    throw new AppError('Restaurant not found', 404);
+  }
+
+  return getCategoriesByRestaurantId(restaurantId);
 };
 
 /**

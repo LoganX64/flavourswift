@@ -16,6 +16,22 @@ change.
 
 ## Completed
 
+- Production-readiness fix M-1 — public category authorization:
+  - Added `getPublicCategoriesByRestaurantId` in `category.service.ts`. It
+    requires the restaurant to be `isApproved: true` and `isActive: true` and
+    returns `404 Restaurant not found` otherwise, so non-public category
+    taxonomies cannot be enumerated.
+  - The public controller now uses the guarded function. The owner-scoped
+    `GET /categories/me` still uses `getCategoriesByRestaurantId` directly and
+    remains usable for pending or deactivated restaurants.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
+    created temporary unapproved and inactive restaurants with active
+    categories: both returned `404`; a public restaurant returned `200` with its
+    categories; a missing id returned `404` with the standard JSON envelope; a
+    malformed id returned `400`. Temporary records were removed. A permanent
+    regression test is still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fix H-10 — JSON 404 for unknown API routes:
   - Added a catch-all handler after all `/api` routes and before
     `errorHandler` in `server.ts`, returning
