@@ -53,6 +53,21 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 ---
 
+## login_attempts
+
+Per-account failed-login counter (M-7). Keyed by normalised email so unknown
+addresses are tracked identically to real ones.
+
+- _id
+- email (unique, lowercased)
+- failedAttempts
+- firstFailedAt
+- lastFailedAt
+- lockedUntil (null when not locked)
+- expiresAt (TTL index with `expireAfterSeconds: 0`)
+
+---
+
 ## addresses
 
 - _id
@@ -230,6 +245,13 @@ The cookie's `expires` is derived from the signed JWT's `exp` claim, so
 `JWT_EXPIRES_IN` controls both lifetimes. Cookie options live in
 `utils/authCookie.ts`, and set/clear use the same attributes (`httpOnly`,
 `secure` in production, `SameSite=Strict`, `Path=/`).
+Failed logins are counted per normalised email in `login_attempts` (model
+`LoginAttempt`, TTL-cleaned). Five consecutive failures lock the address for
+15 minutes; further failures double the lock up to 24 hours. Unknown addresses
+are tracked identically, so the generic `429` cannot enumerate accounts. A
+successful login deletes the counter, failures older than 15 minutes are
+forgotten, and the account owner receives one in-app `warning` notification when
+the lock first engages (M-7).
 Password reset endpoints are disabled in production until email delivery is
 configured. `POST /auth/forgot-password` always answers `200` with the same
 generic message whether or not the email is registered (M-8); it stores a
@@ -783,6 +805,9 @@ notifications are best-effort and idempotent repeats never duplicate them.
   - 10 forgot-password attempts / 15 min per normalised email (M-8)
   - 30 webhook requests / min per IP
   - 60 public catalog/search requests / min per IP
+- Per-account lockout (M-7) complements the IP/email limiters: after 5
+  consecutive failures the email is locked (15 min, doubling to a 24 h cap) and
+  returns `429 { success: false, message: 'Too many failed login attempts. Please try again later.' }`.
 - Rejections return `429 { success: false, message }` with standard
   `RateLimit-*` headers and `Retry-After`.
 - The store is in-memory and per process; use a shared store before running

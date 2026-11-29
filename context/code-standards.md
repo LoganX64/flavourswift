@@ -106,6 +106,11 @@
   endpoint-specific defaults/caps in the Zod query schema, and a stable sort that
   ends in `_id` so pages never overlap. Search and filters belong in the database,
   never in the client over a fully downloaded list.
+- Failed logins are counted per normalised email in `LoginAttempt` (TTL-cleaned),
+  not per user id: unknown addresses must lock identically so the response cannot
+  enumerate accounts. Lock after 5 consecutive failures with exponential backoff,
+  clear on success, keep the `429` message generic, and notify the real owner
+  only when the lock first engages. See `auth.service.ts` (M-7).
 
 ---
 

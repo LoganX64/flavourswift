@@ -16,6 +16,29 @@ change.
 
 ## Completed
 
+- Security fix M-7 — per-account failed-login lockout:
+  - Added `backend/src/models/LoginAttempt.ts`: a TTL-cleaned counter keyed by
+    normalised email (`failedAttempts`, `lastFailedAt`, `lockedUntil`,
+    `expiresAt`).
+  - `loginUser()` checks the lock before the user lookup, records failures
+    atomically (`$inc`), and locks for 15 minutes after 5 consecutive failures.
+    Further failures escalate exponentially (30 min at 10, 60 min at 15, …
+    capped at 24 h). A successful login deletes the counter; failures older than
+    15 minutes are forgotten.
+  - Unknown addresses are tracked exactly like real ones, so the generic `429`
+    (`Too many failed login attempts. Please try again later.`) is identical for
+    registered and unregistered emails and cannot be used for enumeration.
+  - When a real account first locks, the owner receives one in-app `warning`
+    notification; attempts during the lock do not stack more. CAPTCHA remains
+    deferred (no provider/frontend challenge in the demo).
+  - **Verification:** `backend/tests/regression/login-lockout.test.ts` (7 tests)
+    covers the threshold lock, unknown-email parity, reset on success, lock
+    expiry, the owner notification, the failure window, and the backoff curve.
+    Backend 141 tests across 18 files; backend/frontend typecheck and frontend
+    lint pass.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
 - Security fix M-11 — paginated list endpoints:
   - Added `backend/src/utils/pagination.ts` with shared
     `DEFAULT_PAGE_SIZE = 20`, `MAX_PAGE_SIZE = 100`, and `paginationMeta()`.
@@ -90,11 +113,12 @@ change.
     `backend/tests/setup/db.ts` connects Mongoose, creates indexes, and wipes
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
-  - 134 regression tests across 17 files protect the shipped fixes and the core
+  - 141 regression tests across 18 files protect the shipped fixes and the core
     flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
     JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
-    M-2/M-4/M-10 session revocation, M-8 non-enumerating forgot-password, M-9
-    atomic reset-token claim, M-12 search caps, `auth-sessions.test.ts`
+    M-2/M-4/M-10 session revocation, M-7 per-account login lockout, M-8
+    non-enumerating forgot-password, M-9 atomic reset-token claim, M-12 search
+    caps, `auth-sessions.test.ts`
     (registration rules, login success/failure and generic errors, deactivated
     accounts, `/auth/me` probes, role guards and owner scoping,
     current-password enforcement, non-enumerating forgot-password, HTTP
@@ -110,12 +134,14 @@ change.
     guards, user projections, audit feed, stats), `uploads.test.ts`
     (Cloudinary mocked; M-5 content validation, MIME/size gates and avatar
     replacement), `payload-limits.test.ts` (100kb parser caps and malformed
-    JSON), and `pagination.test.ts` (M-11 list pagination, server-side filters,
-    stable ordering, and invalid-query `400`s).
+    JSON), `pagination.test.ts` (M-11 list pagination, server-side filters,
+    stable ordering, and invalid-query `400`s), and `login-lockout.test.ts`
+    (M-7 threshold lock, unknown-email parity, reset/expiry, notification, and
+    exponential backoff).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 17 files, 134 tests passed (~34s) against a
+  - **Verification:** `pnpm test` → 18 files, 141 tests passed (~37s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, order-cap behavior (M-15),

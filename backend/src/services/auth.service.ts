@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { User } from '../models/User.js';
+import { LoginAttempt } from '../models/LoginAttempt.js';
+import { createNotification } from './notification.service.js';
 import { AppError } from '../utils/AppError.js';
 import mongoose from 'mongoose';
 
@@ -61,13 +63,173 @@ export const revokeUserSessions = async (userId: string) => {
   await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
 };
 
+// ─── Per-account failed-login lockout (M-7) ──────────────────
+
+/** Consecutive failures allowed before an address is temporarily locked. */
+export const FAILED_LOGIN_THRESHOLD = 5;
+
+const BASE_LOCK_MS = 15 * 60 * 1000;
+const MAX_LOCK_MS = 24 * 60 * 60 * 1000;
+/** Failures older than this are forgotten, so occasional typos never accumulate. */
+const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+/** How long an idle counter row is retained before the TTL index removes it. */
+const ATTEMPT_RECORD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Generic message for a locked address. It is intentionally separate from the
+ * rate-limiter message but identical for registered and unregistered emails,
+ * because unknown addresses are tracked and locked exactly the same way.
+ */
+export const LOGIN_LOCKED_MESSAGE =
+  'Too many failed login attempts. Please try again later.';
+
+/**
+ * Exponential backoff: the lock starts at 15 minutes and doubles every
+ * `FAILED_LOGIN_THRESHOLD` further failures, capped at 24 hours.
+ */
+export const computeLockDurationMs = (failedAttempts: number): number => {
+  if (failedAttempts < FAILED_LOGIN_THRESHOLD) {
+    return 0;
+  }
+
+  const escalations = Math.floor(
+    (failedAttempts - FAILED_LOGIN_THRESHOLD) / FAILED_LOGIN_THRESHOLD
+  );
+  return Math.min(BASE_LOCK_MS * 2 ** escalations, MAX_LOCK_MS);
+};
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/**
+ * Throw a generic 429 while the address is temporarily locked. Runs before the
+ * user lookup so a locked real account and a locked unknown address behave
+ * identically.
+ */
+const assertLoginNotLocked = async (email: string) => {
+  const record = await LoginAttempt.findOne({ email }).lean();
+  if (record?.lockedUntil && record.lockedUntil.getTime() > Date.now()) {
+    throw new AppError(LOGIN_LOCKED_MESSAGE, 429);
+  }
+};
+
+const notifyAccountLocked = async (userId: string, lockedUntil: Date) => {
+  const minutes = Math.max(
+    1,
+    Math.ceil((lockedUntil.getTime() - Date.now()) / 60_000)
+  );
+
+  try {
+    await createNotification(userId, {
+      title: 'Sign-in temporarily blocked',
+      message: `We blocked sign-in to your account after ${FAILED_LOGIN_THRESHOLD} failed password attempts. Try again in ${minutes} minutes or reset your password.`,
+      type: 'warning',
+    });
+  } catch (error) {
+    console.warn('[auth] Failed to create account lockout notification', error);
+  }
+};
+
+/**
+ * Record one failed password attempt and lock the address once the threshold is
+ * reached. `userId` is only known for real accounts, so the owner notification
+ * is skipped for unknown addresses.
+ */
+const recordFailedLogin = async (email: string, userId?: string) => {
+  const now = new Date();
+  const windowStart = new Date(now.getTime() - FAILURE_WINDOW_MS);
+  const expiresAt = new Date(now.getTime() + ATTEMPT_RECORD_TTL_MS);
+
+  const existing = await LoginAttempt.findOne({ email }).lean();
+  const isStale =
+    !existing || existing.lastFailedAt.getTime() < windowStart.getTime();
+
+  // Stale counters restart at one. Otherwise increment atomically so
+  // concurrent failures are all counted.
+  const update = isStale
+    ? {
+        $set: {
+          failedAttempts: 1,
+          firstFailedAt: now,
+          lastFailedAt: now,
+          expiresAt,
+        },
+        $unset: { lockedUntil: 1 },
+      }
+    : {
+        $inc: { failedAttempts: 1 },
+        $set: { lastFailedAt: now, expiresAt },
+      };
+
+  const writeAttempt = () =>
+    LoginAttempt.findOneAndUpdate({ email }, update, {
+      upsert: true,
+      returnDocument: 'after',
+    }).lean();
+
+  let record;
+  try {
+    record = await writeAttempt();
+  } catch (error: any) {
+    // Two concurrent first failures can race the unique index. Retry as a plain
+    // increment so both failures are still counted.
+    if (error?.code !== 11000) {
+      throw error;
+    }
+
+    record = await LoginAttempt.findOneAndUpdate(
+      { email },
+      { $inc: { failedAttempts: 1 }, $set: { lastFailedAt: now, expiresAt } },
+      { returnDocument: 'after' }
+    ).lean();
+  }
+
+  if (!record) {
+    return;
+  }
+
+  const lockMs = computeLockDurationMs(record.failedAttempts);
+  if (lockMs === 0) {
+    return;
+  }
+
+  const lockedUntil = new Date(now.getTime() + lockMs);
+  // `$max` never shortens a lock set by a concurrent failure.
+  await LoginAttempt.updateOne(
+    { email },
+    { $max: { lockedUntil }, $set: { expiresAt } }
+  );
+
+  // Notify only when the lock first engages, not on every failure inside it.
+  if (record.failedAttempts === FAILED_LOGIN_THRESHOLD && userId) {
+    await notifyAccountLocked(userId, lockedUntil);
+  }
+};
+
+/** A successful sign-in clears the counter so the next failure starts at one. */
+const clearFailedLogins = async (email: string) => {
+  try {
+    await LoginAttempt.deleteOne({ email });
+  } catch (error) {
+    console.warn('[auth] Failed to clear failed-login counter', error);
+  }
+};
+
 /**
  * Authenticate a user by email and password.
  * Returns a signed JWT token and the user info (without password).
  */
 export const loginUser = async (email: string, password: string) => {
-  const user = await User.findOne({ email }).select('+password +tokenVersion').lean();
+  const normalizedEmail = normalizeEmail(email);
+
+  // Check the lockout before touching the user collection: this keeps the
+  // response path identical for registered and unregistered addresses.
+  await assertLoginNotLocked(normalizedEmail);
+
+  const user = await User.findOne({ email: normalizedEmail })
+    .select('+password +tokenVersion')
+    .lean();
   if (!user) {
+    await recordFailedLogin(normalizedEmail);
     throw new AppError('Invalid email or password', 401);
   }
 
@@ -78,8 +240,11 @@ export const loginUser = async (email: string, password: string) => {
 
   const isMatch = await bcrypt.compare(password, user.password as string);
   if (!isMatch) {
+    await recordFailedLogin(normalizedEmail, String(user._id));
     throw new AppError('Invalid email or password', 401);
   }
+
+  await clearFailedLogins(normalizedEmail);
 
   const { token, expiresAt } = issueAuthToken(user);
 
