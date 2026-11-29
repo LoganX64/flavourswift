@@ -508,6 +508,11 @@ notification is sent.
 - POST `/admin/restaurants/:id/approve` (sets `isApproved: true`, `isActive: true`)
 - POST `/admin/restaurants/:id/reject` (sets `isApproved: false`, `isActive: false`)
 - PUT  `/admin/restaurants/:id/deactivate` (sets `isActive: false`)
+- Each action writes an `AuditLog` entry (`restaurant.approve` / `.reject` /
+  `.deactivate`) with actor, before/after snapshots, changed fields, IP,
+  user agent, and request id. A missing restaurant is audited as a failure and
+  returns `404`. Audit write failures are logged but do not roll back the
+  already-committed action.
 - GET  `/restaurant` (Admin view all)
 - GET  `/restaurant/:id` (Admin view one)
 - PUT  `/restaurant/:id` (Admin update)
@@ -546,7 +551,34 @@ not expose an Add Restaurant action.
 - PUT  `/users/:id`
   - Admin self-protection: if the target is the authenticated admin, changes to
     `role` or `isActive` are rejected with `400`.
+  - Successful updates write a `user.update` audit entry with before/after
+    snapshots and `changedFields`; self-lockout attempts, missing users, and
+    unexpected failures are audited as `failure`.
 - DELETE `/users/:id`
+  - Soft-deletes by setting `isActive: false`.
+  - Writes a `user.delete` audit entry with before/after state; missing users
+    are audited as a failure.
+
+---
+
+## Admin Audit Log
+
+- GET `/admin/audit-logs?page=&limit=&action=&targetType=&targetId=&actorId=&outcome=&from=&to=`
+  - Admin-only; newest first (`createdAt`, then `_id`).
+  - `action`: `restaurant.approve`, `restaurant.reject`, `restaurant.deactivate`,
+    `user.update`, `user.delete`.
+  - `targetType`: `user` | `restaurant`; `outcome`: `success` | `failure`.
+  - `from` / `to` accept ISO dates; date-only values expand to UTC start/end of day.
+  - Defaults: `page=1`, `limit=20`, max `100`. Invalid or unknown filters return `400`.
+  - `actorId` is populated with `name email role`.
+- `AuditLog` fields: `actorId`, `action`, `targetType`, `targetId`, `outcome`,
+  `before`, `after`, `changedFields`, `error`, `ip`, `userAgent`, `requestId`,
+  `createdAt`.
+- Retention: TTL index on `createdAt` controlled by `AUDIT_LOG_RETENTION_DAYS`
+  (default `365`).
+- Every request receives a correlation id: a well-formed inbound `X-Request-Id`
+  is preserved; otherwise a UUID is generated. The id is echoed in the
+  `X-Request-Id` response header and stored on audit entries.
 
 ---
 

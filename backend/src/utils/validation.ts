@@ -512,6 +512,39 @@ export const adminRestaurantQuerySchema = z.object({
     .strict(),
 });
 
+const AUDIT_ACTIONS = [
+  'restaurant.approve',
+  'restaurant.reject',
+  'restaurant.deactivate',
+  'user.update',
+  'user.delete',
+] as const;
+
+export const adminAuditLogQuerySchema = z.object({
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1, 'Limit must be at least 1')
+        .max(100, 'Limit cannot exceed 100')
+        .default(20),
+      action: z.enum(AUDIT_ACTIONS).optional(),
+      targetType: z.enum(['user', 'restaurant']).optional(),
+      targetId: objectIdSchema.optional(),
+      actorId: objectIdSchema.optional(),
+      outcome: z.enum(['success', 'failure']).optional(),
+      from: startOfDayDateSchema.optional(),
+      to: endOfDayDateSchema.optional(),
+    })
+    .strict()
+    .refine((data) => !data.from || !data.to || data.from <= data.to, {
+      message: 'from must be before or equal to to',
+      path: ['from'],
+    }),
+});
+
 // ─── Notification Schemas ─────────────────────────────────────
 
 export const notificationCreateSchema = z.object({

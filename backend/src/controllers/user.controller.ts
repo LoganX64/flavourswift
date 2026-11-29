@@ -9,6 +9,7 @@ import {
 } from '../services/user.service.js';
 import { uploadImage } from '../utils/cloudinary.js';
 import { AppError } from '../utils/AppError.js';
+import { getAuditActorContext } from '../utils/audit.js';
 
 /**
  * GET /users/me — Fetch current user details.
@@ -99,7 +100,12 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
   try {
     const actorId = (req as any).user?.userId;
     if (!actorId) throw new AppError('Authentication required', 401);
-    const user = await updateUserByAdmin(actorId, req.params.id as string, req.body);
+    const user = await updateUserByAdmin(
+      actorId,
+      req.params.id as string,
+      req.body,
+      getAuditActorContext(req)
+    );
     res.status(200).json({ success: true, data: user });
   } catch (error) {
     next(error);
@@ -112,7 +118,10 @@ export const updateUserById = async (req: Request, res: Response, next: NextFunc
 export const deleteUserById = async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!(req as any).user) throw new AppError('Authentication required', 401);
-    const result = await deleteUser(req.params.id as string);
+    const result = await deleteUser(
+      req.params.id as string,
+      getAuditActorContext(req)
+    );
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);

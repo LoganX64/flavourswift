@@ -2,6 +2,8 @@ import { Restaurant } from '../models/Restaurant.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import type { AuditActorContext } from '../utils/audit.js';
+import { recordAuditLog } from './audit.service.js';
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -87,47 +89,110 @@ export const getAdminRestaurants = async (
   };
 };
 
+const restaurantAuditSnapshot = (restaurant: any) => ({
+  name: restaurant.name,
+  isApproved: Boolean(restaurant.isApproved),
+  isActive: Boolean(restaurant.isActive),
+});
+
+const applyRestaurantAction = async (
+  id: string,
+  updates: { isApproved?: boolean; isActive?: boolean },
+  action: 'restaurant.approve' | 'restaurant.reject' | 'restaurant.deactivate',
+  changedFields: string[],
+  context: AuditActorContext
+) => {
+  const before = await Restaurant.findById(id)
+    .select('name isApproved isActive')
+    .lean();
+
+  if (!before) {
+    await recordAuditLog({
+      ...context,
+      action,
+      targetType: 'restaurant',
+      targetId: id,
+      outcome: 'failure',
+      error: 'Restaurant not found',
+    });
+    throw new AppError('Restaurant not found', 404);
+  }
+
+  const restaurant = await Restaurant.findByIdAndUpdate(id, updates, {
+    returnDocument: 'after',
+  }).lean();
+
+  if (!restaurant) {
+    await recordAuditLog({
+      ...context,
+      action,
+      targetType: 'restaurant',
+      targetId: id,
+      outcome: 'failure',
+      before: restaurantAuditSnapshot(before),
+      error: 'Restaurant not found',
+    });
+    throw new AppError('Restaurant not found', 404);
+  }
+
+  await recordAuditLog({
+    ...context,
+    action,
+    targetType: 'restaurant',
+    targetId: id,
+    outcome: 'success',
+    before: restaurantAuditSnapshot(before),
+    after: restaurantAuditSnapshot(restaurant),
+    changedFields,
+  });
+
+  return restaurant;
+};
+
 /**
  * Approve a restaurant.
  */
-export const approveRestaurant = async (id: string) => {
-  const restaurant = await Restaurant.findByIdAndUpdate(
+export const approveRestaurant = async (
+  id: string,
+  context: AuditActorContext
+) =>
+  applyRestaurantAction(
     id,
     { isApproved: true, isActive: true },
-    { returnDocument: 'after' }
-  ).lean();
-
-  if (!restaurant) throw new AppError('Restaurant not found', 404);
-  return restaurant;
-};
+    'restaurant.approve',
+    ['isApproved', 'isActive'],
+    context
+  );
 
 /**
  * Reject a restaurant.
  */
-export const rejectRestaurant = async (id: string) => {
-  const restaurant = await Restaurant.findByIdAndUpdate(
+export const rejectRestaurant = async (
+  id: string,
+  context: AuditActorContext
+) =>
+  applyRestaurantAction(
     id,
     { isApproved: false, isActive: false },
-    { returnDocument: 'after' }
-  ).lean();
-
-  if (!restaurant) throw new AppError('Restaurant not found', 404);
-  return restaurant;
-};
+    'restaurant.reject',
+    ['isApproved', 'isActive'],
+    context
+  );
 
 /**
  * Deactivate a restaurant.
  */
-export const deactivateRestaurant = async (id: string) => {
-  const restaurant = await Restaurant.findByIdAndUpdate(
+export const deactivateRestaurant = async (
+  id: string,
+  context: AuditActorContext
+) =>
+  applyRestaurantAction(
     id,
     { isActive: false },
-    { returnDocument: 'after' }
-  ).lean();
-
-  if (!restaurant) throw new AppError('Restaurant not found', 404);
-  return restaurant;
-};
+    'restaurant.deactivate',
+    ['isActive'],
+    context
+  );
 
 /**
  * Fetch all paid orders across the platform with pagination and filters.

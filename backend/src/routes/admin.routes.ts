@@ -3,6 +3,7 @@ import {
   fetchAdminRestaurants,
   fetchAdminOrders,
   fetchAdminStats,
+  fetchAdminAuditLogs,
   approveAdminRestaurant,
   rejectAdminRestaurant,
   deactivateAdminRestaurant,
@@ -10,6 +11,7 @@ import {
 import { authenticate, authorize } from '../middleware/auth.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import {
+  adminAuditLogQuerySchema,
   adminOrderQuerySchema,
   adminRestaurantQuerySchema,
   adminStatsQuerySchema,
@@ -19,6 +21,8 @@ const router = Router();
 
 // Apply auth middleware to all admin routes
 router.use(authenticate, authorize('admin'));
+
+router.get('/audit-logs', validate(adminAuditLogQuerySchema), fetchAdminAuditLogs);
 
 router.get(
   '/restaurants',

@@ -16,6 +16,27 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-8 — admin audit log:
+  - Added `AuditLog` (`actorId`, `action`, `targetType`, `targetId`, `outcome`,
+    `before`/`after` snapshots, `changedFields`, `error`, `ip`, `userAgent`,
+    `requestId`, `createdAt`) with indexes and a TTL retention window controlled
+    by `AUDIT_LOG_RETENTION_DAYS` (default 365).
+  - Restaurant approve/reject/deactivate and admin user update/delete now write
+    audit entries. Failed attempts (missing target, self-lockout, unexpected
+    update failure) are recorded as `failure`.
+  - Added best-effort `recordAuditLog` and paginated `getAuditLogs`, plus
+    admin-only `GET /api/admin/audit-logs` with action/target/actor/outcome/date
+    filters and pagination.
+  - Added request-correlation middleware: preserves a valid inbound
+    `X-Request-Id` or generates a UUID, echoes it, and stores it on audit rows.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. Live HTTP smoke
+    test confirmed auth enforcement, success/failure entries, actor population,
+    snapshots and `changedFields`, filters, pagination, request-id echo/persistence,
+    and `400` for invalid filters. Temporary records were removed. A permanent
+    regression test is still blocked on H-4.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `backend/.env.example`.
+
 - Production-readiness fix H-7 — atomic owner order transitions:
   - `updateOrderStatus` now uses one compare-and-set
     (`{ _id, restaurantId, status: expectedStatus }`) instead of read-then-save.

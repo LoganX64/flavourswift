@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { User, IUser } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import type { AuditActorContext } from '../utils/audit.js';
 import { deleteImage, destroyImage } from '../utils/cloudinary.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
 import {
@@ -8,6 +9,25 @@ import {
   assertWithinDemoLimit,
   customerLimitMessage,
 } from '../utils/demo-limits.js';
+import { recordAuditLog } from './audit.service.js';
+
+const USER_AUDIT_FIELDS = 'name email phone role isActive';
+
+const userAuditSnapshot = (user: Record<string, any>) => ({
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+  isActive: Boolean(user.isActive),
+});
+
+const changedUserFields = (
+  before: Record<string, any>,
+  after: Record<string, any>
+) =>
+  (['name', 'phone', 'role', 'isActive'] as const).filter(
+    (field) => String(before[field] ?? '') !== String(after[field] ?? '')
+  );
 
 /**
  * Create a new user. Hashes password before storing.
@@ -82,29 +102,125 @@ export const updateUser = async (id: string, updates: Partial<IUser>) => {
 /**
  * Update a user as an administrator. Prevents an admin from changing their
  * own role or active status, which would otherwise lock them out.
+ *
+ * The before snapshot is read explicitly so the audit entry records the exact
+ * values that changed. Failed attempts (self-lockout, unknown target) are
+ * audited too; audit writes never alter the action's own outcome.
  */
 export const updateUserByAdmin = async (
   actorId: string,
   targetId: string,
-  updates: Partial<IUser>
+  updates: Partial<IUser>,
+  context: AuditActorContext
 ) => {
   if (
     actorId === targetId &&
     (updates.role !== undefined || updates.isActive !== undefined)
   ) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.update',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      error: 'You cannot change your own role or active status',
+    });
     throw new AppError('You cannot change your own role or active status', 400);
   }
 
-  return updateUser(targetId, updates);
+  const before = await User.findById(targetId).select(USER_AUDIT_FIELDS).lean();
+  if (!before) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.update',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      error: 'User not found',
+    });
+    throw new AppError('User not found', 404);
+  }
+
+  let user;
+  try {
+    user = await updateUser(targetId, updates);
+  } catch (error) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.update',
+      targetType: 'user',
+      targetId,
+      outcome: 'failure',
+      before: userAuditSnapshot(before),
+      error: error instanceof Error ? error.message : 'User update failed',
+    });
+    throw error;
+  }
+
+  await recordAuditLog({
+    ...context,
+    action: 'user.update',
+    targetType: 'user',
+    targetId,
+    outcome: 'success',
+    before: userAuditSnapshot(before),
+    after: userAuditSnapshot(user),
+    changedFields: changedUserFields(before, user),
+  });
+
+  return user;
 };
 
 /**
  * Soft-delete a user by setting isActive = false.
  * Does NOT remove the document from the database.
  */
-export const deleteUser = async (id: string) => {
-    const user = await User.findByIdAndUpdate(id, { isActive: false }, { returnDocument: 'after' });
-  if (!user) throw new AppError('User not found', 404);
+export const deleteUser = async (id: string, context: AuditActorContext) => {
+  const before = await User.findById(id).select(USER_AUDIT_FIELDS).lean();
+  if (!before) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.delete',
+      targetType: 'user',
+      targetId: id,
+      outcome: 'failure',
+      error: 'User not found',
+    });
+    throw new AppError('User not found', 404);
+  }
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { isActive: false },
+    { returnDocument: 'after' }
+  )
+    .select(USER_AUDIT_FIELDS)
+    .lean();
+
+  if (!user) {
+    await recordAuditLog({
+      ...context,
+      action: 'user.delete',
+      targetType: 'user',
+      targetId: id,
+      outcome: 'failure',
+      before: userAuditSnapshot(before),
+      error: 'User not found',
+    });
+    throw new AppError('User not found', 404);
+  }
+
+  await recordAuditLog({
+    ...context,
+    action: 'user.delete',
+    targetType: 'user',
+    targetId: id,
+    outcome: 'success',
+    before: userAuditSnapshot(before),
+    after: userAuditSnapshot(user),
+    changedFields: changedUserFields(before, user),
+  });
+
   return { message: 'User deactivated successfully' };
 };
 

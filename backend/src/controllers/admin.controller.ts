@@ -7,11 +7,14 @@ import {
   rejectRestaurant,
   deactivateRestaurant,
 } from '../services/admin.service.js';
+import { getAuditLogs } from '../services/audit.service.js';
 import type {
   AdminOrderFilters,
   AdminRestaurantFilters,
   AdminStatsRange,
 } from '../services/admin.service.js';
+import type { AuditLogFilters } from '../services/audit.service.js';
+import { getAuditActorContext } from '../utils/audit.js';
 
 export const fetchAdminRestaurants = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -68,7 +71,10 @@ export const fetchAdminStats = async (req: Request, res: Response, next: NextFun
 
 export const approveAdminRestaurant = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await approveRestaurant(req.params.id as string);
+    const result = await approveRestaurant(
+      req.params.id as string,
+      getAuditActorContext(req)
+    );
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
@@ -77,7 +83,10 @@ export const approveAdminRestaurant = async (req: Request, res: Response, next: 
 
 export const rejectAdminRestaurant = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await rejectRestaurant(req.params.id as string);
+    const result = await rejectRestaurant(
+      req.params.id as string,
+      getAuditActorContext(req)
+    );
     res.status(200).json({ success: true, data: result });
   } catch (error) {
     next(error);
@@ -86,8 +95,32 @@ export const rejectAdminRestaurant = async (req: Request, res: Response, next: N
 
 export const deactivateAdminRestaurant = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await deactivateRestaurant(req.params.id as string);
+    const result = await deactivateRestaurant(
+      req.params.id as string,
+      getAuditActorContext(req)
+    );
     res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const fetchAdminAuditLogs = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = (req as any).validatedQuery as AuditLogFilters;
+    const data = await getAuditLogs({
+      page: query.page,
+      limit: query.limit,
+      action: query.action,
+      targetType: query.targetType,
+      targetId: query.targetId,
+      actorId: query.actorId,
+      outcome: query.outcome,
+      from: query.from,
+      to: query.to,
+    });
+
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
