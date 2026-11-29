@@ -282,12 +282,38 @@ export const getMyMenuItems = async (ownerId: string) => {
     .lean();
 };
 
+/**
+ * Public menu item by id. Only available, non-deleted items from approved and
+ * active restaurants are visible; anything else is reported as missing so the
+ * existence of a non-public item is not leaked.
+ */
 export const getMenuItemById = async (id: string) => {
-  const menuItem = await MenuItem.findOne({ _id: id, isAvailable: true, isDeleted: { $ne: true } }).lean();
+  const menuItem = await MenuItem.findOne({
+    _id: id,
+    isAvailable: true,
+    isDeleted: { $ne: true },
+  }).lean();
+
   if (!menuItem) {
     throw new AppError('Menu item not found', 404);
   }
-  return menuItem;
+
+  const restaurant = await Restaurant.findOne({
+    _id: menuItem.restaurantId,
+    isApproved: true,
+    isActive: true,
+  })
+    .select('name imageUrl')
+    .lean();
+
+  if (!restaurant) {
+    throw new AppError('Menu item not found', 404);
+  }
+
+  return toPublicMenuItem(menuItem, {
+    restaurantName: restaurant.name,
+    restaurantImageUrl: restaurant.imageUrl ?? null,
+  });
 };
 
 export const updateMenuItem = async (

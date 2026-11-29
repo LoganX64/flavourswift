@@ -276,7 +276,8 @@ Public rules:
 - GET `/menus` — `search`, `category`, `isVeg`, `minPrice`, `maxPrice`,
   `restaurantId`, `sort` (`newest` | `price_asc` | `price_desc` | `name`),
   `page`, `limit`
-- GET `/menus/:id`
+- GET `/menus/:id` — public item by id; only available, non-deleted items from
+  approved/active restaurants are returned, otherwise `404`
 
 The owner-scoped `GET /menus/me` remains unchanged and includes sold-out items.
 The public catalog never includes items from non-public restaurants.

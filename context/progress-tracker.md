@@ -16,6 +16,18 @@ change.
 
 ## Completed
 
+- Production-readiness fix H-2 — public menu-item authorization:
+  - `getMenuItemById` now requires the owning restaurant to be
+    `isApproved: true` and `isActive: true`; non-public items return `404` so
+    their existence is not leaked.
+  - The response is normalized through `toPublicMenuItem(...)` with the
+    restaurant name/image instead of returning the raw Mongoose document.
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
+    confirmed unapproved and inactive restaurant items return `404`, while a
+    public item returns only public fields. A permanent regression test is
+    still blocked on H-4.
+  - Updated `current-issues.md` and `context/backend-architecture.md`.
+
 - Production-readiness fix H-1 — security headers:
   - Added `backend/src/middleware/security.middleware.ts` using `helmet` 8.x
     and applied it in `server.ts` before logging, CORS, rate limiting and all
