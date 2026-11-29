@@ -334,13 +334,28 @@ export const updateMenuItem = async (
 
   // A new URL replaces the current image. The helper only acts on Cloudinary
   // URLs, so external (e.g. Pexels) images are safe no-ops.
-  if (updates.image && updates.image !== menuItem.image) {
-    if (menuItem.image) {
-      await deleteImage(menuItem.image);
-    }
+  const previousImage = menuItem.image;
+  const replacesImage =
+    typeof updates.image === 'string' &&
+    updates.image.length > 0 &&
+    updates.image !== previousImage;
+
+  // Persist the new state first. Deleting the old asset is irreversible, so it
+  // must only happen after the database write has committed; a failed write
+  // leaves the existing image intact.
+  const updatedMenuItem = await MenuItem.findByIdAndUpdate(id, updates, {
+    returnDocument: 'after',
+    runValidators: true,
+  }).lean();
+
+  if (!updatedMenuItem) {
+    throw new AppError('Menu item not found', 404);
   }
 
-  const updatedMenuItem = await MenuItem.findByIdAndUpdate(id, updates, { returnDocument: 'after', runValidators: true }).lean();
+  if (replacesImage && previousImage) {
+    await deleteImage(previousImage);
+  }
+
   return updatedMenuItem;
 };
 
@@ -355,16 +370,23 @@ export const deleteMenuItem = async (ownerId: string, id: string) => {
     throw new AppError('Unauthorized', 403);
   }
 
-  // Delete image from Cloudinary
-  if (menuItem.image) {
-    await deleteImage(menuItem.image);
+  const previousImage = menuItem.image;
+
+  // Soft delete first so a failed write can never leave an active item pointing
+  // at a deleted asset. Asset cleanup runs only after the commit.
+  const deletedMenuItem = await MenuItem.findByIdAndUpdate(
+    id,
+    { isDeleted: true, isAvailable: false, image: null },
+    { returnDocument: 'after' }
+  ).lean();
+
+  if (!deletedMenuItem) {
+    throw new AppError('Menu item not found', 404);
   }
 
-  // Soft delete: hide from every listing while keeping order history intact.
-  await MenuItem.findByIdAndUpdate(id, {
-    isDeleted: true,
-    isAvailable: false,
-    image: null,
-  });
+  if (previousImage) {
+    await deleteImage(previousImage);
+  }
+
   return { message: 'Menu item deleted successfully' };
 };

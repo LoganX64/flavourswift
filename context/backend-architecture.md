@@ -136,8 +136,14 @@ in `/menus/me`. `isDeleted: true` hides the item from all listings while keeping
 historical order references intact.
 
 `image` is an optional absolute `http://` or `https://` URL. Menu images are
-URL-only: there is no multipart menu upload and no Cloudinary call for menu
-images. Cloudinary remains in use only for profile-image uploads.
+URL-only: there is no multipart menu upload. Cloudinary uploads remain limited
+to profile images; menu image URLs are only passed to the best-effort
+`deleteImage` cleanup when an item is updated or deleted.
+
+Menu image cleanup is ordered after the database write: `PUT /menus/:id`
+persists the new image before deleting the previous asset, and
+`DELETE /menus/:id` soft-deletes the item before deleting its image. A failed
+write therefore leaves the row and its image intact.
 
 Profile-image uploads (`POST /users/profile-image`) are content-validated before
 Cloudinary: `utils/image-validation.ts` decodes the buffer with `sharp`, allows

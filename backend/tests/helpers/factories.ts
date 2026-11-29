@@ -84,6 +84,7 @@ export const createTestRestaurant = async (
 interface TestMenuItemInput {
   name?: string;
   price?: number;
+  image?: string;
   isAvailable?: boolean;
   isDeleted?: boolean;
 }
@@ -97,6 +98,7 @@ export const createTestMenuItem = async (
     name: input.name ?? `Test Item ${nextSequence()}`,
     description: 'A test menu item',
     price: input.price ?? 9.99,
+    ...(input.image ? { image: input.image } : {}),
     category: 'Test',
     isVeg: true,
     tags: [],

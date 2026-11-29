@@ -16,6 +16,26 @@ change.
 
 ## Completed
 
+- Media fix M-14 — menu image cleanup runs after the database write:
+  - `updateMenuItem` in `backend/src/services/menu.service.ts` now persists the
+    new state with `findByIdAndUpdate` first, verifies the write returned a
+    document, and only then deletes the previous asset. A failed or unmatched
+    write leaves the existing image intact.
+  - `deleteMenuItem` captures the old URL, performs the soft delete
+    (`isDeleted`, `isAvailable: false`, `image: null`) first, verifies the
+    write, and only then deletes the asset. A failed write leaves the item
+    active with its image.
+  - `deleteImage` stays best-effort (logs and never throws), so a Cloudinary
+    outage cannot fail an already-committed database change.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm run test:typecheck` pass. `pnpm test` → 19 files, 148 tests passed.
+    `menu-image-cleanup.test.ts` adds four tests with Cloudinary mocked:
+    commit-before-delete on update, no deletion on a failed update,
+    soft-delete-before-asset-delete, and no deletion on a failed soft-delete
+    write.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `context/progress-tracker.md`.
+
 - API-scale fix M-13 — scoped and capped cuisine facets:
   - `getDiscoverRestaurants` in `backend/src/services/restaurant.service.ts`
     now builds a `facetMatch` from every active filter except `cuisine`, so
@@ -154,18 +174,18 @@ change.
     (Cloudinary mocked; M-5 content validation, MIME/size gates and avatar
     replacement), `payload-limits.test.ts` (100kb parser caps and malformed
     JSON), `pagination.test.ts` (M-11 list pagination, server-side filters,
-    stable ordering, and invalid-query `400`s), and `login-lockout.test.ts`
+    stable ordering, and invalid-query `400`s), `login-lockout.test.ts`
     (M-7 threshold lock, unknown-email parity, reset/expiry, notification, and
-    exponential backoff).
+    exponential backoff), and `menu-image-cleanup.test.ts` (M-14
+    commit-before-delete ordering for menu updates and deletes).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 18 files, 141 tests passed (~37s) against a
+  - **Verification:** `pnpm test` → 19 files, 148 tests passed (~37s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, order-cap behavior (M-15),
-    asset cleanup ordering (M-14), frontend Vitest + React Testing Library,
-    Playwright e2e, and CI (H-5).
+    frontend Vitest + React Testing Library, Playwright e2e, and CI (H-5).
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
