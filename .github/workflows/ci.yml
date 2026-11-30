@@ -1,0 +1,113 @@
+# Validation-only CI: typecheck, lint, build, and test.
+#
+# This workflow deliberately has no deployment jobs, environment secrets, or
+# Render/Vercel hooks. Deploys stay manual/external; GitHub Actions is used only
+# to keep a broken build, lint error, or failing test out of `main`.
+#
+# Backend tests start a temporary MongoDB replica set via
+# `mongodb-memory-server`. When `mongod` is not installed (as on GitHub-hosted
+# runners) the package downloads a pinned binary; the download directory is
+# cached between runs. No real database or Cloudinary credentials are used.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CI: true
+      # Match the production image's Node/pnpm versions (backend/Dockerfile).
+      # The MongoDB version is pinned so the cached binary is stable.
+      MONGOMS_VERSION: '8.2.6'
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck (src)
+        run: pnpm exec tsc --noEmit
+
+      - name: Typecheck (tests)
+        run: pnpm run test:typecheck
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Cache MongoDB binary
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-binaries-${{ runner.os }}-${{ env.MONGOMS_VERSION }}
+
+      - name: Test
+        run: pnpm test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CI: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm exec tsc -b --noEmit
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Build
+        run: pnpm run build
