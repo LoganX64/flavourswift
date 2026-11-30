@@ -9,11 +9,29 @@ change.
 
 ## Current Goal
 
-- Password reset is now an explicit, production-safe capability (M-3). Next: CI
-  (H-5), the remaining backend order-ownership/frontend/e2e tests (H-4), and the
-  live Render + Vercel deployment check (including the `TRUST_PROXY` hop count).
+- CI is in place as a validation-only pipeline (H-5). Next: the remaining
+  backend order-ownership/frontend/e2e tests (H-4) and the live Render + Vercel
+  deployment check (including the `TRUST_PROXY` hop count).
 
 ## Completed
+
+- Validation-only CI (H-5):
+  - Added `.github/workflows/ci.yml` with independent backend and frontend jobs.
+    Backend: `pnpm install --frozen-lockfile`, `tsc --noEmit`,
+    `test:typecheck`, `build`, `pnpm test`. Frontend:
+    `pnpm install --frozen-lockfile`, `tsc -b --noEmit`, `lint`, `build`.
+  - Node `24.22.3` and pnpm `10.33.2` match `backend/Dockerfile`; both lockfiles
+    are used as the pnpm cache key.
+  - The backend test job sets `MONGOMS_DOWNLOAD_DIR` and caches the pinned
+    `mongodb-memory-server` binary (`MONGOMS_VERSION=8.2.6`) so only the first
+    run downloads it. No real MongoDB/Cloudinary credentials are needed.
+  - Triggers on pull requests, pushes to `main`, and manual dispatch; uses
+    `contents: read`, a concurrency group that cancels superseded runs, and
+    **no deployment jobs, secrets, or Render/Vercel hooks**.
+  - **Verification:** the workflow YAML parses; the backend commands
+    (`tsc --noEmit`, `test:typecheck`, `build`, `pnpm test` — 27 files, 193
+    tests) and frontend commands (`tsc -b --noEmit`, `lint`, `build`) all pass
+    locally.
 
 - Menu catalog layout fix — pages now show 8 dishes instead of 6:
   - `frontend/src/components/menus-page.tsx` sets `PAGE_SIZE = 8`, matching
@@ -2001,6 +2019,13 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   are implemented; final visual review is by the user.
 
 ## Architecture Decisions
+
+- **CI is validation-only (2026-11-30):** `.github/workflows/ci.yml` runs
+  typecheck, lint, build, and tests on pull requests and pushes to `main`. It
+  must not add deployment jobs, environment secrets, or Render/Vercel hooks;
+  deployment stays manual/external. Keep the Node/pnpm versions aligned with
+  `backend/Dockerfile` and cache `MONGOMS_DOWNLOAD_DIR` when changing the
+  `mongodb-memory-server` version.
 
 - **Structured runtime logging (2026-11-30):** Backend runtime logs go through
   `utils/logger.ts`, never `console.*`. One JSON object per line with `level`,
