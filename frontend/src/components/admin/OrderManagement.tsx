@@ -44,6 +44,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
+  AdminInlineError,
 } from "@/components/admin/AdminFeedback";
 import { AdminOrderStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { OrderDetailDialog } from "@/components/admin/OrderDetailDialog";
@@ -112,8 +113,12 @@ export function OrderManagement() {
   });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const { restaurants, isLoading: isLoadingRestaurants } =
-    useAdminRestaurantOptions();
+  const {
+    restaurants,
+    isLoading: isLoadingRestaurants,
+    error: restaurantOptionsError,
+    retry: retryRestaurantOptions,
+  } = useAdminRestaurantOptions();
 
   const updateParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -254,6 +259,10 @@ export function OrderManagement() {
         <AdminErrorState message={error} onRetry={retry} />
       ) : (
         <div className="flex flex-col gap-4">
+          {error ? (
+            <AdminInlineError message={error} onRetry={retry} />
+          ) : null}
+
           <DataTableToolbar>
             <DataTableFilters>
               <div className="relative w-full sm:w-70">
@@ -305,7 +314,9 @@ export function OrderManagement() {
                     page: null,
                   })
                 }
-                disabled={isLoadingRestaurants}
+                disabled={
+                  isLoadingRestaurants || Boolean(restaurantOptionsError)
+                }
               >
                 <SelectTrigger
                   className="h-9 w-full sm:w-48"
@@ -322,6 +333,16 @@ export function OrderManagement() {
                   ))}
                 </SelectContent>
               </Select>
+
+              {restaurantOptionsError ? (
+                <button
+                  type="button"
+                  onClick={retryRestaurantOptions}
+                  className="text-left text-xs font-medium text-destructive underline-offset-4 hover:underline"
+                >
+                  Couldn't load restaurant filter. Retry
+                </button>
+              ) : null}
 
               <div className="flex items-center gap-2">
                 <CalendarDaysIcon className="size-4 shrink-0 text-muted-foreground" />

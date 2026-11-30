@@ -113,6 +113,11 @@
   and show an inline reconnect/paused state with a manual retry. Toast only on
   the initial load or a user-initiated refresh, and reset the failure count on
   success.
+- Admin list hooks must share one loader (`useAdminQuery`). Keep a single
+  request pipeline for initial loads, retries, and silent refreshes; pass an
+  `AbortSignal` through the API module and guard with a request id so late
+  responses cannot overwrite newer data. Never toast on a list load — render
+  the error inline with a retry. Toast only for mutation outcomes.
 - API functions must be grouped by domain:
   - `auth.api.ts`
   - `cart.api.ts`

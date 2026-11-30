@@ -185,15 +185,25 @@ const buildQuery = (params: object): string => {
 export const getAdminStats = (range: AdminStatsRange = '30d'): Promise<AdminStats> =>
   apiClient<AdminStats>(`/admin/stats${buildQuery({ range })}`);
 
+interface AdminRequestOptions {
+  signal?: AbortSignal;
+}
+
 export const getAdminOrders = (
-  params: AdminOrderFilters = {}
+  params: AdminOrderFilters = {},
+  { signal }: AdminRequestOptions = {}
 ): Promise<AdminOrdersResponse> =>
-  apiClient<AdminOrdersResponse>(`/admin/orders${buildQuery(params)}`);
+  apiClient<AdminOrdersResponse>(`/admin/orders${buildQuery(params)}`, {
+    signal,
+  });
 
 export const getAdminRestaurants = (
-  params: AdminRestaurantFilters = {}
+  params: AdminRestaurantFilters = {},
+  { signal }: AdminRequestOptions = {}
 ): Promise<AdminRestaurantsResponse> =>
-  apiClient<AdminRestaurantsResponse>(`/admin/restaurants${buildQuery(params)}`);
+  apiClient<AdminRestaurantsResponse>(`/admin/restaurants${buildQuery(params)}`, {
+    signal,
+  });
 
 export const approveAdminRestaurant = (id: string): Promise<AdminRestaurant> =>
   apiClient<AdminRestaurant>(`/admin/restaurants/${id}/approve`, {
@@ -211,9 +221,10 @@ export const deactivateAdminRestaurant = (id: string): Promise<AdminRestaurant> 
   });
 
 export const getAdminUsers = (
-  params: AdminUserFilters = {}
+  params: AdminUserFilters = {},
+  { signal }: AdminRequestOptions = {}
 ): Promise<AdminUsersResponse> =>
-  apiClient<AdminUsersResponse>(`/users${buildQuery(params)}`);
+  apiClient<AdminUsersResponse>(`/users${buildQuery(params)}`, { signal });
 
 export const updateAdminUser = (
   id: string,

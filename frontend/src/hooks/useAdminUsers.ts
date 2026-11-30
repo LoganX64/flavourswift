@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   getAdminUsers,
   updateAdminUser,
   updateAdminUserRole,
-  type AdminUser,
   type AdminUserFilters,
   type AdminUserRoleUpdate,
   type AdminUserUpdate,
-  type AdminUsersResponse,
 } from '@/api/admin.api';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { useAdminQuery } from '@/hooks/useAdminQuery';
 
 export interface UseAdminUsersOptions {
   page?: number;
@@ -20,9 +19,15 @@ export interface UseAdminUsersOptions {
   isActive?: boolean;
 }
 
+const fetchAdminUsers = (
+  filters: AdminUserFilters,
+  signal: AbortSignal
+) => getAdminUsers(filters, { signal });
+
 /**
  * Loads one page of users from the server (search and filters are applied
- * server-side) and performs role/status/profile mutations.
+ * server-side) and performs role/status/profile mutations. Load errors are
+ * exposed for inline rendering; only mutation outcomes toast.
  */
 export function useAdminUsers({
   page = 1,
@@ -31,65 +36,12 @@ export function useAdminUsers({
   role,
   isActive,
 }: UseAdminUsersOptions = {}) {
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
+  const { data, isLoading, error, retry, refresh } = useAdminQuery(
+    { page, limit: pageSize, search, role, isActive },
+    fetchAdminUsers,
+    'Failed to load users'
+  );
   const [pendingId, setPendingId] = useState<string | null>(null);
-
-  // Ignore responses from a request whose query has already been superseded
-  // (for example while the admin is typing in the search box).
-  const requestId = useRef(0);
-
-  const fetchUsers = useCallback(
-    () => getAdminUsers({ page, limit: pageSize, search, role, isActive }),
-    [page, pageSize, search, role, isActive]
-  );
-
-  const applyResult = useCallback((result: AdminUsersResponse) => {
-    setUsers(result.users);
-    setTotal(result.total);
-    setTotalPages(result.totalPages);
-    setError(null);
-  }, []);
-
-  const load = useCallback(
-    async ({ silent = false }: { silent?: boolean } = {}) => {
-      const id = requestId.current + 1;
-      requestId.current = id;
-
-      try {
-        const result = await fetchUsers();
-        if (id !== requestId.current) return;
-        applyResult(result);
-      } catch (err) {
-        if (id !== requestId.current) return;
-        const message = getApiErrorMessage(err, 'Failed to load users');
-        setError(message);
-        toast.error(message);
-      } finally {
-        if (id === requestId.current && !silent) setIsLoading(false);
-      }
-    },
-    [applyResult, fetchUsers]
-  );
-
-  useEffect(() => {
-    void (async () => {
-      await load();
-    })();
-  }, [load, reloadToken]);
-
-  const retry = useCallback(() => {
-    setIsLoading(true);
-    setReloadToken((token) => token + 1);
-  }, []);
-
-  const refresh = useCallback(async () => {
-    await load({ silent: true });
-  }, [load]);
 
   const updateUser = async (id: string, data: AdminUserUpdate) => {
     if (pendingId) return false;
@@ -99,7 +51,7 @@ export function useAdminUsers({
     try {
       await updateAdminUser(id, data);
       toast.success('User updated');
-      await load({ silent: true });
+      refresh();
       return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to update user'));
@@ -117,7 +69,7 @@ export function useAdminUsers({
     try {
       await updateAdminUserRole(id, data);
       toast.success('Role updated');
-      await load({ silent: true });
+      refresh();
       return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to update role'));
@@ -128,9 +80,9 @@ export function useAdminUsers({
   };
 
   return {
-    users,
-    total,
-    totalPages,
+    users: data?.users ?? [],
+    total: data?.total ?? 0,
+    totalPages: data?.totalPages ?? 0,
     isLoading,
     error,
     retry,

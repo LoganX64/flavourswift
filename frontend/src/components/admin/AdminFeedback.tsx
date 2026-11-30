@@ -30,6 +30,42 @@ export function AdminErrorState({ message, onRetry, className }: AdminErrorState
   );
 }
 
+interface AdminInlineErrorProps {
+  message: string;
+  onRetry: () => void;
+  className?: string;
+}
+
+/**
+ * Compact error notice for transient refresh failures where previously loaded
+ * rows are still on screen. The full-page `AdminErrorState` remains the
+ * first-load fallback.
+ */
+export function AdminInlineError({
+  message,
+  onRetry,
+  className,
+}: AdminInlineErrorProps) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3',
+        className
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-2">
+        <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <p className="text-sm text-muted-foreground">{message}</p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
+        <RefreshCwIcon className="size-4" />
+        Retry
+      </Button>
+    </div>
+  );
+}
+
 interface AdminEmptyStateProps {
   title: string;
   description?: string;

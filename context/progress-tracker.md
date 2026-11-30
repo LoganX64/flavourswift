@@ -9,14 +9,36 @@ change.
 
 ## Current Goal
 
-- No active feature. The frontend performance, resilience, and polling UX fixes
-  are complete: every route except the landing page is lazy-loaded, render
-  failures are caught by top-level and route-level error boundaries, and the
-  restaurant order poller now backs off silently with an inline reconnect
-  banner instead of toasting every 30 seconds. Awaiting the next feature
-  specification.
+- No active feature. The frontend performance, resilience, polling, and admin
+  data-loading fixes are complete: every route except the landing page is
+  lazy-loaded, render failures are caught by top-level and route-level error
+  boundaries, the restaurant order poller backs off silently with an inline
+  reconnect banner, and the admin list hooks share one cancellable loader with
+  inline load errors. Awaiting the next feature specification.
 
 ## Completed
+
+- Frontend UX fix — admin list hooks no longer duplicate loads or toast on
+  every failure:
+  - Added `hooks/useAdminQuery.ts`, one shared request lifecycle for
+    `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`, and
+    `useAdminRestaurantOptions`. Initial loads, retries, and silent refreshes
+    now go through one effect-owned loader; retry/refresh only bump a reload
+    token.
+  - Every request has a monotonic id and its own `AbortController`. Changing
+    filters cancels the previous request and clears stale rows, and late
+    responses are ignored, so rapid filter changes cannot race.
+  - Removed load-path toasts from all four hooks; only mutation outcomes toast.
+    Load errors render through `AdminErrorState` plus the new compact
+    `AdminInlineError` for refresh failures with existing rows. The
+    restaurant-options failure in `OrderManagement` shows an inline retry.
+  - `getAdminOrders`, `getAdminRestaurants`, and `getAdminUsers` now accept an
+    optional `signal` and pass it to `apiClient`.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. Permanent race/toast tests remain blocked on the
+    frontend test runner (H-4).
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
 
 - Frontend UX fix — restaurant order polling no longer toasts on every
   failure:
@@ -84,7 +106,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Frontend auth fix M-21 — the session probe no longer signs users out on
+- Frontend auth fix — the session probe no longer signs users out on
   transient errors:
   - `AuthContext.checkSession` clears the user only on `401` (or a successful
     `null`). Network failures, timeouts, `5xx`, and unknown errors keep the last
@@ -394,10 +416,10 @@ link has been sent.`) for registered and unregistered emails; the response
     collections between tests; `backend/tests/helpers/*` provide factories and
     cookie-auth helpers.
   - 141 regression tests across 18 files protect the shipped fixes and the core
-    flows: C-2 rate limits, C-3 cancel-vs-finalize race, H-1/H-10 headers and
-    JSON 404, H-2/M-1 catalog visibility, H-7 atomic order transitions,
-    M-2/M-4/M-10 session revocation, M-7 per-account login lockout, M-8
-    non-enumerating forgot-password, M-9 atomic reset-token claim, M-12 search
+    flows: rate limits, cancel-vs-finalize race, headers and
+    JSON 404, catalog visibility, H-7 atomic order transitions,
+    session revocation, per-account login lockout,
+    non-enumerating forgot-password, atomic reset-token claim, search
     caps, `auth-sessions.test.ts`
     (registration rules, login success/failure and generic errors, deactivated
     accounts, `/auth/me` probes, role guards and owner scoping,
@@ -412,15 +434,15 @@ link has been sent.`) for registered and unregistered emails; the response
     filters, escaped search, invalid queries), `admin-audit.test.ts`
     (moderation visibility + audit rows, password-gated user actions, self
     guards, user projections, audit feed, stats), `uploads.test.ts`
-    (Cloudinary mocked; M-5 content validation, MIME/size gates and avatar
+    (Cloudinary mocked; content validation, MIME/size gates and avatar
     replacement), `payload-limits.test.ts` (100kb parser caps and malformed
-    JSON), `pagination.test.ts` (M-11 list pagination, server-side filters,
+    JSON), `pagination.test.ts` ( list pagination, server-side filters,
     stable ordering, and invalid-query `400`s), `login-lockout.test.ts`
-    (M-7 threshold lock, unknown-email parity, reset/expiry, notification, and
-    exponential backoff), `menu-image-cleanup.test.ts` (M-14
+    ( threshold lock, unknown-email parity, reset/expiry, notification, and
+    exponential backoff), `menu-image-cleanup.test.ts` (
     commit-before-delete ordering for menu updates and deletes),
-    `order-cap.test.ts` (M-15 lifetime order cap counts cancelled orders), and
-    `demo-caps-concurrency.test.ts` (M-16 concurrent capped creates,
+    `order-cap.test.ts` (lifetime order cap counts cancelled orders), and
+    `demo-caps-concurrency.test.ts` ( concurrent capped creates,
     multi-restaurant order accounting, and concurrent checkout serialisation).
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
@@ -942,7 +964,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
     `backend/src/utils/demo-limits.ts`, enforced in `placeOrderFromCart`
     (`backend/src/services/order.service.ts`) with a `409` when the customer
     already has 20 orders. Existing pending payments still resume regardless of
-    the cap. The cap is lifetime: cancelled and rejected orders count too (M-15).
+    the cap. The cap is lifetime: cancelled and rejected orders count too .
   - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
 
 - Demo seed: more orders — data change:

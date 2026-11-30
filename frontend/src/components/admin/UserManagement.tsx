@@ -43,6 +43,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminEmptyState,
   AdminErrorState,
+  AdminInlineError,
 } from "@/components/admin/AdminFeedback";
 import {
   RoleBadge,
@@ -189,10 +190,14 @@ export function UserManagement() {
         </p>
       </div>
 
-      {error ? (
+      {error && users.length === 0 ? (
         <AdminErrorState message={error} onRetry={retry} />
       ) : (
         <div className="flex flex-col gap-4">
+          {error ? (
+            <AdminInlineError message={error} onRetry={retry} />
+          ) : null}
+
           <DataTableToolbar>
             <DataTableFilters>
               <div className="relative w-full sm:w-70">

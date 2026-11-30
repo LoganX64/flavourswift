@@ -256,7 +256,7 @@ mobile bottom nav mirrors the primary sections.
   `OrderPagination`). Status labels/groups/timeline helpers live in
   `utils/order-status.ts`; the `/orders` page and dashboard do not duplicate
   them.
-- Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
+- Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`). The admin list hooks (`useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`, and `useAdminRestaurantOptions`) share `useAdminQuery`: one effect-owned loader for initial loads/retries/silent refreshes, request-id plus `AbortController` cancellation, stale-response guards, filter-change row clearing, and inline load errors. List loads never toast; only mutation outcomes do.
 - `useRestaurantOrders` polls the owner order board every 30 seconds. Only the
   initial load and manual refreshes toast on failure; background polls are silent
   and retry with exponential backoff (capped at 5 minutes) before pausing after 5

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   approveAdminRestaurant,
@@ -7,77 +7,27 @@ import {
   rejectAdminRestaurant,
   type AdminRestaurant,
   type AdminRestaurantFilters,
-  type AdminRestaurantsResponse,
 } from '@/api/admin.api';
 import { getApiErrorMessage } from '@/utils/api-error';
+import { useAdminQuery } from '@/hooks/useAdminQuery';
+
+const fetchAdminRestaurants = (
+  filters: AdminRestaurantFilters,
+  signal: AbortSignal
+) => getAdminRestaurants(filters, { signal });
 
 /**
  * Owns the paginated restaurant list, filter-aware reloads and admin
- * approve/reject/deactivate mutations.
+ * approve/reject/deactivate mutations. Load errors are exposed for inline
+ * rendering; only mutation outcomes toast.
  */
 export function useAdminRestaurants(filters: AdminRestaurantFilters = {}) {
-  const filtersKey = JSON.stringify(filters);
-  const [data, setData] = useState<AdminRestaurantsResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-  const [pendingId, setPendingId] = useState<string | null>(null);
-
-  const load = useCallback(
-    async ({ silent = false }: { silent?: boolean } = {}) => {
-      try {
-        const parsedFilters = JSON.parse(filtersKey) as AdminRestaurantFilters;
-        const result = await getAdminRestaurants(parsedFilters);
-        setData(result);
-        setError(null);
-      } catch (err) {
-        const message = getApiErrorMessage(err, 'Failed to load restaurants');
-        setError(message);
-        toast.error(message);
-      } finally {
-        if (!silent) setIsLoading(false);
-      }
-    },
-    [filtersKey]
+  const { data, isLoading, error, retry, refresh } = useAdminQuery(
+    filters,
+    fetchAdminRestaurants,
+    'Failed to load restaurants'
   );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadInitial = async () => {
-      try {
-        const parsedFilters = JSON.parse(filtersKey) as AdminRestaurantFilters;
-        const result = await getAdminRestaurants(parsedFilters);
-        if (!cancelled) {
-          setData(result);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          const message = getApiErrorMessage(err, 'Failed to load restaurants');
-          setError(message);
-          toast.error(message);
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    void loadInitial();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [filtersKey, reloadToken]);
-
-  const retry = useCallback(() => {
-    setIsLoading(true);
-    setReloadToken((token) => token + 1);
-  }, []);
-
-  const refresh = useCallback(async () => {
-    await load({ silent: true });
-  }, [load]);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   const runAction = async (
     id: string,
@@ -91,7 +41,7 @@ export function useAdminRestaurants(filters: AdminRestaurantFilters = {}) {
     try {
       await action(id);
       toast.success(successMessage);
-      await load({ silent: true });
+      refresh();
       return true;
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Restaurant action failed'));
@@ -125,33 +75,19 @@ export function useAdminRestaurants(filters: AdminRestaurantFilters = {}) {
 
 /**
  * Loads up to 100 restaurants for the order-management restaurant filter.
+ * Failures are returned for inline rendering instead of toasting.
  */
 export function useAdminRestaurantOptions() {
-  const [restaurants, setRestaurants] = useState<AdminRestaurant[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data, isLoading, error, retry } = useAdminQuery(
+    { page: 1, limit: 100 },
+    fetchAdminRestaurants,
+    'Failed to load restaurant options'
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const result = await getAdminRestaurants({ page: 1, limit: 100 });
-        if (!cancelled) setRestaurants(result.restaurants);
-      } catch (err) {
-        if (!cancelled) {
-          toast.error(getApiErrorMessage(err, 'Failed to load restaurant options'));
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { restaurants, isLoading };
+  return {
+    restaurants: data?.restaurants ?? [],
+    isLoading,
+    error,
+    retry,
+  };
 }
