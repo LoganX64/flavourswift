@@ -15,6 +15,18 @@ change.
 
 ## Completed
 
+- Home Popular Restaurants header matched to Categories — UI change:
+  - `frontend/src/components/restaurants.tsx` now uses the same centered
+    header language as `categories.tsx`: the `Popular Restaurants` title sits
+    between the two gradient rules (`h-0.5 w-12` → `md:h-[3px] md:w-20 lg:w-24`),
+    and the delivery subtitle is centered below it.
+  - `See All` keeps its underline link style but is absolutely positioned at
+    the right edge on `md+` (vertically centered like the category arrows) and
+    stacks centered under the subtitle on mobile.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit` and targeted ESLint
+    on `restaurants.tsx` pass; headless Edge screenshots at 1440px and 390px
+    confirmed the centered header and link placement.
+
 - Home "Why Choose FlavorSwift?" section — UI change:
   - Added `frontend/src/components/why-choose-us.tsx` and rendered it below
     `<Restaurants />` in `frontend/src/pages/Home.tsx`.

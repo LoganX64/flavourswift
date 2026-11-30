@@ -59,25 +59,35 @@ export const Restaurants = () => {
       id="restaurants"
       className="container mx-auto px-4 pt-2 pb-8 md:pt-2 md:pb-12 relative"
     >
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
-            Popular Restaurants
-          </h2>
-          <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+      <div className="mb-5 md:mb-6">
+        <div className="relative flex flex-col items-center text-center">
+          <div className="flex items-center justify-center gap-3 md:gap-5">
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-12 rounded-full bg-gradient-to-r from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+            />
+            <h2 className="text-2xl font-bold font-heading text-foreground md:text-3xl">
+              Popular Restaurants
+            </h2>
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-12 rounded-full bg-gradient-to-l from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+            />
+          </div>
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-sm text-muted-foreground md:text-base">
             <MapPin className="size-3.5 text-primary" />
             {location
               ? `Delivering to ${location.label}`
               : "Restaurants You'll Love"}
           </p>
+          <Button
+            onClick={() => navigate("/restaurants")}
+            variant="ghost"
+            className="mt-3 flex h-auto items-center gap-1 p-0 font-bold text-primary underline decoration-2 underline-offset-4 hover:bg-transparent hover:text-primary-hover md:absolute md:right-0 md:top-1/2 md:mt-0 md:-translate-y-1/2"
+          >
+            See All <ArrowRight className="size-4" />
+          </Button>
         </div>
-        <Button
-          onClick={() => navigate("/restaurants")}
-          variant="ghost"
-          className="text-primary hover:text-primary-hover font-bold flex items-center gap-1 p-0 h-auto hover:bg-transparent underline underline-offset-4 decoration-2"
-        >
-          See All <ArrowRight className="size-4" />
-        </Button>
       </div>
 
       {isLoading ? (
