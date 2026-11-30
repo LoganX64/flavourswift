@@ -16,6 +16,61 @@ change.
 
 ## Completed
 
+- Frontend API fix M-19 — `apiClient` preserves the real HTTP status and
+  classifies failures:
+  - Reads `response.text()` before `JSON.parse`, so proxy HTML/`502`/`413`
+    bodies no longer collapse to a generic `500`. Non-JSON error responses keep
+    the real status and a collapsed 160-character snippet; JSON envelopes keep
+    the existing `message`/`errors` extraction.
+  - `ApiError` now exposes `kind` (`http`/`network`/`timeout`/`parse`) and
+    `requestId`; network and timeout failures use status `0`, leaving
+    `401`/`403`/`404`/`409` checks intact. Empty successful bodies return `{}`
+    like `204`.
+  - Every request sends `X-Request-Id` (reusing a caller-supplied header) and
+    gets a 30-second `AbortController` timeout, configurable with the new
+    `ApiRequestOptions.timeoutMs`; caller signals are still honoured and
+    caller aborts are re-thrown unchanged.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. A one-off Vite SSR smoke check exercised 12 branches
+    against the real module (JSON success/error, HTML `502`, plain `503`,
+    non-JSON `200`, validation `errors[]`, network, timeout, caller abort,
+    `204`/empty `200`, request-id generation/reuse, `FormData` headers).
+    Permanent branch tests remain part of H-4 because the frontend has no test
+    runner.
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
+
+- Payments fix M-18 — standalone payment finalisation is resumable and
+  reconciled:
+  - Added `Payment.finalizationState` (`NONE | APPLYING | COMPLETE`) with a
+    partial index for `APPLYING`. The standalone-MongoDB fallback now claims the
+    terminal status plus `APPLYING` in one atomic write, applies the order/cart
+    writes idempotently (`created → placed|cancelled`, cart cleared only on
+    success), and marks `COMPLETE` last. A crash leaves a resumable claim
+    instead of a terminal payment with stale orders.
+  - `reconcilePaymentFinalization(paymentId)` finishes one interrupted payment;
+    `reconcilePaymentFinalizations()` scans up to 100 at startup before the
+    server listens and logs individual failures. `getCustomerPayment` and a
+    replayed `finalizePayment` also reconcile lazily. The transaction path
+    commits `COMPLETE` atomically, and the production replica-set guard is
+    unchanged.
+  - `cancelCustomerOrder` uses the same marker for its fallback. An interrupted
+    `CANCELLED` claim is finished by reconciliation, while an error before the
+    order writes complete restores the orders this request cancelled and
+    releases the claim back to `PENDING`.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm run test:typecheck` pass. `pnpm test` → 23 files, 174 tests passed.
+    `payment-finalization-recovery.test.ts` adds eleven tests: transactional and
+    standalone `SUCCESS`/`FAILED` mark `COMPLETE`; a simulated fallback write
+    failure leaves the claim `APPLYING` and reconciliation finishes it;
+    interrupted `SUCCESS`/`FAILED`/`CANCELLED` claims are repaired idempotently;
+    the startup scan repairs every interrupted payment and ignores completed
+    ones; replay and polling repair an interrupted claim; and cancellation marks
+    `COMPLETE` and finishes an interrupted `CANCELLED` claim.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, `context/features/28-cart-checkout-payment.md`,
+    and `context/progress-tracker.md`.
+
 - Checkout fix M-17 — the catalog is revalidated inside the checkout
   transaction:
   - `placeOrderFromCart` still performs the initial availability/visibility
@@ -1662,6 +1717,23 @@ change.
 
 ## Architecture Decisions
 
+- **Frontend API error contract (2026-11-30):** `apiClient` reads the body as
+  text before parsing, preserves the real HTTP status for non-JSON responses,
+  and exposes `ApiError.kind` plus `requestId`; transport failures use status
+  `0`. Every request carries `X-Request-Id` and a 30-second abort timeout that
+  callers can override with `timeoutMs`. Do not call `response.json()` or
+  `fetch()` directly.
+
+- **Resumable payment finalisation (2026-11-30):** Payment consistency uses a
+  small state machine rather than best-effort rollback. Terminal status is
+  `PENDING → SUCCESS|FAILED|CANCELLED`, and `finalizationState` records whether
+  the order/cart side effects are applied. The transaction path commits
+  `COMPLETE` with the status change. The development-only standalone fallback
+  claims `APPLYING`, applies idempotent writes, then marks `COMPLETE`; startup
+  and lazy reads reconcile anything left in `APPLYING`. Do not reintroduce a
+  terminal status without a recovery path, and keep the production replica-set
+  guard: reconciliation provides eventual consistency, not atomicity.
+
 - **Dashboard shell (2026-11-27):** All three authenticated dashboards share
   one shell: orange square brand tile with a single-line title, a neutral
   `Back to Home` row, rounded nav rows with a peach active state and a primary
@@ -1776,8 +1848,9 @@ change.
   webhook and compared in constant time.
 - **Transaction fallback:** Production requires a replica set/mongos and fails
   closed if transactions are unavailable. Development on standalone MongoDB
-  uses compensating rollback with a startup warning so local checkout can be
-  exercised.
+  uses a resumable `finalizationState: 'APPLYING'` claim plus startup/lazy
+  reconciliation with a warning, so local checkout can be exercised without
+  leaving terminal payments with stale orders.
 
 - **Centralized Error Handling**: Introduced `AppError` and a global error middleware to ensure all errors follow a consistent `{ success: false, error: message }` format and appropriate HTTP status codes.
 - **JWT Storage**: JWTs are now stored in **HTTP-only cookies** for better security against XSS, as per the project architecture guidelines.

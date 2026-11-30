@@ -41,8 +41,10 @@ export const supportsTransactions = (): Promise<boolean> =>
  *
  * Development-only fallback: a standalone local MongoDB cannot run
  * transactions, so callers receive `null` and must perform best-effort
- * compensating writes. Production never takes this path because order and
- * payment consistency requires atomic writes.
+ * compensating writes or resumable claims. Payment finalisation uses the
+ * latter (`finalizationState`) so a crash is repaired by reconciliation.
+ * Production never takes this path because order and payment consistency
+ * requires atomic writes.
  */
 export const startOptionalTransaction = async (): Promise<
   mongoose.ClientSession | null

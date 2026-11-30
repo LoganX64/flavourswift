@@ -85,6 +85,12 @@
   - credentials (cookies)
   - error handling
   - JSON parsing
+- `apiClient` must read the body as text and parse JSON defensively; never call
+  `response.json()` directly. Preserve the real HTTP status for non-JSON error
+  responses, set `ApiError.kind` to `http`/`network`/`timeout`/`parse`, and keep
+  network/timeout status at `0` so `401`/`403`/`404`/`409` checks stay
+  unambiguous. Send `X-Request-Id`, apply the default abort timeout, and still
+  honour a caller-supplied `signal`. See M-19.
 - API functions must be grouped by domain:
   - `auth.api.ts`
   - `cart.api.ts`
@@ -145,6 +151,11 @@
   item price and delivery fee before any insert. Drift aborts with `409` so an
   immutable order snapshot never carries a stale price or a now-private
   restaurant (M-17). Do not rely on the pre-transaction check alone.
+- Payment finalisation must be resumable. The transaction path commits the
+  terminal status with `finalizationState: 'COMPLETE'`; the development-only
+  standalone fallback claims `APPLYING`, applies idempotent order/cart writes,
+  and marks `COMPLETE` last. Never mark a payment terminal without a way to
+  finish its side effects, and keep the production replica-set guard.
 
 ---
 

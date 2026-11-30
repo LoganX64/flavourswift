@@ -166,6 +166,7 @@ export const createTestOrder = async (
 interface TestPaymentInput {
   amount?: number;
   status?: 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
+  finalizationState?: 'NONE' | 'APPLYING' | 'COMPLETE';
   method?: string;
 }
 
@@ -179,6 +180,7 @@ export const createTestPayment = async (
     orderIds,
     amount: input.amount ?? 13.48,
     status: input.status ?? 'PENDING',
+    finalizationState: input.finalizationState ?? 'NONE',
     method: input.method ?? 'MOCK',
   });
 };

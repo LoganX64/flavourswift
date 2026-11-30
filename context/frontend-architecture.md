@@ -189,6 +189,12 @@ mobile bottom nav mirrors the primary sections.
 
 - All API calls go through `/api`
 - API modules live in `src/api/*.api.ts` (the project's service layer)
+- `apiClient` is the single fetch wrapper: it sends cookies and an
+  `X-Request-Id`, reads the body as text before `JSON.parse`, preserves the real
+  HTTP status for non-JSON error pages, classifies failures as
+  `http`/`network`/`timeout`/`parse` on `ApiError.kind`, and applies a
+  30-second abort timeout (override with `timeoutMs`, disable with `0`). Never
+  call `fetch()` directly in a component, hook, or API module.
 - Cart data and mutations are owned by `useCart` over `api/cart.api.ts`;
   guests quote through public `POST /cart/quote`, customers use the
   authenticated cart routes, and login calls `POST /cart/merge`. Checkout and

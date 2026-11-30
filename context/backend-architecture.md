@@ -216,6 +216,12 @@ the server prices it on demand through `POST /cart/quote`.
 - status (PENDING | SUCCESS | FAILED | CANCELLED)
   - `CANCELLED` means the customer cancelled the unpaid order group through
     `PUT /orders/:id/cancel`; `FAILED` remains a gateway/demo payment failure.
+- finalizationState (NONE | APPLYING | COMPLETE)
+  - `NONE` — still `PENDING`, or terminal from the transaction path/legacy data.
+  - `APPLYING` — the standalone-MongoDB fallback claimed the terminal status but
+    the order/cart writes are not confirmed. Startup/lazy reconciliation repairs
+    it idempotently.
+  - `COMPLETE` — terminal status and every side effect are committed.
 - method (MOCK)
 - createdAt
 - updatedAt
@@ -747,6 +753,8 @@ notifications are best-effort and idempotent repeats never duplicate them.
 ## Payment
 
 - GET  `/payments/:id` — customer-owned payment status (`orders` populated).
+  A terminal payment left in `finalizationState: 'APPLYING'` by the
+  standalone fallback is reconciled before it is returned.
 - POST `/payments/:id/demo-confirm` — customer-owned demo payment; body
   `{ outcome: 'SUCCESS' | 'FAILED' }`. Returns `404 Demo payments are disabled`
   unless `ENABLE_DEMO_PAYMENTS=true`.
@@ -754,7 +762,9 @@ notifications are best-effort and idempotent repeats never duplicate them.
   header to match `MOCK_WEBHOOK_SECRET` (constant-time comparison). Body
   `{ paymentId, status }`.
 - Demo-confirm and the webhook share `finalizePayment`, so both are idempotent:
-  repeated calls return the current state with `alreadyProcessed: true`.
+  repeated calls return the current state with `alreadyProcessed: true`. A
+  replay of an interrupted fallback claim finishes the pending order/cart writes
+  before returning.
 
 ---
 
@@ -799,6 +809,13 @@ notifications are best-effort and idempotent repeats never duplicate them.
 - Customer cancellation of an unpaid order → payment `CANCELLED`, every
   still-`created` order in the group becomes `cancelled`, cart kept
 - Finalization and cancellation are server-side only and idempotent
+- Standalone-MongoDB fallback (development only): the terminal status and
+  `finalizationState: 'APPLYING'` are claimed atomically, then the order/cart
+  writes run idempotently and the payment is marked `COMPLETE`. A crash leaves
+  a resumable `APPLYING` payment instead of mismatched orders. `server.ts` runs
+  `reconcilePaymentFinalizations()` after `connectDB()` and before listening;
+  payment reads and finalisation replays also reconcile lazily. Production still
+  refuses to run without a replica set.
 - Customer notifications are created after commit and are best-effort
 
 ---
@@ -887,6 +904,10 @@ notifications are best-effort and idempotent repeats never duplicate them.
   statuses are immutable to customers
 - Payment status transitions (`PENDING → SUCCESS | FAILED | CANCELLED`) are
   compare-and-set; cancellation and finalisation cannot both win
+- Terminal payment side effects are idempotent and resumable: the transaction
+  path commits `finalizationState: 'COMPLETE'` atomically, while the standalone
+  fallback stays `APPLYING` until orders/cart are confirmed and is repaired by
+  startup/lazy reconciliation
 - Ownership must always be enforced
 - Role checks enforced in middleware
 - Price frozen at order creation; checkout revalidates the catalog inside the

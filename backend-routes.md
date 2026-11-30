@@ -280,6 +280,12 @@ marks orders `placed` and clears the cart; `FAILED` cancels `created` orders and
 keeps the cart. `CANCELLED` is set only by the customer unpaid-order
 cancellation endpoint.
 
+The transaction path commits the terminal status atomically. The development-only
+standalone-MongoDB fallback marks `finalizationState: 'APPLYING'`, applies the
+order/cart writes idempotently, then marks `COMPLETE`. Startup, payment reads and
+finalisation replays reconcile any payment left in `APPLYING`; production still
+requires a replica set.
+
 Payment/navigation notifications are best-effort and created after the
 transition commits. A successful payment creates one `Order placed`
 notification per restaurant order; a failed payment creates one `Payment

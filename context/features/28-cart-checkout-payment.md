@@ -157,14 +157,19 @@ Notes:
 
 ### `Payment`
 
-No schema change is required in this feature. The existing values are:
+The base schema from this feature is unchanged:
 
 - `status`: `PENDING | SUCCESS | FAILED`
 - `method`: `MOCK`
 - `amount`: grand total for all orders in the payment group
 - `orderIds`: the split orders
 
-Feature 29 adds a `CANCELLED` status for customer-initiated cancellation.
+Feature 29 adds a `CANCELLED` status for customer-initiated cancellation and a
+`finalizationState` (`NONE | APPLYING | COMPLETE`) used by the development-only
+standalone-MongoDB fallback. The transaction path commits `COMPLETE` with the
+status change; the fallback claims `APPLYING`, applies the order/cart writes
+idempotently, then marks `COMPLETE`. Startup and lazy reads reconcile any
+payment left in `APPLYING`.
 
 ### Pricing configuration
 
@@ -446,6 +451,8 @@ Rules:
 - Return `404` for payments that do not belong to the authenticated customer.
 - Do not expose another user's payment or order ids.
 - Used to resume/poll the demo payment after a reload.
+- A terminal payment left in `finalizationState: 'APPLYING'` by the standalone
+  fallback is repaired before the response is built.
 
 ### `POST /payments/:id/demo-confirm`
 
@@ -534,6 +541,12 @@ The demo endpoint must be disabled by default outside local/demo environments.
   - any future gateway
 - Run payment + order status changes in a transaction.
 - Clear the cart inside the success transaction.
+- Standalone MongoDB (development only) cannot run that transaction. In that
+  fallback, claim the terminal status with `finalizationState: 'APPLYING'`, apply
+  the same order/cart writes idempotently, then mark `COMPLETE`. Never leave a
+  terminal payment without a way to finish its side effects: startup, a payment
+  read, or a finalisation replay must reconcile an `APPLYING` payment. Production
+  still requires a replica set.
 - Do not create notifications here; feature 29 adds notification callbacks.
 - On failure, leave the cart intact and cancel all `created` orders in the
   payment group.
@@ -1005,8 +1018,10 @@ introduced, update the relevant standards file before continuing.
   secured `POST /payments/webhook` with a constant-time
   `x-mock-webhook-secret` check.
 - Added optional transaction support: replica sets/mongos use a real
-  transaction; standalone MongoDB in development uses compensating rollback
-  with a warning; production fails closed when transactions are unavailable.
+  transaction. Standalone MongoDB in development uses a resumable
+  `finalizationState: 'APPLYING'` claim that is finished by startup/lazy
+  reconciliation, with a warning; production fails closed when transactions are
+  unavailable.
 - Cart, checkout and order routes are customer-only; payment routes enforce
   ownership. Added env validation for the pricing/demo variables and created
   `backend/.env.example`.
@@ -1082,9 +1097,11 @@ introduced, update the relevant standards file before continuing.
   and aborts with `409` before any order insert if anything changed. The
   transaction reads are sequential because two concurrent first operations on
   the same session would both send `startTransaction` and MongoDB rejects that.
-- **Standalone MongoDB:** the local dev database is a standalone `mongod`, so
-  checkout/payment writes use a development-only compensating rollback. A
-  replica set is required in production and the server fails closed otherwise.
+- **Standalone MongoDB:** the local dev database can be a standalone `mongod`,
+  so payment finalisation uses a development-only resumable claim
+  (`finalizationState: 'APPLYING'`) and idempotent side effects; startup and
+  lazy reads reconcile anything interrupted. A replica set is required in
+  production and the server fails closed otherwise.
 - **Demo payments locally:** `backend/.env` (gitignored) has
   `ENABLE_DEMO_PAYMENTS=true` and a generated `MOCK_WEBHOOK_SECRET`;
   `.env.example` documents safe defaults.

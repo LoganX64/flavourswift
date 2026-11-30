@@ -19,6 +19,7 @@ import {
   startOptionalTransaction,
 } from '../utils/transactions.js';
 import { notifyOrderEvent } from './order-notification.service.js';
+import { reconcilePaymentFinalization } from './payment.service.js';
 
 const MAX_DELIVERY_INSTRUCTIONS_LENGTH = 300;
 const CUSTOMER_ORDER_RESTAURANT_FIELDS = 'name imageUrl';
@@ -683,6 +684,7 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
   const sessionOptions = session ? { session } : {};
   const cancelledIds: string[] = [];
   let paymentClaimed = false;
+  let sideEffectsApplied = false;
 
   try {
     // Claim the payment with a compare-and-set so finalisation cannot succeed
@@ -691,7 +693,14 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
     if (payment) {
       const claimed = await Payment.findOneAndUpdate(
         { _id: payment._id, userId, status: 'PENDING' },
-        { $set: { status: 'CANCELLED' } },
+        {
+          $set: {
+            status: 'CANCELLED',
+            // The transaction commits the order writes with the claim. The
+            // fallback marks completion after its order writes land.
+            finalizationState: session ? 'COMPLETE' : 'APPLYING',
+          },
+        },
         { new: true, ...sessionOptions }
       );
 
@@ -707,8 +716,13 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
           (latestPayment.status === 'CANCELLED' ||
             latestPayment.status === 'FAILED')
         ) {
-          // The payment is already terminal; repair any order the previous
-          // non-atomic path left in `created`.
+          // A previous non-atomic path may have been interrupted before every
+          // order was cancelled; finish it before reporting the terminal state.
+          if (latestPayment.finalizationState === 'APPLYING') {
+            await reconcilePaymentFinalization(String(latestPayment._id));
+          }
+
+          // Repair any order the previous non-atomic path left in `created`.
           await Order.updateMany(
             {
               _id: { $in: latestPayment.orderIds },
@@ -718,6 +732,8 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
             { $set: { status: 'cancelled' } }
           );
 
+          const repairedPayment = await Payment.findById(payment._id).lean();
+
           return {
             orders: await loadCancellationOrders(
               userId,
@@ -725,7 +741,7 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
             ),
             payment: {
               _id: String(latestPayment._id),
-              status: latestPayment.status,
+              status: repairedPayment?.status ?? latestPayment.status,
             },
             alreadyCancelled: true,
           };
@@ -752,31 +768,77 @@ export const cancelCustomerOrder = async (userId: string, orderId: string) => {
       }
     }
 
+    sideEffectsApplied = true;
+
     if (session) {
       await session.commitTransaction();
+    } else if (payment) {
+      // Release the resumable claim only after every order write landed.
+      await Payment.updateOne(
+        { _id: payment._id, finalizationState: 'APPLYING' },
+        { $set: { finalizationState: 'COMPLETE' } }
+      );
     }
   } catch (error) {
     if (session?.inTransaction()) {
       await session.abortTransaction();
     }
 
-    // Without a transaction the payment claim is already committed. Restore
-    // it if the order writes failed so payment and orders stay aligned.
+    let recovered = false;
+
     if (!session && paymentClaimed && payment) {
-      await Payment.updateOne(
-        { _id: payment._id, status: 'CANCELLED' },
-        { $set: { status: 'PENDING' } }
-      ).catch(() => undefined);
+      if (sideEffectsApplied) {
+        // Orders are cancelled but the completion marker failed. Finish the
+        // claim instead of rolling back an already-applied cancellation.
+        recovered = await reconcilePaymentFinalization(
+          String(payment._id)
+        ).catch(() => false);
+      } else {
+        // The order writes failed before completing. Take the claim back
+        // before touching orders so a concurrent reconciler cannot finish the
+        // cancellation midway through the rollback.
+        try {
+          const released = await Payment.updateOne(
+            {
+              _id: payment._id,
+              status: 'CANCELLED',
+              finalizationState: 'APPLYING',
+            },
+            { $set: { status: 'PENDING', finalizationState: 'NONE' } }
+          );
+
+          if (released.matchedCount === 0) {
+            // A reconciler completed the cancellation first; keep its result.
+            const latest = await Payment.findById(payment._id).lean();
+            recovered =
+              latest?.status === 'CANCELLED' &&
+              latest.finalizationState === 'COMPLETE';
+          } else if (cancelledIds.length > 0) {
+            await Order.updateMany(
+              { _id: { $in: cancelledIds }, status: 'cancelled' },
+              { $set: { status: 'created' } }
+            );
+          }
+        } catch {
+          // Hand the claim back so reconciliation can finish the cancellation.
+          await Payment.updateOne(
+            { _id: payment._id, status: 'PENDING' },
+            { $set: { status: 'CANCELLED', finalizationState: 'APPLYING' } }
+          ).catch(() => undefined);
+        }
+      }
     }
 
-    if (isTransientTransactionError(error)) {
-      throw new AppError(
-        'Order is being updated by another request. Please try again.',
-        409
-      );
-    }
+    if (!recovered) {
+      if (isTransientTransactionError(error)) {
+        throw new AppError(
+          'Order is being updated by another request. Please try again.',
+          409
+        );
+      }
 
-    throw error;
+      throw error;
+    }
   } finally {
     endOptionalTransaction(session);
   }
