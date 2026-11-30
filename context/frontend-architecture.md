@@ -73,6 +73,16 @@ from `utils/demo-accounts.ts` in production walkthrough builds. Keep these
 constants in sync with `backend/src/scripts/seed-demo.ts`. The admin login page
 does not display shared demo credentials; admin access is provisioned privately.
 
+Restaurant self-registration at `/restaurant/register` is one atomic backend
+request: `AuthContext.registerRestaurant` calls
+`POST /auth/register-restaurant` with `{ owner, restaurant }` and does not sign
+the owner in. On success the form clears and navigates to `/restaurant/login`
+with a success message; the restaurant stays unapproved until an admin approves
+it. The old register → login → create restaurant → logout chain is gone, so a
+failure cannot leave a half-onboarded owner account. A legacy owner account
+without a restaurant is resumed by the same request (the backend returns
+`resumed: true`). See `context/features/23-register.md` for the UX contract.
+
 ---
 
 ## Global / Edge

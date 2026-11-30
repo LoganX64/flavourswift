@@ -2,6 +2,7 @@ import { createContext } from "react";
 import type {
   LoginCredentials,
   RegisterCredentials,
+  RestaurantOwnerOnboardingPayload,
   User,
 } from "../api/auth.api";
 
@@ -18,8 +19,8 @@ export interface AuthContextType {
   ) => Promise<User>;
   registerCustomer: (data: Omit<RegisterCredentials, "role">) => Promise<User>;
   registerRestaurant: (
-    userData: RegisterCredentials,
-    restaurantData: Record<string, unknown>,
+    ownerData: Omit<RegisterCredentials, "role">,
+    restaurantData: RestaurantOwnerOnboardingPayload["restaurant"],
   ) => Promise<void>;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;

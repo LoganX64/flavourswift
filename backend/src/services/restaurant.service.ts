@@ -1,3 +1,4 @@
+import type { ClientSession, Types } from 'mongoose';
 import { Restaurant, IRestaurant } from '../models/Restaurant.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { Order, IOrder } from '../models/Order.js';
@@ -26,6 +27,30 @@ import {
 } from '../utils/demo-limits.js';
 
 /**
+ * Re-count the demo restaurant cap and insert a restaurant inside the caller's
+ * transaction/lock. Shared by the authenticated owner route and the atomic
+ * onboarding endpoint, so both enforce the same cap under concurrency.
+ */
+export const insertRestaurantWithinCap = async (
+  ownerId: string | Types.ObjectId,
+  data: Partial<IRestaurant>,
+  session: ClientSession | null
+) => {
+  // The cap is re-counted inside the lock so concurrent creates cannot both
+  // observe `limit - 1` (M-16).
+  const restaurantCount = await Restaurant.countDocuments({}).session(session);
+  assertWithinDemoLimit(
+    restaurantCount,
+    DEMO_LIMITS.restaurants,
+    restaurantLimitMessage()
+  );
+
+  const restaurant = new Restaurant({ ...data, ownerId });
+  await restaurant.save({ session });
+  return restaurant;
+};
+
+/**
  * Create a new restaurant for an owner.
  */
 export const createRestaurant = async (ownerId: string, data: Partial<IRestaurant>) => {
@@ -42,17 +67,7 @@ export const createRestaurant = async (ownerId: string, data: Partial<IRestauran
   }
 
   return withDemoCapLock('restaurants', async (session) => {
-    // The cap is re-counted inside the lock so concurrent creates cannot both
-    // observe `limit - 1` (M-16).
-    const restaurantCount = await Restaurant.countDocuments({}).session(session);
-    assertWithinDemoLimit(
-      restaurantCount,
-      DEMO_LIMITS.restaurants,
-      restaurantLimitMessage()
-    );
-
-    const restaurant = new Restaurant({ ...data, ownerId });
-    await restaurant.save({ session });
+    const restaurant = await insertRestaurantWithinCap(ownerId, data, session);
     return restaurant.toObject();
   });
 };

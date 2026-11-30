@@ -6,6 +6,7 @@ import type {
   User,
   LoginCredentials,
   RegisterCredentials,
+  RestaurantOwnerOnboardingPayload,
 } from "../api/auth.api";
 import {
   updateMyProfile,
@@ -83,18 +84,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   const registerRestaurant = async (
-    userData: RegisterCredentials,
-    restaurantData: Record<string, unknown>,
+    ownerData: Omit<RegisterCredentials, "role">,
+    restaurantData: RestaurantOwnerOnboardingPayload["restaurant"],
   ) => {
-    await authApi.register(userData);
-    await authApi.login({ email: userData.email, password: userData.password });
-    const { apiClient } = await import("../api/apiClient");
-    await apiClient("/restaurant", {
-      method: "POST",
-      body: JSON.stringify(restaurantData),
+    // One atomic request creates the owner account and its restaurant, so a
+    // failure cannot leave an account without a restaurant.
+    await authApi.registerRestaurant({
+      owner: ownerData,
+      restaurant: restaurantData,
     });
-    await authApi.logout();
-    setUser(null);
   };
 
   const logout = async () => {

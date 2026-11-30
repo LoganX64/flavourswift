@@ -1,7 +1,23 @@
 import { Router } from 'express';
-import { login, register, logout, getMe, forgotPassword, resetPassword, updatePassword } from '../controllers/auth.controller.js';
+import {
+  login,
+  register,
+  registerRestaurant,
+  logout,
+  getMe,
+  forgotPassword,
+  resetPassword,
+  updatePassword,
+} from '../controllers/auth.controller.js';
 import { validate } from '../middleware/validate.middleware.js';
-import { loginSchema, userRegistrationSchema, forgotPasswordSchema, resetPasswordSchema, updatePasswordSchema } from '../utils/validation.js';
+import {
+  loginSchema,
+  userRegistrationSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  updatePasswordSchema,
+  restaurantOwnerRegistrationSchema,
+} from '../utils/validation.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 import {
   authIpRateLimiter,
@@ -13,6 +29,12 @@ import {
 const router = Router();
 
 router.post('/register', authIpRateLimiter, validate(userRegistrationSchema), register);
+router.post(
+  '/register-restaurant',
+  authIpRateLimiter,
+  validate(restaurantOwnerRegistrationSchema),
+  registerRestaurant
+);
 router.post('/login', loginIpRateLimiter, loginEmailRateLimiter, validate(loginSchema), login);
 router.post('/logout', optionalAuthenticate, logout);
 router.get('/me', optionalAuthenticate, getMe);

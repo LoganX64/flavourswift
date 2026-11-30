@@ -7,6 +7,7 @@ import {
   updateUserPassword,
 } from '../services/auth.service.js';
 import { createUser } from '../services/user.service.js';
+import { registerRestaurantOwner } from '../services/restaurant-onboarding.service.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
@@ -19,6 +20,24 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
   try {
     const user = await createUser(req.body);
     res.status(201).json({ success: true, data: user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /auth/register-restaurant — Create the owner account and its restaurant
+ * in one atomic request. The account is not signed in; the frontend
+ * redirects to the partner login after success.
+ */
+export const registerRestaurant = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const result = await registerRestaurantOwner(req.body);
+    res.status(201).json({ success: true, data: result });
   } catch (error) {
     next(error);
   }

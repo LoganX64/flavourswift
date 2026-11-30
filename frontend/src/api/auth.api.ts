@@ -24,6 +24,31 @@ export interface RegisterCredentials {
   phone?: string;
 }
 
+export interface RestaurantOwnerOnboardingPayload {
+  owner: Omit<RegisterCredentials, 'role'>;
+  restaurant: {
+    name: string;
+    description?: string;
+    addressLine: string;
+    city: string;
+    state: string;
+    pincode: string;
+    cuisines?: string[];
+  };
+}
+
+export interface RestaurantOwnerOnboardingResult {
+  user: User;
+  restaurant: {
+    _id: string;
+    name: string;
+    isApproved: boolean;
+    isActive: boolean;
+  };
+  /** True when an existing owner account was completed instead of created. */
+  resumed: boolean;
+}
+
 export const authApi = {
   /**
    * Log in user and receive JWT via HTTP-only cookie.
@@ -43,6 +68,22 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  },
+
+  /**
+   * Create a restaurant owner account and its restaurant in one atomic request.
+   * Does not sign the owner in; the caller redirects to the partner login.
+   */
+  registerRestaurant: async (
+    payload: RestaurantOwnerOnboardingPayload,
+  ): Promise<RestaurantOwnerOnboardingResult> => {
+    return apiClient<RestaurantOwnerOnboardingResult>(
+      '/auth/register-restaurant',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
   },
 
   /**

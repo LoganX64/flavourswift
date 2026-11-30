@@ -9,12 +9,39 @@ change.
 
 ## Current Goal
 
-- No active feature. The dashboard shell and overview redesign (orange-tile
-  sidebars, underline top bar, icon-tiled cards) is complete across the
-  customer, admin and restaurant dashboards; awaiting the next feature
-  specification.
+- No active feature. Restaurant onboarding is now a single atomic backend request,
+  completing the current frontend-auth batch except M-21; awaiting the next
+  feature specification.
 
 ## Completed
+
+- Restaurant onboarding fix — registration is one atomic backend request:
+  - Added `POST /api/auth/register-restaurant` (`restaurantOwnerRegistrationSchema`,
+    `authIpRateLimiter`) and `registerRestaurantOwner`. The owner and restaurant
+    are created inside `withDemoCapLock('restaurants', ...)`: one transaction on a
+    replica set, and a compensating owner delete when the standalone/dev MongoDB
+    path fails after the owner insert. The restaurant stays unapproved and the
+    route never sets a cookie.
+  - `insertRestaurantWithinCap` was extracted from `createRestaurant` so the
+    atomic path shares the cap check and restaurant validation.
+  - Resume support: retrying with an existing `restaurantOwner` email, the
+    correct password and no restaurant creates the missing restaurant and returns
+    `resumed: true`. An owner with a restaurant gets a specific `409`; wrong
+    passwords and other duplicate emails get the generic duplicate-email `409`.
+  - The frontend `AuthContext.registerRestaurant` now calls the single endpoint
+    (the register → login → create → logout chain is removed) and still redirects
+    to `/restaurant/login`; `RestaurantRegisterForm` now sends the required
+    `state` and `cuisines` payload fields.
+  - **Verification:** backend `pnpm test` → 24 files, 182 tests passed;
+    `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass. Frontend
+    `pnpm exec tsc -b --noEmit` and `pnpm run lint` pass.
+    `restaurant-onboarding.test.ts` adds eight tests covering atomic creation,
+    no cookie, duplicate/weak/invalid input rejection, unapproved visibility,
+    resume, the owner-with-restaurant `409`, the generic duplicate `409`, and
+    owner rollback after a forced restaurant-insert failure.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/frontend-architecture.md`, `context/progress-tracker.md`, and
+    `backend-routes.md`.
 
 - Frontend API fix M-19 — `apiClient` preserves the real HTTP status and
   classifies failures:

@@ -245,12 +245,35 @@ the server prices it on demand through `POST /cart/quote`.
 ## Auth
 
 - POST `/auth/register` (customer or restaurant owner only; admins are seed-provisioned)
+- POST `/auth/register-restaurant` (atomic owner + restaurant onboarding; public, IP-rate-limited)
 - POST `/auth/login`
 - POST `/auth/logout`
 - GET  `/auth/me` (session probe: returns `200` with `data: null` when signed out)
 - POST `/auth/forgot-password`
 - POST `/auth/reset-password/:token`
 - PUT  `/auth/update-password`
+
+### Restaurant onboarding
+
+`POST /auth/register-restaurant` accepts `{ owner, restaurant }`
+(`restaurantOwnerRegistrationSchema`; `restaurant` is validated with the strict
+`restaurantCreateSchema`). `registerRestaurantOwner` creates the
+`restaurantOwner` account and its restaurant inside
+`withDemoCapLock('restaurants', ...)`: on a replica set both inserts share one
+transaction, and on standalone/dev MongoDB a failure after the owner insert
+compensating-deletes the owner. The restaurant is created unapproved so an admin
+must approve it, and the endpoint does **not** set a cookie — the owner is
+redirected to login after onboarding. It returns `201 { user, restaurant,
+resumed }` (public user projection).
+
+The flow is resumable for accounts created by the old multi-request frontend:
+retrying with an existing `restaurantOwner` email, the correct password, and no
+restaurant creates the missing restaurant and returns `resumed: true`. An owner
+who already has a restaurant gets `409 You already have a restaurant. Please log
+in.`; a wrong password or any other duplicate email gets the generic `409 An
+account with this email already exists`, so the endpoint does not confirm an
+existing account. The route shares the 10-attempts / 15-minutes per-IP auth
+limiter.
 
 Login returns user data while the JWT is issued only in the HTTP-only cookie.
 The cookie's `expires` is derived from the signed JWT's `exp` claim, so
@@ -417,7 +440,10 @@ keep a shared installation from growing without bound:
 
 - Caps are enforced in `restaurant.service.ts`, `category.service.ts`,
   `menu.service.ts`, `order.service.ts` and `user.service.ts`, never only in
-  the UI.
+  the UI. Restaurant onboarding calls the exported
+  `insertRestaurantWithinCap(ownerId, data, session)` helper from
+  `restaurant.service.ts`, so the single onboarding endpoint shares the same
+  cap and validation path as the normal create endpoint.
 - Only creates are capped. Updates, deletes and soft deletes are not.
 - **Concurrency (M-16):** the capped creates call
   `utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a replica set the

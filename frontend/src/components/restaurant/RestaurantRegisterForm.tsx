@@ -47,6 +47,7 @@ export function RestaurantRegisterForm({
     phone: "",
     cuisineType: "",
     city: "",
+    state: "",
     pincode: "",
     address: "",
   });
@@ -95,6 +96,7 @@ export function RestaurantRegisterForm({
       !formData.restaurantName ||
       !formData.phone ||
       !formData.city ||
+      !formData.state ||
       !formData.pincode ||
       !formData.address
     ) {
@@ -110,15 +112,15 @@ export function RestaurantRegisterForm({
           name: formData.ownerName,
           email: formData.email,
           password: formData.password,
-          role: "restaurantOwner",
           phone: formData.phone,
         },
         {
           name: formData.restaurantName,
-          description: formData.cuisineType,
           addressLine: formData.address,
           city: formData.city,
+          state: formData.state,
           pincode: formData.pincode,
+          cuisines: formData.cuisineType ? [formData.cuisineType] : [],
         },
       );
 
@@ -362,6 +364,26 @@ export function RestaurantRegisterForm({
                         type="text"
                         placeholder="Mumbai"
                         value={formData.city}
+                        onChange={handleChange}
+                        className="h-10 rounded-2xl border-muted-foreground/20 pl-10 focus-visible:ring-primary"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label
+                      htmlFor="state"
+                      className="text-left font-semibold text-xs uppercase tracking-wider text-muted-foreground"
+                    >
+                      State
+                    </Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-3 size-4 text-muted-foreground/70" />
+                      <Input
+                        id="state"
+                        type="text"
+                        placeholder="Maharashtra"
+                        value={formData.state}
                         onChange={handleChange}
                         className="h-10 rounded-2xl border-muted-foreground/20 pl-10 focus-visible:ring-primary"
                         required

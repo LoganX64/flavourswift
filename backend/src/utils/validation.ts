@@ -206,6 +206,20 @@ export const restaurantCreateSchema = z.object({
   }),
 });
 
+/**
+ * Atomic restaurant-owner onboarding. The owner account and restaurant
+ * are created in one request, so a failure cannot leave an account without its
+ * restaurant. The role is set by the service, never by the client.
+ */
+export const restaurantOwnerRegistrationSchema = z.object({
+  body: z.object({
+    owner: userRegistrationSchema.shape.body
+      .omit({ role: true, isActive: true, profileImage: true })
+      .strict(),
+    restaurant: restaurantCreateSchema.shape.body.strict(),
+  }),
+});
+
 export const restaurantUpdateSchema = z.object({
   body: z.object({
     name: z.string().trim().min(1, 'Restaurant name cannot be empty').optional(),

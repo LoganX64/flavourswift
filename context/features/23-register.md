@@ -49,9 +49,11 @@ Implement a 2-step registration flow:
 #### Behavior
 - Maintain state across steps
 - Validate each step before proceeding
-- On final submission:
-  - Show success message
-  - Redirect to login page
+- On final submission, send one atomic `POST /auth/register-restaurant` request
+  that creates the owner and restaurant together; the restaurant is
+  created unapproved for admin moderation
+- Show success message
+- Redirect to login page
 - Do NOT log the restaurant owner in automatically
 
 ---
