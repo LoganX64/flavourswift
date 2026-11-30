@@ -4,7 +4,7 @@ import { Category } from '../models/Category.js';
 import { Restaurant } from '../models/Restaurant.js';
 import { DEMO_LIMITS, categoryLimitMessage } from '../utils/demo-limits.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 /**
  * Adds the Home page shortcut categories to the demo restaurants.

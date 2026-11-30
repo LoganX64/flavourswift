@@ -16,6 +16,9 @@ if (apiUrl.protocol !== 'https:' || !apiPath.endsWith('/api')) {
 const apiBase = `${apiUrl.origin}${apiPath}`;
 
 export const config = {
+  framework: 'vite',
+  buildCommand: 'pnpm build',
+  outputDirectory: 'dist',
   rewrites: [
     {
       source: '/api/:path*',
@@ -24,6 +27,16 @@ export const config = {
     {
       source: '/(.*)',
       destination: '/index.html',
+    },
+  ],
+  // Vite emits content-hashed files under /assets, so they can be cached
+  // forever. index.html is left to Vercel's default revalidation.
+  headers: [
+    {
+      source: '/assets/(.*)',
+      headers: [
+        { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+      ],
     },
   ],
 };

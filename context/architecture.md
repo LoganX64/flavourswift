@@ -332,6 +332,14 @@ Once an order is created:
 
 ## 12. Render and Vercel demo deployment
 
+- The backend image is built by `backend/Dockerfile` from the `backend/` build
+  context. It is a multi-stage, pinned `node:24.22.3-alpine` build: the runtime
+  stage contains only `dist/`, production `node_modules`, and `package.json`,
+  runs as the non-root `node` user, ships no npm/corepack/Yarn, and uses Tini as
+  PID 1 so Render's `SIGTERM` reaches the graceful-shutdown handler. The server
+  binds explicitly to `0.0.0.0` because Render does not support IPv6. Render
+  injects `PORT`, probes `/api/health/ready`, and relies on MongoDB/Cloudinary
+  for all persistence.
 - Vercel serves the frontend and proxies `/api/*` to the Render backend using
   `VITE_API_URL`; browser requests remain same-origin for cookie sessions.
 - Render production startup requires the exact Vercel origin in `FRONTEND_URL`.

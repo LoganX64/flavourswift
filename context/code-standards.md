@@ -214,6 +214,23 @@
 
 ---
 
+## Deployment
+
+- The backend ships as the multi-stage image in `backend/Dockerfile` with
+  `backend/` as the build context. Keep the runtime stage limited to `dist/`,
+  production `node_modules`, and `package.json`; never copy dev dependencies,
+  source, tests, `.env*` files, or the pnpm store into it.
+- Run the container as the unprivileged `node` user and keep it stateless:
+  persistence belongs to MongoDB and Cloudinary, and logs go to stdout.
+- Bind the HTTP server explicitly to `0.0.0.0` and read `PORT`: Render does not
+  support IPv6. Keep Tini as PID 1 so `SIGTERM` reaches the graceful-shutdown
+  handler, and pin the Node base image to a specific patch (bump deliberately).
+- Do not hardcode ports or hostnames. Render injects `PORT`; Vercel reads
+  `VITE_API_URL` only as the `/api/*` proxy target in `frontend/vercel.mjs`.
+- The Vercel config stays in `frontend/vercel.mjs` (framework, build command,
+  output directory, `/api/*` rewrite, SPA fallback). Do not add a second
+  `vercel.json`/`vercel.ts`; only one config file is allowed per project.
+
 ## Testing
 
 - Backend tests use **Vitest + Supertest** and live in `backend/tests/`.

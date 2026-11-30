@@ -7,7 +7,7 @@
 
 A comprehensive, multi-restaurant food ordering system where users can browse restaurants based on location, add items from multiple restaurants to a single cart, and execute a unified checkout that splits into restaurant-specific orders.
 
-> **Note:** This project is currently in active development. The backend API is fully structured, and the frontend UI is currently being built. The philosophy for this project is _"First make it work, then make it beautiful."_ Currently, the frontend and backend run independently and will be wired together in an upcoming phase.
+> **Note:** This project is in active development and is deployed as a demo via Render (backend Docker image) and Vercel (frontend). The philosophy is _"First make it work, then make it beautiful."_ The frontend calls the API through a same-origin `/api` proxy so HTTP-only session cookies stay first-party; see [Free demo deployment](#free-demo-deployment-render--vercel) for the live topology and local Docker commands.
 
 ## 🏗 Architecture & Features
 
@@ -164,15 +164,95 @@ walkthrough deployment isolated from real customer data, and keep
 `ENABLE_DEMO_PAYMENTS` disabled on deployments that must not allow simulated
 payments.
 
-## 🚀 Setup & Installation (Coming Soon)
+## 🚀 Setup & Installation
 
-Docker configuration will be added soon to allow running both the frontend, backend, and database in a single command.
-
-Currently, the project is divided into:
+The project is divided into:
 
 - `/backend`: Contains the Express server and API endpoints.
 - `/frontend`: Contains the React Vite application.
 - `/context`: Contains the system architecture, UI tokens, and AI workflow constraints.
+
+Local development does not require Docker: run `pnpm dev` in `backend/` and
+`pnpm dev` in `frontend/` as before.
+
+### Backend Docker image
+
+`backend/Dockerfile` builds a small production image. The image defaults to
+`NODE_ENV=production`, and your local `backend/.env` is written for running Node
+directly on the host. Use a container-specific env file instead
+(`backend/.env.docker`, gitignored):
+
+```bash
+# From the repository root
+docker build -t flavorswift-api ./backend
+docker run --rm -p 3000:3000 --env-file backend/.env.docker flavorswift-api
+```
+
+Create `backend/.env.docker` as a copy of `backend/.env` with only these values
+changed:
+
+- `NODE_ENV=development` — production mode requires an HTTPS `FRONTEND_URL`
+  and rejects `http://localhost`.
+- `PORT=3000` — matches `-p 3000:3000` and the frontend's dev fallback.
+- `MongoDB_URL=mongodb://host.docker.internal:27017/flavorswift` — `127.0.0.1`
+  inside a container is the container itself, not your machine.
+
+Keep `JWT_KEY`, Cloudinary, and the other values in sync with `backend/.env`.
+On Linux add `--add-host=host.docker.internal:host-gateway` to `docker run`;
+Docker Desktop provides that hostname automatically. If you are already in
+`backend/`, use `.` for the build context and `--env-file .env.docker`.
+
+If you do not want a second env file, pass the differences on the command line:
+
+```bash
+docker run --rm -p 3000:3000 --env-file backend/.env -e NODE_ENV=development -e PORT=3000 -e MongoDB_URL=mongodb://host.docker.internal:27017/flavorswift flavorswift-api
+```
+
+For a production-like run, use a file that contains `NODE_ENV=production`, an
+HTTPS `FRONTEND_URL`, a replica-set `MongoDB_URL` (for example Atlas),
+`JWT_KEY`, and the Cloudinary credentials (`PORT=3000` to match the mapping):
+
+```bash
+docker run --rm -p 3000:3000 --env-file .env.production flavorswift-api
+```
+
+Image-size choices:
+
+- Multi-stage build: the final image contains only `dist/`, production
+  `node_modules`, and `package.json` (needed for `"type": "module"`).
+- `node:24.22.3-alpine` runtime (Node 24 LTS, musl), pinned to a specific patch
+  so Render's image cache cannot serve a stale mutable tag. `sharp` ships a
+  matching `linuxmusl-x64` prebuild, so profile-image validation works without
+  extra OS packages.
+- Production dependencies are installed in a separate stage, so TypeScript,
+  Vitest, mongodb-memory-server, and other dev tooling never reach the image.
+- `npm`, `npx`, `corepack`, and Yarn are removed from the runtime stage; only
+  `node` remains, which also removes every package manager from the attack
+  surface.
+- Tini runs as PID 1 and forwards Render's `SIGTERM` to Node, so the
+  graceful-shutdown handler runs; the server binds explicitly to `0.0.0.0`
+  because Render does not support IPv6.
+- `pnpm`'s store is mounted as a BuildKit cache instead of being copied into a
+  layer, and the app runs as the image's unprivileged `node` user (uid 1000).
+- The server never writes to the container filesystem; structured logs go to
+  stdout and all persistence lives in MongoDB/Cloudinary.
+
+To measure the result locally:
+
+```bash
+docker image ls flavorswift-api
+docker image inspect flavorswift-api --format '{{.Size}}'
+```
+
+Measured on `linux/amd64` with Docker Desktop: about **76 MB compressed** (what
+Render downloads) and about **314 MB uncompressed on disk** for Node 24.22.3.
+Of that, production `node_modules` is roughly 54 MB and `dist/` under 1 MB; the
+rest is the Alpine + Node base image.
+
+Override `NODE_VERSION` or `PNPM_VERSION` with `--build-arg` when upgrading.
+The seed script is compiled too, so a container (or a paid Render shell) can run
+`node dist/scripts/seed-demo.js`; locally after `pnpm build` the same entry point
+is available as `pnpm seed:demo:prod`.
 
 ## Free demo deployment (Render + Vercel)
 
@@ -186,21 +266,24 @@ and Vercel's separate free domains.
 Choose the Vercel project name first so you can enter its expected canonical
 origin (for example, `https://your-project.vercel.app`) for `FRONTEND_URL` when
 creating the Blueprint. Then create a Blueprint from the repository and use the
-`flavorswift-api` web service. Its root directory is `backend`; the build and
-start commands and `/api/health` health check are in `render.yaml`. Set the
-prompted environment values in Render. `MongoDB_URL` must point to a replica-set
+`flavorswift-api` web service. Its root directory is `backend`, the runtime is
+`docker`, and Render builds `backend/Dockerfile` automatically; there are no
+separate build or start commands. The `/api/health/ready` health check path and the
+graceful-shutdown window are declared in `render.yaml`. Set the prompted
+environment values in Render. `MongoDB_URL` must point to a replica-set
 deployment (for example, a dedicated MongoDB Atlas database), and Cloudinary
 credentials are required by backend startup validation. Render supplies `PORT`
-automatically.
+automatically; the container serves on it and listens on all interfaces.
 
 ### Deploy the frontend to Vercel
 
 Create a Vercel project with root directory `frontend`, framework preset Vite,
-build command `pnpm build` and output directory `dist`. Set `VITE_API_URL` in
-Vercel's Production environment to the Render API URL, including `/api`, for
-example `https://your-service.onrender.com/api`. The Vercel config uses this
-value for the API proxy; the frontend itself calls `/api` on its own origin.
-Set the same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
+build command `pnpm build` and output directory `dist`. (These are also pinned
+in `frontend/vercel.mjs`.) Set `VITE_API_URL` in Vercel's Production environment
+to the Render API URL, including `/api`, for example
+`https://your-service.onrender.com/api`. The Vercel config reads it at build time
+for the API proxy; the frontend itself calls `/api` on its own origin. Set the
+same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
 
 > **`VITE_API_URL` is a build-time proxy target, not the browser API base.**
 > `frontend/vercel.mjs` reads it to rewrite `/api/*` to Render, so the browser

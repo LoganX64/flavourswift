@@ -7,7 +7,7 @@ import { setupGracefulShutdown } from './utils/gracefulShutdown.js';
 import { reconcilePaymentFinalizations } from './services/payment.service.js';
 import { logger } from './utils/logger.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 validateEnv();
 
 const app = createApp();
@@ -27,8 +27,10 @@ void connectDB().then(async () => {
     logger.error('payments.reconcile_failed', { error });
   }
 
-  const server = app.listen(PORT, () => {
-    logger.info('server.started', { port: PORT });
+  // Render requires the HTTP server to bind to 0.0.0.0 (it does not support
+  // IPv6). Passing the host explicitly avoids Node's default `::` binding.
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    logger.info('server.started', { port: PORT, host: '0.0.0.0' });
 
     // The route table is developer output; never print the API surface on a
     // production boot unless DEBUG_ROUTES is explicitly enabled.

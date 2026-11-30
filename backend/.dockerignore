@@ -1,0 +1,20 @@
+# Keep the build context minimal: dependencies and dist are produced inside the
+# image, and tests/secrets must never be sent to the builder or copied in.
+node_modules
+dist
+coverage
+tests
+*.log
+.env
+.env.*
+!.env.example
+
+# Tooling and editor artefacts
+.vscode
+.idea
+.git
+.gitignore
+Dockerfile
+.dockerignore
+vitest.config.ts
+tsconfig.test.json

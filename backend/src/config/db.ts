@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import { Payment } from '../models/Payment.js';
 import { logger } from '../utils/logger.js';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 export const connectDB = async () => {
   try {

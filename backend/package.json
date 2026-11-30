@@ -5,6 +5,7 @@
 		"build": "tsc",
 		"start": "node dist/server.js",
 		"seed:demo": "tsx src/scripts/seed-demo.ts",
+		"seed:demo:prod": "node dist/scripts/seed-demo.js",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:typecheck": "tsc -p tsconfig.test.json --noEmit"

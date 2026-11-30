@@ -9,13 +9,73 @@ change.
 
 ## Current Goal
 
-- No active feature. The low-severity hardening batch is complete: the backend
-  now emits structured JSON request logs with request IDs and redaction, CORS is
-  a fail-closed normalised allowlist, the route table is opt-in, `.env.example`
-  documents every runtime variable, and the listed frontend polish fixes landed.
-  Awaiting the next feature specification.
+- Deployment packaging is complete and verified locally. The backend builds as a
+  minimal multi-stage Docker image for Render and the Vercel config pins the Vite
+  build. Next: deploy the image/Blueprint and verify the live Render + Vercel
+  pair, then CI (H-5).
 
 ## Completed
+
+- Render deployment best-practice alignment:
+  - `backend/src/server.ts` binds explicitly to `0.0.0.0`; Render does not
+    support IPv6.
+  - `backend/Dockerfile` pins `node:24.22.3-alpine`, adds Tini as PID 1, and
+    removes the unused Node entrypoint script. Tini forwards `SIGTERM`, so the
+    graceful-shutdown handler still runs.
+  - `render.yaml` probes `/api/health/ready`, which checks MongoDB and the
+    shutdown flag, matching Render's readiness guidance.
+  - **Verification:** backend `pnpm run build` and `docker build` pass; the
+    image is ~75.9 MB compressed. In the running container Tini is PID 1 with
+    Node as its child, `/api/health/ready` and `/api/health` return 200, and
+    `docker stop` delivered `SIGTERM`, logged `shutdown.started` →
+    `shutdown.completed`, and exited 0.
+
+- Deployment packaging — minimal backend image and Render/Vercel wiring:
+  - Added `backend/Dockerfile`: a four-stage Node 24 Alpine build (`base` →
+    `prod-deps` → `build` → `runtime`). The runtime image contains only
+    `dist/`, production `node_modules`, and `package.json` (required for
+    `"type": "module"`), runs as the unprivileged `node` user (uid 1000), and
+    removes `npm`/`npx`/`corepack`/Yarn. Production dependencies are installed
+    in their own stage, and pnpm's store is a BuildKit cache mount rather than
+    an image layer. `sharp` resolves its `linuxmusl-x64` prebuild from the
+    existing lockfile, so no extra OS packages are installed. `PNPM_VERSION` is
+    redeclared inside the `base` stage because ARGs declared before the first
+    `FROM` are not visible to `RUN`.
+  - Added `backend/.dockerignore` so `node_modules`, `dist`, tests, logs, and
+    `.env*` files never enter the build context; the context is `backend/`.
+  - Updated `render.yaml` to `runtime: docker` with
+    `rootDir: backend`/`dockerfilePath: ./Dockerfile`, removed the native
+    build/start commands, and kept `/api/health` plus a 30-second graceful
+    shutdown window.
+  - `frontend/vercel.mjs` now pins `framework: 'vite'`,
+    `buildCommand: 'pnpm build'`, and `outputDirectory: 'dist'` alongside the
+    existing `/api/*` proxy and SPA rewrite.
+  - Added the `seed:demo:prod` script (`node dist/scripts/seed-demo.js`) so the
+    compiled seed can run without dev dependencies; `seed:demo` (tsx) remains
+    dev-only.
+  - Set `dotenv.config({ quiet: true })` in the five runtime/script entry points
+    so dotenv's v17 startup banner no longer writes a non-JSON line into the
+    Render log stream.
+  - **Verification:** backend `pnpm run build` and frontend `pnpm run build`
+    pass. A clean production-only `pnpm install --prod --frozen-lockfile
+    --ignore-scripts` in a temporary directory resolved 130 packages (41.5 MB
+    `node_modules` on Windows) with the platform-specific sharp optional
+    dependency; importing `dist/app.js` with only that prod dependency tree
+    started the app, and a `sharp` PNG round-trip succeeded. `docker build
+    --progress=plain -t flavorswift-api:test ./backend` succeeds on
+    `linux/amd64` with pnpm 10.33.2, producing a Node 24.22.3 image of about
+    76 MB compressed (~314 MB unpacked; `node_modules` ≈54 MB, `dist/` <1 MB).
+    Inside the built image, `sharp` completed a PNG round-trip, `createApp()`
+    loaded `dist/app.js` with `NODE_ENV=production`, CORS read `FRONTEND_URL`,
+    missing-env startup exited with the expected validation message (no dotenv
+    banner), and `docker build` exited 0. The README container-run command was
+    then corrected after a live test: `--env-file backend/.env` alone failed
+    because production mode requires `FRONTEND_URL`, container `127.0.0.1` is
+    not the host, and the local `PORT=5000` did not match `-p 3000:3000`. A
+    gitignored `backend/.env.docker` (`NODE_ENV=development`, `PORT=3000`,
+    `MongoDB_URL=host.docker.internal`) now supports running the image with
+    only `--env-file backend/.env.docker`; `/api/health` returned 200 with
+    `database: connected`.
 
 - Backend/frontend low-severity hardening — L-1, L-2, L-3, L-4, L-5, L-6, L-8,
   L-9, L-10, L-11, L-13:

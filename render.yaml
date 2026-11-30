@@ -1,13 +1,16 @@
 services:
   - type: web
     name: flavorswift-api
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
+    # Docker builds use `backend/` as the build context; the Dockerfile is a
+    # multi-stage Node 24 Alpine build that ships production dependencies only.
     rootDir: backend
-    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build
-    startCommand: pnpm start
-    healthCheckPath: /api/health
+    dockerfilePath: ./Dockerfile
+    # Readiness probe: fails while MongoDB is unavailable or during shutdown.
+    healthCheckPath: /api/health/ready
+    maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
         value: production
