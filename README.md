@@ -175,6 +175,11 @@ The project is divided into:
 Local development does not require Docker: run `pnpm dev` in `backend/` and
 `pnpm dev` in `frontend/` as before.
 
+Password reset is disabled by default. To exercise the local reset flow, set
+`ENABLE_DEV_PASSWORD_RESET=true` in `backend/.env`; the one-hour token is written
+to the server log and is never returned in the HTTP response. The flag is
+ignored in production, where reset stays disabled until email delivery exists.
+
 ### Backend Docker image
 
 `backend/Dockerfile` builds a small production image. The image defaults to

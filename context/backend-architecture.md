@@ -287,16 +287,20 @@ are tracked identically, so the generic `429` cannot enumerate accounts. A
 successful login deletes the counter, failures older than 15 minutes are
 forgotten, and the account owner receives one in-app `warning` notification when
 the lock first engages (M-7).
-Password reset endpoints are disabled in production until email delivery is
-configured. `POST /auth/forgot-password` always answers `200` with the same
-generic message whether or not the email is registered (M-8); it stores a
-one-hour token only for existing accounts and never returns the token over HTTP.
-Outside tests the token is written to the server log so the developer flow works
-without email delivery. Requests are limited per IP and per normalised email.
-`resetUserPassword` claims the token and writes the new password in a single
-atomic `findOneAndUpdate` (token hash + future expiry in the filter, `$set`
-password, `$unset` reset fields, `$inc` `tokenVersion`), so a token is
-single-use even under concurrent requests and a crash cannot leave it reusable.
+Password reset is a development-only capability until email delivery exists.
+Both endpoints return `503` unless `ENABLE_DEV_PASSWORD_RESET=true` **and**
+`NODE_ENV` is not `production`; the service layer enforces the gate, so a
+disabled capability cannot generate, log, or consume a token even through an
+internal caller. When enabled, `POST /auth/forgot-password` always answers `200`
+with the same generic message whether or not the email is registered (M-8); it
+stores a one-hour token only for existing accounts and never returns the token
+over HTTP. Outside tests the token is written to the server log so the developer
+flow works without email delivery. Requests are limited per IP and per
+normalised email. `resetUserPassword` claims the token and writes the new
+password in a single atomic `findOneAndUpdate` (token hash + future expiry in the
+filter, `$set` password, `$unset` reset fields, `$inc` `tokenVersion`), so a
+token is single-use even under concurrent requests and a crash cannot leave it
+reusable.
 User-facing responses use an explicit public projection; `password`,
 `tokenVersion`, and the reset-token fields are `select: false` and are stripped
 by model transforms.

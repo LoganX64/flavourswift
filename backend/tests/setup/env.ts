@@ -13,6 +13,9 @@ process.env.FRONTEND_URL = 'http://localhost:5173';
 process.env.TRUST_PROXY = '1';
 process.env.ENABLE_DEMO_PAYMENTS = 'true';
 process.env.MOCK_WEBHOOK_SECRET = 'test-mock-webhook-secret';
+// Password reset is disabled by default; tests opt in explicitly to exercise
+// the development reset flow (M-3).
+process.env.ENABLE_DEV_PASSWORD_RESET = 'true';
 process.env.PORT = '0';
 
 // Pin the money math so pricing assertions never depend on a developer's .env.

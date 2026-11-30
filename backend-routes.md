@@ -8,8 +8,8 @@ This document provides a comprehensive list of all API endpoints available in th
 | POST | `/auth/register` | Register a customer or restaurant owner; admin role is rejected | No |
 | POST | `/auth/register-restaurant` | Atomically create a restaurant owner and an unapproved restaurant (`{ owner, restaurant }`); resumes an owner without a restaurant; does not sign the owner in | No |
 | POST | `/auth/login` | Login; JWT is issued only as an HTTP-only cookie whose expiry matches `JWT_EXPIRES_IN` | No |
-| POST | `/auth/forgot-password` | Request password reset (disabled in production until email delivery is configured) | No |
-| POST | `/auth/reset-password/:token` | Reset password using a development reset token; revokes all existing sessions (disabled in production until email delivery is configured) | No |
+| POST | `/auth/forgot-password` | Request a development reset token (`503` unless `ENABLE_DEV_PASSWORD_RESET=true` outside production) | No |
+| POST | `/auth/reset-password/:token` | Reset password using a development reset token; revokes all existing sessions (`503` unless the capability is enabled) | No |
 | PUT | `/auth/update-password` | Change password with the current password; revokes other sessions and reissues the current cookie | Yes |
 | POST | `/auth/logout` | Revoke all sessions for the account and clear the cookie; works even with an expired token | Optional |
 | GET | `/auth/me` | Fetch current authenticated user | Yes |

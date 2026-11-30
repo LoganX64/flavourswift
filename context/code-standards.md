@@ -144,6 +144,10 @@
   enumerate accounts. Lock after 5 consecutive failures with exponential backoff,
   clear on success, keep the `429` message generic, and notify the real owner
   only when the lock first engages. See `auth.service.ts` (M-7).
+- Password reset is a capability, not an environment guess: require
+  `ENABLE_DEV_PASSWORD_RESET=true`, keep it off in production until email
+  delivery exists, never return the token over HTTP, and enforce the gate in the
+  service layer. See `auth.service.ts` (M-3).
 - Demo caps (`utils/demo-limits.ts`) are count-then-insert checks, so any create
   that enforces one must go through `utils/demo-cap-lock.ts#withDemoCapLock` and
   pass its session to the count and the write. Never re-introduce a bare

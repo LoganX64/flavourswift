@@ -260,6 +260,25 @@ export const loginUser = async (email: string, password: string) => {
 };
 
 /**
+ * Password reset has no email delivery yet, so it is a development capability
+ * rather than something inferred from `NODE_ENV` (M-3). It requires an explicit
+ * opt-in and is always off in production, where reset tokens would otherwise be
+ * written to the production log stream.
+ */
+export const PASSWORD_RESET_UNAVAILABLE_MESSAGE =
+  'Password reset is unavailable until email delivery is configured.';
+
+export const isDevPasswordResetEnabled = (): boolean =>
+  process.env.ENABLE_DEV_PASSWORD_RESET === 'true' &&
+  process.env.NODE_ENV !== 'production';
+
+const assertDevPasswordResetEnabled = (): void => {
+  if (!isDevPasswordResetEnabled()) {
+    throw new AppError(PASSWORD_RESET_UNAVAILABLE_MESSAGE, 503);
+  }
+};
+
+/**
  * Generate a password reset token and save it to the user record.
  * In a real-world scenario, this would trigger an email.
  *
@@ -267,6 +286,8 @@ export const loginUser = async (email: string, password: string) => {
  * that case so the endpoint cannot be used to enumerate registered emails.
  */
 export const requestPasswordReset = async (email: string): Promise<string | null> => {
+  assertDevPasswordResetEnabled();
+
   const user = await User.findOne({ email: email.toLowerCase() });
   if (!user) {
     return null;
@@ -295,6 +316,8 @@ export const requestPasswordReset = async (email: string): Promise<string | null
  * same token cannot both succeed, and a crash cannot leave a used token behind.
  */
 export const resetUserPassword = async (token: string, newPassword: string) => {
+  assertDevPasswordResetEnabled();
+
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
   // Hash before claiming the token: if hashing fails, the token stays valid.

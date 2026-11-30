@@ -9,7 +9,6 @@ import {
 import { createUser } from '../services/user.service.js';
 import { registerRestaurantOwner } from '../services/restaurant-onboarding.service.js';
 import { User } from '../models/User.js';
-import { AppError } from '../utils/AppError.js';
 import { PUBLIC_USER_FIELDS } from '../utils/user.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
 
@@ -122,14 +121,9 @@ export const PASSWORD_RESET_REQUEST_MESSAGE =
  */
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      throw new AppError(
-        'Password reset is unavailable until email delivery is configured.',
-        503
-      );
-    }
-
     const { email } = req.body;
+    // The service enforces the explicit `ENABLE_DEV_PASSWORD_RESET` capability
+    // (M-3) and throws 503 when it is off or when running in production.
     const resetToken = await requestPasswordReset(email);
 
     // The token is never returned over HTTP (M-8/M-3): that would reveal
@@ -157,16 +151,11 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
  */
 export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (process.env.NODE_ENV === 'production') {
-      throw new AppError(
-        'Password reset is unavailable until email delivery is configured.',
-        503
-      );
-    }
-
     const { token } = req.params;
     const { password } = req.body;
 
+    // The service enforces `ENABLE_DEV_PASSWORD_RESET` (M-3), so a token left
+    // in the database cannot be consumed once the capability is turned off.
     const result = await resetUserPassword(token as string, password);
     res.status(200).json({ success: true, data: result });
   } catch (error) {

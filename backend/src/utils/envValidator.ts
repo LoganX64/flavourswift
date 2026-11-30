@@ -142,5 +142,14 @@ export const validateEnv = () => {
     );
   }
 
+  if (
+    process.env.NODE_ENV === 'production' &&
+    process.env.ENABLE_DEV_PASSWORD_RESET === 'true'
+  ) {
+    console.warn(
+      '⚠️  ENABLE_DEV_PASSWORD_RESET is ignored in production. Password reset stays disabled until email delivery is configured.'
+    );
+  }
+
   console.log('✅ Environment variables validated.');
 };

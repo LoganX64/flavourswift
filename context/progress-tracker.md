@@ -9,12 +9,32 @@ change.
 
 ## Current Goal
 
-- Deployment packaging is complete and verified locally. The backend builds as a
-  minimal multi-stage Docker image for Render and the Vercel config pins the Vite
-  build. Next: deploy the image/Blueprint and verify the live Render + Vercel
-  pair, then CI (H-5).
+- Password reset is now an explicit, production-safe capability (M-3). Next: CI
+  (H-5), the remaining backend order-ownership/frontend/e2e tests (H-4), and the
+  live Render + Vercel deployment check (including the `TRUST_PROXY` hop count).
 
 ## Completed
+
+- Security fix — explicit development password-reset capability (M-3):
+  - Added `ENABLE_DEV_PASSWORD_RESET` (default `false`) to `backend/.env.example`.
+    Both reset endpoints return `503` unless it is exactly `true` **and**
+    `NODE_ENV` is not `production`, so a copied production environment cannot
+    re-enable the flow.
+  - Enforced the capability in `auth.service.ts`: `requestPasswordReset` and
+    `resetUserPassword` share `isDevPasswordResetEnabled()`, so no token can be
+    generated, logged, stored, or consumed while it is off. The controller no
+    longer branches on `NODE_ENV`; the service owns the `503`.
+  - The token remains HTTP-response-free (M-8) and is logged only when the
+    capability is active outside tests. Existing tokens in the database stop
+    working when the flag is turned off.
+  - **Verification:** backend `pnpm exec tsc --noEmit`, `pnpm run build`,
+    `pnpm run test:typecheck`, and `pnpm test` (27 files, 193 tests) pass.
+    `tests/regression/dev-password-reset.test.ts` adds three tests: disabled by
+    default with no stored token, disabled in production even with the flag set,
+    and enabled outside production issuing a token that resets the password.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/code-standards.md`, `context/progress-tracker.md`, `README.md`, and
+    `backend-routes.md`.
 
 - Render deployment best-practice alignment:
   - `backend/src/server.ts` binds explicitly to `0.0.0.0`; Render does not
@@ -1865,10 +1885,12 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Set up `/profile` and `/user-dashboard` routes in `index.tsx`.
   - Integrated `searchParams` for deep-linking to specific dashboard tabs.
 
-- Password Reset Flow — Full implementation:
-  - `POST /auth/forgot-password` — generates and returns a secure reset token
-  - `POST /auth/reset-password/:token` — validates token and updates password
-  - Added `resetPasswordToken` and `resetPasswordExpires` to `User` model
+- Password Reset Flow — implementation (later hardened by M-3/M-8/M-9):
+  - `POST /auth/forgot-password` — generic `200`; issues a one-hour token only
+    when the development capability is enabled, and never returns it over HTTP
+  - `POST /auth/reset-password/:token` — validates the token atomically and
+    updates the password, revoking existing sessions
+  - Added `resetPasswordToken` and `resetPasswordExpires` to the `User` model
   - Added validation schemas in `validation.ts`
   - Fixed TypeScript type mismatch in `auth.controller.ts`
 - Health Check — Implementation:
