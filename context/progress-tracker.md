@@ -15,6 +15,41 @@ change.
 
 ## Completed
 
+- Desktop hero redesign — UI change (desktop-only, mobile untouched):
+  - Rebuilt the desktop block in `frontend/src/components/hero-section.tsx` to
+    the supplied reference: a full-bleed warm cream (`#FFF6EC`) section with
+    the copy on the left and the biryani image bleeding off the right edge.
+    The image is `frontend/public/assets/steaming-biryani-feast.webp`, generated
+    from `Steaming Biryani Feast on Rustic Table.png` (the original PNG is kept
+    untouched), and is rendered with `object-cover`, `mix-blend-multiply` and a
+    left-to-right cream gradient so its studio background blends in.
+  - Headline is `Delicious Food,` / `Delivered Fast`, with the second line in
+    the primary orange. The decorative swoosh is a single hand-drawn
+    brand-orange (`#F97316`) stroke under `Deli` (the first four letters of
+    `Delivered`) with a shallow arc.
+  - Search keeps the previous fields and behavior in one white pill: search
+    input + location button + `Find Food`. Submitting a query navigates to
+    `/menus?search=…`; an empty submit scrolls to `#restaurants`; the location
+    button opens the existing pincode dialog, and its validation/persistence
+    are unchanged.
+  - Trust row uses `Zap` (Fast Delivery), `ShieldCheck` (Secure Payments) and
+    `Smile` (Great Taste).
+  - Added a shallow white SVG wave at the bottom (`h-7`) so the hero flows into
+    the Categories section while the wooden table stays visible.
+  - `frontend/src/components/navbar.tsx` is transparent only on `/` at the top
+    of the page (`useLocation` + a passive scroll listener, `scrollY > 8`) so
+    the hero cream/image continues behind the 64px sticky navbar. It becomes
+    solid `bg-background` after scrolling and on every other route; the hero
+    uses `md:-mt-16 md:pt-16` to extend behind the navbar.
+  - Removed the old carousel, auto-advance interval, framer-motion variants and
+    unused icons. The mobile hero block (`md:hidden`) is unchanged.
+  - **Verification:** `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `hero-section.tsx` and `navbar.tsx`, and `pnpm build` pass. Headless Edge
+    screenshots at 1440px and 1920px were used during the iteration; final
+    visual approval of the swoosh and bottom wave is pending.
+  - **Note:** `frontend/index.html` still preloads the old thali hero image;
+    left untouched as an optional cleanup.
+
 - Validation-only CI (H-5):
   - Added `.github/workflows/ci.yml` with independent backend and frontend jobs.
     Backend: `pnpm install --frozen-lockfile`, `tsc --noEmit`,
@@ -2000,6 +2035,8 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
 
 ## Next Up
 
+- Visual review of the desktop hero (swoosh, bottom wave, transparent home
+  navbar, image blend) before finalising the design.
 - Visual review of the redesigned dashboard shell and overviews (customer,
   admin and restaurant) against the supplied reference.
 - Visual review of the navbar profile button (initials/photo instead of the
@@ -2370,3 +2407,28 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   Fixed sidebar context type visibility and exported `toggleVariants`; frontend
   production build passes. Backend type check passes, but local emitted build
   hit `EPERM` writing pre-existing ignored `backend/dist` files.
+
+- **Desktop hero reference match:** Tuned the landing hero typography, content width, vertical spacing, search control shadow, and benefit label sizing to align more closely with the supplied original reference while retaining existing search and location interactions.
+
+- **Hero headline alignment:** Tightened headline tracking and adjusted the decorative underline height/weight to match the supplied close-up reference more accurately.
+
+- **Hero heading reference correction:** Reduced desktop headline weight slightly and shortened the decorative swoosh to underline only the word Delivered, matching the original reference.
+
+- **Hero underline curve:** Reshaped the underline into a shorter, shallow upward sweep beneath Delivered to match the original hero reference.
+
+- **Desktop hero bottom transition:** Flattened and reduced the white SVG transition at the hero base so it no longer covers the biryani table image on wide screens.
+
+- **Hero section transition curve refinement:** Restored a visible shallow wave at the hero bottom while keeping its height constrained to preserve the tabletop image.
+- **Headline swoosh detail:** Moved the orange underline under the first four letters of Delivered, with a deeper arc and larger gap to match the original.
+- **FlavorSwift brand color alignment:** Set the hero underline to inherit the headline's primary theme color, matching the FlavorSwift wordmark and orange headline.
+- **Hero curve brand color:** Matched the underline stroke directly to the FlavorSwift wordmark color (#F97316).
+- Hero swoosh endpoint: Raised the curve's right endpoint so the underline finishes higher.
+
+- **Desktop hero (2026-11-30):** The home hero redesign is desktop-only; the
+  mobile hero block stays separate and must not be restyled with desktop
+  changes. Desktop uses a full-bleed cream section, the biryani WebP bleeding
+  off the right edge with `mix-blend-multiply` + a left cream gradient, a
+  transparent navbar only on `/` at `scrollY <= 8`, a shallow white bottom
+  wave, and the brand-orange swoosh under `Deli` only. The hero uses
+  `md:-mt-16 md:pt-16` so its background/image sits behind the 64px sticky
+  navbar.

@@ -1,16 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ChevronDown,
-  CreditCard,
   MapPin,
   Search,
-  ShoppingBag,
-  Sparkles,
-  Truck,
+  ShieldCheck,
+  Smile,
+  Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -26,43 +25,29 @@ import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
 
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 
-const HERO_IMAGES: Array<{ src: string; alt: string; scaleClass?: string }> = [
+const HERO_IMAGE = "/assets/steaming-biryani-feast.webp";
+
+const TRUST_ITEMS: Array<{
+  icon: LucideIcon;
+  label: string;
+  iconClassName: string;
+}> = [
   {
-    src: "/assets/indian-food-thali-on-transparent-background.webp",
-    alt: "Indian food thali",
-    scaleClass: "scale-[1.2]",
+    icon: Zap,
+    label: "Fast Delivery",
+    iconClassName: "fill-primary text-primary",
   },
   {
-    src: "/assets/roasted-chicken-dinner-platter-delicious-feast.webp",
-    alt: "Roasted chicken platter",
+    icon: ShieldCheck,
+    label: "Secure Payments",
+    iconClassName: "fill-emerald-500 text-white",
   },
   {
-    src: "/assets/delicious-korean-fried-chicken-with-sesame-seeds-green-onions.webp",
-    alt: "Korean fried chicken with sesame seeds and green onions",
-  },
-  {
-    src: "/assets/delicious-sesame-chicken-wings-platter.webp",
-    alt: "Sesame chicken wings platter",
+    icon: Smile,
+    label: "Great Taste",
+    iconClassName: "fill-amber-400 text-amber-500",
   },
 ];
-
-const HERO_IMAGE_VARIANTS: Variants = {
-  center: { scale: 1, rotateY: 0, opacity: 1, filter: "blur(0px)", zIndex: 20 },
-  hidden: {
-    scale: 0.72,
-    rotateY: 35,
-    opacity: 0,
-    filter: "blur(16px)",
-    zIndex: 10,
-  },
-};
-
-const HERO_IMAGE_TRANSITION = {
-  scale: { type: "spring", stiffness: 60, damping: 20, mass: 1 },
-  rotateY: { type: "spring", stiffness: 60, damping: 20, mass: 1 },
-  opacity: { duration: 1, ease: "easeInOut" },
-  filter: { duration: 1, ease: "easeInOut" },
-} as const;
 
 export const HeroSection = () => {
   const navigate = useNavigate();
@@ -72,18 +57,6 @@ export const HeroSection = () => {
   const [locationOpen, setLocationOpen] = useState(false);
   const [pincodeDraft, setPincodeDraft] = useState("");
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [activeImage, setActiveImage] = useState(0);
-  const shouldReduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (shouldReduceMotion) return;
-
-    const timer = window.setInterval(() => {
-      setActiveImage((index) => (index + 1) % HERO_IMAGES.length);
-    }, 4000);
-
-    return () => window.clearInterval(timer);
-  }, [shouldReduceMotion]);
 
   const openLocationDialog = () => {
     setPincodeDraft(location?.pincode ?? "");
@@ -124,9 +97,9 @@ export const HeroSection = () => {
   };
 
   return (
-    <section className="container mx-auto px-4 mt-4 md:mt-4">
+    <section className="relative">
       {/* Mobile Version - Hidden on Desktop */}
-      <div className="flex flex-col gap-4 pt-2 pb-2 md:hidden">
+      <div className="container mx-auto mt-4 flex flex-col gap-4 px-4 pt-2 pb-2 md:hidden">
         <button
           type="button"
           onClick={openLocationDialog}
@@ -166,106 +139,135 @@ export const HeroSection = () => {
       </div>
 
       {/* Desktop Version - Hidden on Mobile */}
-      <div className="hidden md:grid relative w-full grid-cols-2 items-center py-10 lg:py-16">
-        {/* Text & Search - Left */}
-        <div className="relative z-10 flex flex-col gap-6">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
-            <Sparkles className="size-3.5" />
-            Multi-restaurant ordering
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl lg:leading-[1.1]">
-              Discover your next <span className="text-primary">craving</span>
-            </h1>
-            <p className="max-w-md text-base text-muted-foreground lg:text-lg">
-              Fresh ingredients, bold flavors, and unforgettable meals await.
-            </p>
-          </div>
-
-          <form onSubmit={handleSearchSubmit} className="max-w-xl">
-            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-primary/5 transition-shadow focus-within:shadow-xl lg:flex-row lg:items-center">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search for dishes..."
-                  aria-label="Search dishes"
-                  className="h-11 border-0 bg-transparent pl-10 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                />
-              </div>
-
-              <div className="hidden h-8 w-px bg-border lg:block" />
-
-              <button
-                type="button"
-                onClick={openLocationDialog}
-                className="flex h-11 items-center gap-2 rounded-xl px-3 text-left transition-colors hover:bg-muted/60"
-              >
-                <MapPin className="size-4 shrink-0 text-primary" />
-                <span className="truncate text-sm font-medium text-foreground">
-                  {location ? location.label : "Select location"}
+      <div className="relative hidden overflow-hidden bg-[#FFF6EC] md:-mt-16 md:block md:pt-16">
+        <div className="relative z-10 container mx-auto px-4 pt-8 pb-20 md:px-8 lg:pt-10 lg:pb-24">
+          <div className="flex max-w-[58%] flex-col gap-4 lg:max-w-[52%] lg:gap-5 xl:max-w-[50%]">
+            <div className="flex flex-col gap-3">
+              <h1 className="text-[2.75rem] font-bold leading-[1.02] tracking-[-0.035em] text-foreground lg:text-[3rem] xl:text-[3.25rem]">
+                Delicious Food,
+                <br />
+                <span className="text-primary">
+                  <span className="relative inline-block">
+                    <span className="relative inline-block">
+                      Deli
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 100 18"
+                        preserveAspectRatio="none"
+                        className="absolute -bottom-3 left-0 h-4.5 w-full text-[#F97316]"
+                      >
+                        <path
+                          d="M 2 18 C 35 7, 75 5, 110 15"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="4.5"
+                          strokeLinecap="round"
+                          pathLength="100"
+                          strokeDasharray="100"
+                          strokeDashoffset="0"
+                        />
+                      </svg>
+                    </span>
+                    vered
+                  </span>{" "}
+                  Fast
                 </span>
-                <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground lg:ml-1" />
-              </button>
+              </h1>
 
-              <Button
-                type="submit"
-                className="h-11 shrink-0 rounded-xl px-6 font-semibold"
-              >
-                Find Food
-              </Button>
+              <p className="max-w-md text-base leading-relaxed text-muted-foreground lg:text-lg">
+                Order from your favorite restaurants and get it delivered to
+                your doorstep in no time.
+              </p>
             </div>
-          </form>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="size-4 text-primary" />
-              Multi-restaurant cart
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <CreditCard className="size-4 text-primary" />
-              One secure checkout
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <Truck className="size-4 text-primary" />
-              Order tracking
-            </span>
-          </div>
-        </div>
-
-        {/* Food Showcase - Right */}
-        <div className="relative flex h-full items-center justify-center">
-          <div className="relative aspect-square w-full max-w-75 perspective-[1400px] lg:max-w-105 xl:max-w-115">
-            {HERO_IMAGES.map((image, index) => {
-              const isActive = index === activeImage;
-
-              return (
-                <motion.div
-                  key={image.src}
-                  initial={false}
-                  animate={isActive ? "center" : "hidden"}
-                  variants={HERO_IMAGE_VARIANTS}
-                  transition={
-                    shouldReduceMotion ? { duration: 0 } : HERO_IMAGE_TRANSITION
-                  }
-                  aria-hidden={!isActive}
-                  className="absolute inset-0"
-                >
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    loading={isActive ? "eager" : "lazy"}
-                    fetchPriority={isActive ? "high" : "low"}
-                    decoding="async"
-                    className={`size-full object-contain drop-shadow-2xl ${image.scaleClass ?? ""}`}
+            <form
+              onSubmit={handleSearchSubmit}
+              className="w-full max-w-[560px]"
+            >
+              <div className="flex flex-col gap-2 rounded-2xl bg-card p-2 shadow-[0_10px_28px_-20px_rgba(120,53,15,0.35)] ring-1 ring-black/5 lg:flex-row lg:items-center lg:gap-1 lg:rounded-full lg:p-1 lg:pl-4">
+                <div className="relative min-w-0 flex-1">
+                  <Search
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                   />
-                </motion.div>
-              );
-            })}
+                  <Input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search for dishes..."
+                    aria-label="Search dishes"
+                    className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                  />
+                </div>
+
+                <div className="hidden h-6 w-px shrink-0 bg-border lg:block" />
+
+                <button
+                  type="button"
+                  onClick={openLocationDialog}
+                  aria-label="Change delivery location"
+                  className="flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-left transition-colors hover:bg-primary/5 lg:rounded-full"
+                >
+                  <MapPin
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground lg:max-w-[120px]">
+                    {location ? location.label : "Delivery location"}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                </button>
+
+                <Button
+                  type="submit"
+                  className="h-10 shrink-0 rounded-xl px-5 font-bold lg:rounded-full lg:px-6"
+                >
+                  Find Food
+                </Button>
+              </div>
+            </form>
+
+            <ul className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:gap-x-6">
+              {TRUST_ITEMS.map(({ icon: Icon, label, iconClassName }) => (
+                <li
+                  key={label}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-foreground/80"
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className={`size-4.5 ${iconClassName}`}
+                  />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
+
+        {/* Food image bleeding into the cream background */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%] lg:w-[54%]">
+          <img
+            src={HERO_IMAGE}
+            alt="Steaming biryani feast on a rustic table"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="size-full object-cover object-[70%_center] mix-blend-multiply"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#FFF6EC_0%,rgba(255,246,236,0.5)_28%,rgba(255,246,236,0)_62%)]" />
+        </div>
+
+        {/* White wave transitioning into the next section */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 100"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 bottom-0 z-20 h-7 w-full fill-background lg:h-7"
+        >
+          <path d="M0,70 C240,100 520,100 760,82 C1000,66 1220,62 1440,72 L1440,100 L0,100 Z" />
+        </svg>
       </div>
 
       <Dialog open={locationOpen} onOpenChange={setLocationOpen}>

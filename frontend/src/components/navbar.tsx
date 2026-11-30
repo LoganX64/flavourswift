@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   Home,
@@ -149,9 +149,23 @@ function DrawerLink({
 
 export function Navbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, isAuthenticated, role, logout } = useAuth();
   const { itemCount } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHome = pathname === "/";
+  const overHero = isHome && !scrolled;
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 8);
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [pathname]);
 
   const dashboardPath =
     role === "admin"
@@ -189,7 +203,12 @@ export function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background">
+    <header
+      className={cn(
+        "sticky top-0 z-50 w-full transition-colors duration-300",
+        overHero ? "bg-transparent" : "bg-background"
+      )}
+    >
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
         {/* Logo - Left */}
         <div className="flex items-center gap-2">
