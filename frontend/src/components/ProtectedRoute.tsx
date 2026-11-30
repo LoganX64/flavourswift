@@ -1,7 +1,7 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 
 interface ProtectedRouteProps {
@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles, allowGuests = false }) => {
-  const { isAuthenticated, isLoading, role } = useAuth();
+  const { isAuthenticated, isLoading, role, sessionError, checkSession } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -31,6 +31,31 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
   if (!isAuthenticated) {
     if (allowGuests) {
       return <>{children}</>;
+    }
+
+    // A transient probe failure is not proof that the visitor is signed out.
+    // Offer a retry instead of redirecting a possibly-valid session to login.
+    if (sessionError) {
+      return (
+        <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
+          <div className="size-16 rounded-full bg-destructive/10 flex items-center justify-center mb-6">
+            <AlertCircle className="size-8 text-destructive" />
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight mb-2">
+            We can't verify your session
+          </h2>
+          <p className="text-muted-foreground max-w-md mb-8">{sessionError}</p>
+          <div className="flex gap-4">
+            <Button onClick={() => void checkSession()}>
+              <RefreshCw className="size-4" />
+              Try again
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/">Go Home</Link>
+            </Button>
+          </div>
+        </div>
+      );
     }
 
     // Determine the best login page to redirect to based on the attempted path

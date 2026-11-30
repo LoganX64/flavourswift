@@ -9,9 +9,10 @@
 - Keep data flow explicit and predictable from request → validation → service → response.
 - Avoid duplication of logic; reuse shared utilities and services.
 - Every feature should be traceable from API → service → database change.
-- do not hardcode any api endpoints directly inside pages  
+- do not hardcode any api endpoints directly inside pages
 - instead use /api/../ from env variables.
 - do no expose any api key on frontend UI or expose to internet.
+
 ---
 
 ## TypeScript / Node.js (Backend)
@@ -91,6 +92,10 @@
   network/timeout status at `0` so `401`/`403`/`404`/`409` checks stay
   unambiguous. Send `X-Request-Id`, apply the default abort timeout, and still
   honour a caller-supplied `signal`. See M-19.
+- The auth session probe must not equate transport failure with sign-out. Only a
+  `401` (or a successful `null`) clears the user; network/timeout/`5xx` failures
+  keep the last known user, retry once with backoff, and surface `sessionError`
+  through the retry banner. Never redirect a transient probe failure to login.
 - API functions must be grouped by domain:
   - `auth.api.ts`
   - `cart.api.ts`

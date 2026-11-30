@@ -13,6 +13,11 @@ export interface AuthContextType {
   role: UserRole | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /**
+   * Set when the session probe failed for an ambiguous reason (network, 5xx,
+   * timeout). The last known user is kept; `null` means the session is known.
+   */
+  sessionError: string | null;
   login: (
     credentials: LoginCredentials,
     expectedRole?: UserRole,

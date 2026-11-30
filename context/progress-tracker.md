@@ -9,11 +9,32 @@ change.
 
 ## Current Goal
 
-- No active feature. Restaurant onboarding is now a single atomic backend request,
-  completing the current frontend-auth batch except M-21; awaiting the next
-  feature specification.
+- No active feature. The current frontend-auth batch is complete: restaurant
+  onboarding is one atomic backend request and the session probe now survives
+  transient failures; awaiting the next feature specification.
 
 ## Completed
+
+- Frontend auth fix M-21 — the session probe no longer signs users out on
+  transient errors:
+  - `AuthContext.checkSession` clears the user only on `401` (or a successful
+    `null`). Network failures, timeouts, `5xx`, and unknown errors keep the last
+    known user, so a Render cold start or proxy error cannot redirect a valid
+    session to login or switch the cart to guest mode.
+  - Transient failures retry once after a 1-second backoff. `authApi.getMe` uses
+    a 20-second probe timeout so the retry fits before the general 30-second
+    default.
+  - `AuthContextType` now exposes `sessionError`. A persistent, accessible
+    `SessionStatusBanner` (fixed bottom, `role="status"`, theme tokens) appears
+    with a Retry button while the probe is unresolved.
+  - `ProtectedRoute` shows a "We can't verify your session" panel with Try again
+    and Go Home instead of redirecting when no user is known; `allowGuests`
+    routes such as `/cart` remain usable.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. Probe branch tests remain part of H-4 because the
+    frontend has no test runner.
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
 
 - Restaurant onboarding fix — registration is one atomic backend request:
   - Added `POST /api/auth/register-restaurant` (`restaurantOwnerRegistrationSchema`,

@@ -12,28 +12,28 @@ first-party. Development builds may use the local backend fallback.
 
 # 🧱 Stack Overview
 
-| Layer      | Technology     | Role                        |
-| ---------- | -------------- | --------------------------- |
-| Frontend   | React          | UI rendering                |
-| Styling    | Tailwind CSS   | Styling system              |
-| UI Kit     | shadcn/ui      | Component library           |
-| Routing    | React Router   | Client-side routing         |
-| API Client | fetch          | Backend communication       |
-| Icons      | lucide-react   | Icon system                 |
+| Layer      | Technology   | Role                  |
+| ---------- | ------------ | --------------------- |
+| Frontend   | React        | UI rendering          |
+| Styling    | Tailwind CSS | Styling system        |
+| UI Kit     | shadcn/ui    | Component library     |
+| Routing    | React Router | Client-side routing   |
+| API Client | fetch        | Backend communication |
+| Icons      | lucide-react | Icon system           |
 
 ---
 
 # 📦 System Boundaries
 
-| Folder        | Responsibility                        |
-| ------------- | ------------------------------------- |
-| `pages/`      | Route-level UI                        |
-| `components/` | Reusable UI components                |
-| `api/`        | API calls (fetch wrapper)             |
-| `hooks/`      | Custom hooks                          |
-| `context/`    | Global state (auth, cart)             |
-| `routes/`     | Route configuration                   |
-| `utils/`      | Helpers                               |
+| Folder        | Responsibility            |
+| ------------- | ------------------------- |
+| `pages/`      | Route-level UI            |
+| `components/` | Reusable UI components    |
+| `api/`        | API calls (fetch wrapper) |
+| `hooks/`      | Custom hooks              |
+| `context/`    | Global state (auth, cart) |
+| `routes/`     | Route configuration       |
+| `utils/`      | Helpers                   |
 
 ---
 
@@ -41,12 +41,12 @@ first-party. Development builds may use the local backend fallback.
 
 Each dashboard role owns its components under a dedicated sub-folder. No cross-role imports are allowed.
 
-| Folder                  | Owner Role         | Key Components                                              |
-| ----------------------- | ------------------ | ----------------------------------------------------------- |
-| `components/user/`      | Customer           | `UserNav`, `PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications`, `orders/*` shared customer-order components |
-| `components/admin/`     | Admin              | `AdminSidebar`, `DashboardOverview`, `RestaurantManagement`, `OrderManagement`, `UserManagement`, `AnalyticsView`, `SettingsView`, `AdminFeedback`, `AdminPagination`, `AdminStatusBadge`, `ConfirmActionDialog`, `OrderDetailDialog`, `RestaurantDetailDialog`, `UserEditDialog` |
-| `components/restaurant/`| Restaurant Owner   | `RestaurantSidebar`, `DashboardOverview`, `LiveOrders`, `MenuEditor`, `OrderHistory`, `Settings` |
-| `components/ui/`        | Shared (shadcn/ui) | Primitive components only — no business logic              |
+| Folder                   | Owner Role         | Key Components                                                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `components/user/`       | Customer           | `UserNav`, `PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications`, `orders/*` shared customer-order components                                                                                                                                       |
+| `components/admin/`      | Admin              | `AdminSidebar`, `DashboardOverview`, `RestaurantManagement`, `OrderManagement`, `UserManagement`, `AnalyticsView`, `SettingsView`, `AdminFeedback`, `AdminPagination`, `AdminStatusBadge`, `ConfirmActionDialog`, `OrderDetailDialog`, `RestaurantDetailDialog`, `UserEditDialog` |
+| `components/restaurant/` | Restaurant Owner   | `RestaurantSidebar`, `DashboardOverview`, `LiveOrders`, `MenuEditor`, `OrderHistory`, `Settings`                                                                                                                                                                                  |
+| `components/ui/`         | Shared (shadcn/ui) | Primitive components only — no business logic                                                                                                                                                                                                                                     |
 
 > **Rule:** If a component is only used in one dashboard context, it lives in that role's folder. Shared primitives go in `components/ui/` only.
 
@@ -174,6 +174,13 @@ mobile bottom nav mirrors the primary sections.
 - Frontend uses:
   - `fetch` with `credentials: "include"`
 - Session fetched via `/auth/me` (responds `200` with `data: null` for guests)
+- The session probe (`AuthContext.checkSession`) treats only `401` or a
+  successful `null` as signed out. Network failures, timeouts, `5xx`, and unknown
+  errors keep the last known user, retry once after a 1-second backoff, and set
+  `sessionError`. A persistent `SessionStatusBanner` offers a manual retry, and
+  `ProtectedRoute` shows a "cannot verify" panel instead of redirecting when no
+  user is known. `authApi.getMe` uses a 20-second timeout so the retry fits
+  inside a cold start.
 
 ---
 
@@ -203,8 +210,10 @@ mobile bottom nav mirrors the primary sections.
   `X-Request-Id`, reads the body as text before `JSON.parse`, preserves the real
   HTTP status for non-JSON error pages, classifies failures as
   `http`/`network`/`timeout`/`parse` on `ApiError.kind`, and applies a
-  30-second abort timeout (override with `timeoutMs`, disable with `0`). Never
-  call `fetch()` directly in a component, hook, or API module.
+  30-second abort timeout (override with `timeoutMs`, disable with `0`). The
+  `/auth/me` session probe overrides this with a 20-second timeout for its
+  single retry. Never call `fetch()` directly in a component, hook, or API
+  module.
 - Cart data and mutations are owned by `useCart` over `api/cart.api.ts`;
   guests quote through public `POST /cart/quote`, customers use the
   authenticated cart routes, and login calls `POST /cart/merge`. Checkout and

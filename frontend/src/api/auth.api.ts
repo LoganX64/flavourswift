@@ -1,5 +1,11 @@
 import { apiClient } from './apiClient';
 
+/**
+ * The session probe uses a shorter timeout than the general default so a cold
+ * backend start leaves room for the single retry in `AuthContext.checkSession`.
+ */
+const SESSION_PROBE_TIMEOUT_MS = 20_000;
+
 export interface User {
   _id: string;
   name: string;
@@ -102,6 +108,7 @@ export const authApi = {
   getMe: async (): Promise<User | null> => {
     return apiClient<User | null>('/auth/me', {
       method: 'GET',
+      timeoutMs: SESSION_PROBE_TIMEOUT_MS,
     });
   },
 };

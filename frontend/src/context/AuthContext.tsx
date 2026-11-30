@@ -16,23 +16,85 @@ import {
   resetPassword as apiResetPassword,
 } from "../api/user.api";
 import { mergeGuestCartIntoAccount } from "../utils/guest-cart";
+import { ApiError } from "../api/apiClient";
+import { SessionStatusBanner } from "../components/SessionStatusBanner";
 import { toast } from "sonner";
 
 type UserRole = "customer" | "restaurantOwner" | "admin";
+
+/** A single delayed retry covers most Render cold-start blips. */
+const SESSION_RETRY_DELAY_MS = 1_000;
+const SESSION_PROBE_ERROR_MESSAGE =
+  "We couldn't verify your session. Check your connection and try again.";
+
+function waitForSessionRetry(): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, SESSION_RETRY_DELAY_MS);
+  });
+}
+
+/**
+ * Only a definite `401` means the session is invalid. Everything else
+ * (network failure, timeout, proxy 5xx, parse error) is ambiguous and must not
+ * sign the user out.
+ */
+function isSignedOutError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+function isTransientSessionError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return (
+      error.kind === "network" ||
+      error.kind === "timeout" ||
+      error.status === 0 ||
+      error.status >= 500
+    );
+  }
+
+  // Unknown failures are treated as transient so a bug cannot silently log the
+  // user out of a protected view.
+  return true;
+}
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
 
   const checkSession = useCallback(async () => {
+    setIsLoading(true);
+
     try {
-      setIsLoading(true);
-      const sessionUser = await authApi.getMe();
+      let sessionUser: User | null;
+
+      try {
+        sessionUser = await authApi.getMe();
+      } catch (error) {
+        if (!isTransientSessionError(error)) {
+          throw error;
+        }
+
+        // One retry after a short backoff, so a cold backend start does not
+        // immediately surface as a signed-out or broken session.
+        await waitForSessionRetry();
+        sessionUser = await authApi.getMe();
+      }
+
       setUser(sessionUser);
-    } catch {
-      setUser(null);
+      setSessionError(null);
+    } catch (error) {
+      if (isSignedOutError(error)) {
+        setUser(null);
+        setSessionError(null);
+        return;
+      }
+
+      // Keep the last known user on ambiguous failures. The banner below offers
+      // a manual retry instead of visually signing the user out.
+      setSessionError(SESSION_PROBE_ERROR_MESSAGE);
     } finally {
       setIsLoading(false);
     }
@@ -75,6 +137,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     }
 
     setUser(loggedInUser);
+    setSessionError(null);
     return loggedInUser;
   };
 
@@ -103,6 +166,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       toast.error("Failed to logout cleanly from server");
     } finally {
       setUser(null);
+      setSessionError(null);
     }
   };
 
@@ -138,6 +202,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         role: user?.role || null,
         isAuthenticated: !!user,
         isLoading,
+        sessionError,
         login,
         registerCustomer,
         registerRestaurant,
@@ -150,6 +215,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         resetPassword,
       }}
     >
+      <SessionStatusBanner />
       {children}
     </AuthContext.Provider>
   );
