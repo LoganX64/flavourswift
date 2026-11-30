@@ -1,6 +1,7 @@
 import { HeroSection } from "@/components/hero-section";
 import { Categories } from "@/components/categories";
 import { Restaurants } from "@/components/restaurants";
+import { WhyChooseUs } from "@/components/why-choose-us";
 
 export default function Home() {
   return (
@@ -8,6 +9,7 @@ export default function Home() {
       <HeroSection />
       <Categories />
       <Restaurants />
+      <WhyChooseUs />
     </main>
   );
 }

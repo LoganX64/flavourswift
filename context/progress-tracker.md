@@ -15,6 +15,27 @@ change.
 
 ## Completed
 
+- Home "Why Choose FlavorSwift?" section — UI change:
+  - Added `frontend/src/components/why-choose-us.tsx` and rendered it below
+    `<Restaurants />` in `frontend/src/pages/Home.tsx`.
+  - The panel uses the hero cream (`#FFF6EC`) with a hand-drawn silhouette:
+    an SVG `feTurbulence` + `feDisplacementMap` filter roughens the edges and
+    uneven elliptical corner radii keep it from reading as a plain rounded
+    rectangle.
+  - Left column: "Why Choose / FlavorSwift?" with the hero's `text-primary`
+    accent and `#F97316` hand-drawn underline, muted supporting copy, and an
+    `Order Now` pill linking to `/menus`.
+  - Right column: four features (Lightning Fast Delivery, 100% Secure Payments,
+    Top Restaurants Nearby, 24/7 Support). Delivery uses the supplied
+    `frontend/public/assets/Speedy Orange Food Delivery Rider.png` with
+    `mix-blend-multiply`; the remaining icons are lucide `ShieldCheck`,
+    `ChefHat` and `Headphones` in `text-primary`. Icons are 96px at desktop.
+  - Dividers are 1px wide and 192px tall (`h-48`) at desktop, centered on the
+    feature row; on mobile the features wrap to a 2×2 grid with no dividers.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `why-choose-us.tsx` / `Home.tsx`, and `pnpm build` pass. Headless Edge
+    screenshots at 1440px confirmed the panel, icons, and dividers.
+
 - Desktop hero redesign — UI change (desktop-only, mobile untouched):
   - Rebuilt the desktop block in `frontend/src/components/hero-section.tsx` to
     the supplied reference: a full-bleed warm cream (`#FFF6EC`) section with
