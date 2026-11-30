@@ -62,6 +62,14 @@
   `routes/lazy-routes.ts` and render them under the root `Suspense` boundary in
   `routes/index.tsx`. Keep only the landing page, layout shell, route guards, and
   fallback eager. See `context/frontend-architecture.md`.
+- Render errors must be caught by an error boundary, not left to blank the app.
+  Keep `AppErrorBoundary` around the provider tree, and wrap layout/page
+  `<Outlet />` boundaries with `RouteErrorBoundary` so the shell stays usable.
+  Recovery goes through the shared `ErrorFallback` (Try again / Reload page /
+  Go home) and reports through `utils/error-reporting.ts` only, with route,
+  scope, user id, and component stack; never send PII, tokens, or request
+  bodies. Boundaries do not cover event handlers or async failures, so those
+  paths still need their own error handling.
 - Business logic must NOT exist inside UI components.
 - API calls must always go through the `/api` layer.
 - State should be managed using:

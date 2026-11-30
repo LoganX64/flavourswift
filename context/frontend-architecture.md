@@ -175,6 +175,14 @@ mobile bottom nav mirrors the primary sections.
   `.then((module) => ({ default: module.X }))` adapter. Shared UI, contexts, and
   hooks are hoisted into common chunks by Vite, and `recharts` stays in a lazy
   dashboard chunk.
+- Error boundaries: `App.tsx` wraps the whole provider tree in
+  `AppErrorBoundary`, and the root router element plus `SiteLayout`,
+  `AdminDashboard`, and `RestaurantDashboard` wrap their `<Outlet />` in
+  `RouteErrorBoundary`. The shared `ErrorFallback` offers Try again, Reload
+  page, and Go home, and only shows raw error text in development. Report
+  through `utils/error-reporting.ts`, the single PII-free reporting seam for a
+  future Sentry adapter. Boundaries do not catch event-handler or async errors;
+  those paths keep their own inline/toast handling.
 
 ---
 

@@ -5,6 +5,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
@@ -89,7 +90,9 @@ export default function AdminDashboard() {
 
           <main className="flex-1 p-4 lg:p-6">
             <div className="mx-auto w-full max-w-350">
-              <Outlet />
+              <RouteErrorBoundary>
+                <Outlet />
+              </RouteErrorBoundary>
             </div>
           </main>
         </SidebarInset>

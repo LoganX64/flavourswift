@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from "react-
 import Home from "@/pages/Home"
 import { ProtectedRoute } from "@/components/ProtectedRoute"
 import { SiteLayout } from "@/components/site-layout"
+import { RouteErrorBoundary } from "@/components/RouteErrorBoundary"
 import { RouteFallback } from "@/components/RouteFallback"
 import {
   AboutUs,
@@ -51,10 +52,12 @@ import {
 export const router = createBrowserRouter([
   {
     element: (
-      <Suspense fallback={<RouteFallback />}>
-        <ScrollRestoration />
-        <Outlet />
-      </Suspense>
+      <RouteErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
+          <ScrollRestoration />
+          <Outlet />
+        </Suspense>
+      </RouteErrorBoundary>
     ),
     children: [
       {

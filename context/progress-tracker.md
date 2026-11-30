@@ -9,11 +9,35 @@ change.
 
 ## Current Goal
 
-- No active feature. The frontend performance batch is complete: every route
-  except the landing page is now lazy-loaded; awaiting the next feature
-  specification.
+- No active feature. The frontend performance and resilience fixes are complete:
+  every route except the landing page is lazy-loaded, and render failures are
+  caught by top-level and route-level error boundaries. Awaiting the next
+  feature specification.
 
 ## Completed
+
+- Frontend resilience fix — render failures no longer blank the app:
+  - Added `components/AppErrorBoundary.tsx` (class boundary with
+    `getDerivedStateFromError`/`componentDidCatch`, reset support, optional
+    custom fallback) and `components/ErrorFallback.tsx` (Try again / Reload page
+    / Go home, `role="alert"`, development-only error details).
+  - `App.tsx` wraps the provider tree in a top-level boundary scoped
+    `app-root`, so a provider crash still renders recovery UI. `routes/index.tsx`
+    wraps the root `ScrollRestoration`/`<Outlet />` in `RouteErrorBoundary`, and
+    `SiteLayout`, `AdminDashboard`, and `RestaurantDashboard` wrap their own
+    `<Outlet />` so a page crash leaves the navbar/sidebar usable.
+  - `RouteErrorBoundary` reports the current pathname as the scope, passes the
+    signed-in user id, resets on pathname changes, and navigates home through the
+    router.
+  - Added `utils/error-reporting.ts` as the single PII-free reporting seam for a
+    future Sentry adapter. Reports include route, scope, user id, component
+    stack, and error fields only; never form values, emails, cookies, tokens, or
+    request bodies.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. A permanent "throwing child renders the fallback"
+    test remains blocked on the missing frontend runner.
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
 
 - Frontend performance fix — routes and pages are code-split:
   - Added `routes/lazy-routes.ts` with component-only `React.lazy` declarations
@@ -33,7 +57,7 @@ change.
     chunks. The main entry remains large because it includes React, the router,
     and `framer-motion` used by the landing page; a manual vendor split is an
     optional follow-up. Chunk loading has no permanent frontend test because the
-    frontend still has no test runner (H-4).
+    frontend still has no test runner.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
@@ -86,7 +110,7 @@ change.
     `context/frontend-architecture.md`, `context/progress-tracker.md`, and
     `backend-routes.md`.
 
-- Frontend API fix M-19 — `apiClient` preserves the real HTTP status and
+- Frontend API fix — `apiClient` preserves the real HTTP status and
   classifies failures:
   - Reads `response.text()` before `JSON.parse`, so proxy HTML/`502`/`413`
     bodies no longer collapse to a generic `500`. Non-JSON error responses keep
@@ -110,7 +134,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Payments fix M-18 — standalone payment finalisation is resumable and
+- Payments fix — standalone payment finalisation is resumable and
   reconciled:
   - Added `Payment.finalizationState` (`NONE | APPLYING | COMPLETE`) with a
     partial index for `APPLYING`. The standalone-MongoDB fallback now claims the
@@ -141,7 +165,7 @@ change.
     `context/code-standards.md`, `context/features/28-cart-checkout-payment.md`,
     and `context/progress-tracker.md`.
 
-- Checkout fix M-17 — the catalog is revalidated inside the checkout
+- Checkout fix — the catalog is revalidated inside the checkout
   transaction:
   - `placeOrderFromCart` still performs the initial availability/visibility
     pre-check, but now re-reads the referenced menu items and restaurants inside
@@ -167,7 +191,7 @@ change.
     `context/features/28-cart-checkout-payment.md`, `context/code-standards.md`,
     `backend-routes.md`, and `context/progress-tracker.md`.
 
-- Demo-limits fix M-16 — caps are enforced atomically under concurrency:
+- Demo-limits fix — caps are enforced atomically under concurrency:
   - Added `backend/src/models/DemoLock.ts` and
     `backend/src/utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a
     replica set the count re-check and insert run inside a transaction that
@@ -194,7 +218,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Demo-limits fix M-15 — order cap is explicitly a lifetime cap:
+- Demo-limits fix — order cap is explicitly a lifetime cap:
   - `placeOrderFromCart` in `backend/src/services/order.service.ts` keeps
     counting every order for the customer, including `cancelled` and
     `rejected`, and now documents that this is intentional so cancelling
@@ -210,7 +234,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Media fix M-14 — menu image cleanup runs after the database write:
+- Media fix — menu image cleanup runs after the database write:
   - `updateMenuItem` in `backend/src/services/menu.service.ts` now persists the
     new state with `findByIdAndUpdate` first, verifies the write returned a
     document, and only then deletes the previous asset. A failed or unmatched
@@ -230,7 +254,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- API-scale fix M-13 — scoped and capped cuisine facets:
+- API-scale fix — scoped and capped cuisine facets:
   - `getDiscoverRestaurants` in `backend/src/services/restaurant.service.ts`
     now builds a `facetMatch` from every active filter except `cuisine`, so
     pincode/search/rating/fee/time narrow the facet while the cuisine
@@ -249,7 +273,7 @@ change.
     `context/features/27-public-catalog.md`, `backend-routes.md`, and
     `context/progress-tracker.md`.
 
-- Security fix M-7 — per-account failed-login lockout:
+- Security fix — per-account failed-login lockout:
   - Added `backend/src/models/LoginAttempt.ts`: a TTL-cleaned counter keyed by
     normalised email (`failedAttempts`, `lastFailedAt`, `lockedUntil`,
     `expiresAt`).
@@ -272,7 +296,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix M-11 — paginated list endpoints:
+- Security fix — paginated list endpoints:
   - Added `backend/src/utils/pagination.ts` with shared
     `DEFAULT_PAGE_SIZE = 20`, `MAX_PAGE_SIZE = 100`, and `paginationMeta()`.
   - `GET /api/notifications?page&limit` (max 50) returns
@@ -295,10 +319,10 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix M-8 — non-enumerating password reset:
+- Security fix — non-enumerating password reset:
   - `POST /api/auth/forgot-password` now always returns `200` with the same
     generic message (`If an account exists with that email, a password reset
-    link has been sent.`) for registered and unregistered emails; the response
+link has been sent.`) for registered and unregistered emails; the response
     never contains the reset token.
   - `requestPasswordReset()` returns `null` for an unknown account and only
     generates/stores a one-hour token when the account exists. Outside tests
@@ -315,7 +339,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix M-5 — content-based upload validation:
+- Security fix — content-based upload validation:
   - Added `backend/src/utils/image-validation.ts`: `normalizeImage()` decodes
     the upload with `sharp`, derives the real format from the bytes, allows
     JPEG/PNG/WebP/GIF only (SVG rejected), caps decoded pixels at 25MP
@@ -333,7 +357,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Quality fix H-4 — backend test harness and regression tier:
+- Quality fix — backend test harness and regression tier:
   - Extracted the Express app into `backend/src/app.ts` (`createApp()`);
     `backend/src/server.ts` now imports it, so tests exercise the real
     middleware/route stack without `listen()` or `connectDB()`.
@@ -386,7 +410,7 @@ change.
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix M-12 — bounded public search:
+- Production-readiness fix — bounded public search:
   - `searchRestaurantsAndItems` in `backend/src/services/restaurant.service.ts`
     now hard-caps results at 10 restaurants and 20 menu items
     (`SEARCH_RESTAURANT_LIMIT`/`SEARCH_MENU_ITEM_LIMIT` in
@@ -412,7 +436,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `backend-routes.md`, and `context/progress-tracker.md`.
 
-- Production-readiness fix M-9 — atomic password-reset token claim:
+- Production-readiness fix — atomic password-reset token claim:
   - `resetUserPassword` in `backend/src/services/auth.service.ts` now performs
     the token claim and the password write in one atomic `findOneAndUpdate`:
     the token hash and future expiry are part of the filter, `$set` writes the
@@ -420,7 +444,7 @@ change.
     and `$inc` advances `tokenVersion` to revoke existing sessions.
   - bcrypt hashing happens before the claim, so a hashing failure leaves the
     token valid; a no-match result returns the same `400 Token is invalid or has
-    expired` as an unknown token, so concurrency losers and token reuse are
+expired` as an unknown token, so concurrency losers and token reuse are
     indistinguishable from an invalid token.
   - Behaviour for callers is unchanged (same success payload, same `400`
     message, same session revocation).
@@ -434,7 +458,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix M-2 — cookie-only session authentication:
+- Production-readiness fix — cookie-only session authentication:
   - Removed the `Authorization: Bearer <jwt>` fallback from both
     `authenticate` and `optionalAuthenticate` in
     `backend/src/middleware/auth.middleware.ts`. The session JWT is now read
@@ -453,7 +477,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix H-13 — admin privilege re-authentication:
+- Production-readiness fix — admin privilege re-authentication:
   - Added `PUT /api/admin/users/:id/role` (`{ role, currentPassword }`). The
     acting admin's own password is bcrypt-verified before the role changes, so a
     stolen session cookie alone can no longer mint another admin.
@@ -487,7 +511,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
-- Production-readiness fixes L-7, M-4, M-10, and H-12 — auth/session revocation
+- Production-readiness fixes — auth/session revocation
   and cookie lifetime:
   - Added `User.tokenVersion` (`select: false`, default `0`). Every JWT now
     carries the value, and `authenticate`/`optionalAuthenticate` compare it with
@@ -520,7 +544,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
-- Production-readiness fix M-1 — public category authorization:
+- Production-readiness fix — public category authorization:
   - Added `getPublicCategoriesByRestaurantId` in `category.service.ts`. It
     requires the restaurant to be `isApproved: true` and `isActive: true` and
     returns `404 Restaurant not found` otherwise, so non-public category
@@ -536,7 +560,7 @@ change.
     `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix H-10 — JSON 404 for unknown API routes:
+- Production-readiness fix — JSON 404 for unknown API routes:
   - Added a catch-all handler after all `/api` routes and before
     `errorHandler` in `server.ts`, returning
     `404 { success: false, message: 'Not found' }`.
@@ -550,7 +574,7 @@ change.
     Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix H-9 — graceful shutdown and readiness:
+- Production-readiness fix — graceful shutdown and readiness:
   - `server.ts` now captures the HTTP server and registers
     `setupGracefulShutdown(server)` from `utils/gracefulShutdown.ts`.
   - On `SIGTERM`/`SIGINT` the process marks itself not ready, stops accepting
@@ -567,7 +591,7 @@ change.
     Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix H-8 — admin audit log:
+- Production-readiness fix — admin audit log:
   - Added `AuditLog` (`actorId`, `action`, `targetType`, `targetId`, `outcome`,
     `before`/`after` snapshots, `changedFields`, `error`, `ip`, `userAgent`,
     `requestId`, `createdAt`) with indexes and a TTL retention window controlled
@@ -588,7 +612,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `backend/.env.example`.
 
-- Production-readiness fix H-7 — atomic owner order transitions:
+- Production-readiness fix — atomic owner order transitions:
   - `updateOrderStatus` now uses one compare-and-set
     (`{ _id, restaurantId, status: expectedStatus }`) instead of read-then-save.
   - The customer notification is emitted only by the request that actually
@@ -601,7 +625,7 @@ change.
     notification. Regression coverage: `backend/tests/regression/order-transition.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fixes H-6 and M-6 — user data exposure:
+- Production-readiness fixes — user data exposure:
   - `User.password`, `resetPasswordToken`, and `resetPasswordExpires` are now
     `select: false`; `toJSON`/`toObject` transforms also strip them as defense
     in depth.
@@ -617,7 +641,7 @@ change.
     authenticated password changes still work. Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix H-2 — public menu-item authorization:
+- Production-readiness fix — public menu-item authorization:
   - `getMenuItemById` now requires the owning restaurant to be
     `isApproved: true` and `isActive: true`; non-public items return `404` so
     their existence is not leaked.
@@ -629,7 +653,7 @@ change.
     `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix H-1 — security headers:
+- Production-readiness fix — security headers:
   - Added `backend/src/middleware/security.middleware.ts` using `helmet` 8.x
     and applied it in `server.ts` before logging, CORS, rate limiting and all
     routes.
@@ -642,7 +666,7 @@ change.
     Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fixes C-2 and C-3 — backend hardening:
+- Production-readiness fixes — backend hardening:
   - Added `backend/src/middleware/rateLimit.middleware.ts` using
     `express-rate-limit` 8.x: 300 requests/15 min per IP on `/api/*` (health
     probes and CORS preflights skipped), 10 failed logins/15 min per IP and per
@@ -720,7 +744,7 @@ change.
     Radix overlay (dialogs, sheets, selects, other menus) compensates
     correctly instead of double-compensating.
   - **Verification:** `npx tsc -b --noEmit`, `npx eslint
-    src/components/navbar.tsx` and `npm run build` are clean. Visual check
+src/components/navbar.tsx` and `npm run build` are clean. Visual check
     pending.
 
 - Profile image replacement now deletes the previous Cloudinary asset —
@@ -913,7 +937,7 @@ change.
   - Rebuilt the default-address card in
     `frontend/src/components/user/DashboardOverview.tsx` to match the Saved
     Addresses / Payment Methods language: flat `rounded-2xl bg-card p-4
-    shadow-sm sm:p-5`, a peach rounded map-pin icon tile, a `text-sm` bold
+shadow-sm sm:p-5`, a peach rounded map-pin icon tile, a `text-sm` bold
     label with the `Default` pill, and a compact pencil action that opens the
     addresses tab.
   - Removed the large `Orange-Roofed Garden Home` illustration and the tall
@@ -933,7 +957,7 @@ change.
     to `h-7` text-xs buttons, so toggling edit no longer changes the card's
     height.
   - **Verification:** targeted `pnpm exec eslint
-    src/components/user/DashboardOverview.tsx` and `pnpm exec tsc -b --noEmit`
+src/components/user/DashboardOverview.tsx` and `pnpm exec tsc -b --noEmit`
     are clean. No app run or build was performed; visual review is by the user.
 
 - Security tab refresh — UI change:
@@ -953,7 +977,7 @@ change.
     `getApiErrorMessage`; removed the old `Card`/`CardContent`/`CardHeader`
     composition and the large centered requirement panel.
   - **Verification:** targeted `pnpm exec eslint
-    src/components/user/SecurityTab.tsx` and `pnpm exec tsc -b --noEmit` are
+src/components/user/SecurityTab.tsx` and `pnpm exec tsc -b --noEmit` are
     clean. No app run or build was performed; visual review is by the user.
 
 - Notifications tab refresh — UI change:
@@ -965,14 +989,14 @@ change.
     a compact icon action row (mark as read, delete) and a 3-line message with
     the date below. Clicking an unread card still marks it read.
   - The header now uses the shared `text-2xl font-extrabold` title + `mt-1
-    text-sm` subtitle pattern with a `n new` count pill, and `Mark all as read`
+text-sm` subtitle pattern with a `n new` count pill, and `Mark all as read`
     is an `h-10` outline button.
   - Loading skeleton and empty state match the sibling tabs (`h-32` grid
     skeletons, flat `shadow-sm` panel with an orange bell tile). Typed the three
     `any` catches with `getApiErrorMessage` and dropped the unused
     `Card`/`Badge` imports.
   - **Verification:** targeted `pnpm exec eslint
-    src/components/user/Notifications.tsx` and `pnpm exec tsc -b --noEmit` are
+src/components/user/Notifications.tsx` and `pnpm exec tsc -b --noEmit` are
     clean. No app run or build was performed; visual review is by the user.
 
 - Saved Addresses tab refresh — UI change:
@@ -998,7 +1022,7 @@ change.
     `any` catches), moved the address fetch into the mount effect, and added
     aria-labels to the icon actions.
   - **Verification:** `pnpm exec eslint
-    src/components/user/SavedAddresses.tsx` is clean. No app run or build was
+src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     performed, and `context/progress-tracker.md` was updated only at the
     user's request.
 
@@ -1087,7 +1111,7 @@ change.
     quantity counter, keeping the `/menus` and `/restaurants` add controls
     consistent with the cart.
   - **Verification:** targeted ESLint on both files, `pnpm exec tsc -b
-    --noEmit` and `pnpm build` pass. Visual review is by the user.
+--noEmit` and `pnpm build` pass. Visual review is by the user.
 
 - Cart page compact layout — UI change:
   - Compacted `/cart` cards and vertical rhythm in
@@ -1098,7 +1122,7 @@ change.
     and explicit `px-4` header/content padding, `text-lg` titles, `my-3`
     separators and `gap-y-1.5` totals; the stack gap is `gap-3`.
   - Item rows use `py-3`, smaller `size-14 sm:size-16` images, `text-sm
-    sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
+sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     steppers/remove buttons.
   - Follow-up: the item thumbnail is now a square that matches the row's
     content height (`size-19 sm:size-20` = 76/80px, `object-cover`) instead of
@@ -1291,7 +1315,7 @@ change.
   - **Banner:** In `frontend/src/components/menus-page.tsx`, replaced the
     heading `Dine From Your Favorites` with `Discover Your Next Favorite` and
     rewrote the subtitle to `Explore delicious meals from trusted restaurants
-    and find the perfect bite by category, dietary preference, or price.`
+and find the perfect bite by category, dietary preference, or price.`
     Removed the dish-count, category-count and delivery-area stat pills (and
     the unused `showCounts` flag, `MapPin` icon and `useDeliveryLocation`
     usage), the orange `bg-primary/5` tint and the bottom border. The banner
@@ -1408,7 +1432,7 @@ change.
     facets are derived from menu items, so the new names show up in owner
     category management but have no dishes yet.
   - **Verification:** the script reported `11 created, 0 reactivated, 0
-    skipped`; a DB read confirmed the per-restaurant counts above.
+skipped`; a DB read confirmed the per-restaurant counts above.
 
 - Landing page hero redesign — UI change (desktop only):
   - Rebuilt the desktop hero in `frontend/src/components/hero-section.tsx` as a
@@ -1472,7 +1496,7 @@ change.
     explicit `any`, `UserDashboard.tsx` unused imports). The built CSS contains
     no `.dark` token block, no `prefers-color-scheme` rules, and the bundle has
     no `foodieflow-theme` reference. A headless Edge check against `vite
-    preview` confirmed the home page renders without a `dark` class on `<html>`
+preview` confirmed the home page renders without a `dark` class on `<html>`
     and without theme-toggle controls. Remaining `dark:` selectors come from
     untouched shadcn/ui primitives and cannot activate because no `.dark` class
     is ever applied.
