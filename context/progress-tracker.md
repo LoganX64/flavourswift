@@ -15,6 +15,13 @@ change.
 
 ## Completed
 
+- Menu catalog layout fix — pages now show 8 dishes instead of 6:
+  - `frontend/src/components/menus-page.tsx` sets `PAGE_SIZE = 8`, matching
+    the four-column desktop grid (two complete rows) so pages no longer end
+    with an empty half-row. The 24-dish demo catalog now paginates as 3 pages.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit` and `pnpm run lint`
+    pass; `GET /api/menus?limit=8` returns 8 items with `totalPages: 3`.
+
 - Security fix — explicit development password-reset capability (M-3):
   - Added `ENABLE_DEV_PASSWORD_RESET` (default `false`) to `backend/.env.example`.
     Both reset endpoints return `503` unless it is exactly `true` **and**

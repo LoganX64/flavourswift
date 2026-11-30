@@ -49,7 +49,8 @@ import { formatCurrency } from "@/utils/catalog";
 import { parseOptionalNumber, parsePageParam } from "@/utils/query-params";
 import type { PublicMenuSort } from "@/api/menu.api";
 
-const PAGE_SIZE = 6;
+// 8 fills two complete rows on the 4-column desktop grid.
+const PAGE_SIZE = 8;
 const DEFAULT_SORT: PublicMenuSort = "newest";
 const SORT_OPTIONS: { value: PublicMenuSort; label: string }[] = [
   { value: "newest", label: "Newest" },
