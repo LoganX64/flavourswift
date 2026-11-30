@@ -58,6 +58,10 @@
 - Components must be split into:
   - Page components (route-level)
   - Reusable UI components
+- Route-level pages must be lazy-loaded: declare `React.lazy` imports in
+  `routes/lazy-routes.ts` and render them under the root `Suspense` boundary in
+  `routes/index.tsx`. Keep only the landing page, layout shell, route guards, and
+  fallback eager. See `context/frontend-architecture.md`.
 - Business logic must NOT exist inside UI components.
 - API calls must always go through the `/api` layer.
 - State should be managed using:

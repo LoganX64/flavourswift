@@ -165,6 +165,16 @@ mobile bottom nav mirrors the primary sections.
 - Customer routes → require login
 - Restaurant routes → require `restaurantOwner`
 - Admin routes → require `admin`
+- Route-level code splitting: only `Home`, `SiteLayout`,
+  `ProtectedRoute`, and `RouteFallback` are imported eagerly in
+  `routes/index.tsx`. Every other page and dashboard child is declared with
+  `React.lazy` in `routes/lazy-routes.ts` (component-only, so the react-refresh
+  lint rule stays happy) and rendered under one root `<Suspense>` boundary.
+  Add new pages to `lazy-routes.ts`; never re-add static page imports to
+  `routes/index.tsx`. Named page exports need the
+  `.then((module) => ({ default: module.X }))` adapter. Shared UI, contexts, and
+  hooks are hoisted into common chunks by Vite, and `recharts` stays in a lazy
+  dashboard chunk.
 
 ---
 

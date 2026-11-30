@@ -9,11 +9,33 @@ change.
 
 ## Current Goal
 
-- No active feature. The current frontend-auth batch is complete: restaurant
-  onboarding is one atomic backend request and the session probe now survives
-  transient failures; awaiting the next feature specification.
+- No active feature. The frontend performance batch is complete: every route
+  except the landing page is now lazy-loaded; awaiting the next feature
+  specification.
 
 ## Completed
+
+- Frontend performance fix — routes and pages are code-split:
+  - Added `routes/lazy-routes.ts` with component-only `React.lazy` declarations
+    for every page/dashboard, including named-export adapters for
+    `UserDashboard`, the eleven `InfoPages` screens, and the admin/restaurant
+    dashboard children. Keeping them there satisfies the react-refresh rule.
+  - `routes/index.tsx` keeps only `Home`, `SiteLayout`, `ProtectedRoute`, and
+    `RouteFallback` eager, so the landing route still paints from the initial
+    entry chunk. One root `<Suspense fallback={<RouteFallback />}>` covers the
+    site layout and both dashboards; `RouteFallback` is an accessible spinner.
+  - Shared UI/context/hook modules stay in common chunks. `recharts` moved into
+    a lazy chart chunk loaded only by dashboard/analytics views. Route paths,
+    guards, layouts, and redirects are unchanged.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. The build emits per-page chunks and `dist/index.html`
+    preloads only the entry plus shared `utils`, `apiClient`, and `query-params`
+    chunks. The main entry remains large because it includes React, the router,
+    and `framer-motion` used by the landing page; a manual vendor split is an
+    optional follow-up. Chunk loading has no permanent frontend test because the
+    frontend still has no test runner (H-4).
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
 
 - Frontend auth fix M-21 — the session probe no longer signs users out on
   transient errors:
