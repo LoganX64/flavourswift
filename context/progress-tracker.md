@@ -2432,3 +2432,4 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   wave, and the brand-orange swoosh under `Deli` only. The hero uses
   `md:-mt-16 md:pt-16` so its background/image sits behind the 64px sticky
   navbar.
+- **Hero description spacing:** Added top margin to the desktop description to create more room beneath the headline underline.

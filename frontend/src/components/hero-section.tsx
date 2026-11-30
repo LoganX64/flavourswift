@@ -174,7 +174,7 @@ export const HeroSection = () => {
                 </span>
               </h1>
 
-              <p className="max-w-md text-base leading-relaxed text-muted-foreground lg:text-lg">
+              <p className="mt-2 max-w-md text-base leading-relaxed text-muted-foreground lg:mt-3 lg:text-lg">
                 Order from your favorite restaurants and get it delivered to
                 your doorstep in no time.
               </p>
