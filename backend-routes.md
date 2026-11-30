@@ -226,17 +226,20 @@ All routes require an authenticated customer.
 
 | Method | Endpoint | Description | Auth Required |
 | :--- | :--- | :--- | :---: |
-| POST | `/checkout` | Revalidate profile/address/cart/restaurants/items; create one order per restaurant plus a `PENDING` payment; `201` new, `200` resumed | Yes (Customer) |
+| POST | `/checkout` | Revalidate profile/address/cart/restaurants/items, then re-read the catalog inside the transaction; create one order per restaurant plus a `PENDING` payment; `201` new, `200` resumed, `409` if the catalog changed | Yes (Customer) |
 | POST | `/orders` | Same checkout handler as `/checkout` | Yes (Customer) |
 | GET | `/orders` | Paginated page of the customer's own orders, newest first, restaurant populated (`name`, `imageUrl`) with breakdown fields and legacy fallbacks. Query: `page`, `limit`, `group`, `search`, `restaurantId` | Yes (Customer) |
 | GET | `/orders/:id` | Fetch one customer-owned order; `400` malformed id, `404` not owned/missing | Yes (Customer) |
 | PUT | `/orders/:id/cancel` | Cancel an unpaid (`created`) order and every still-`created` order in its payment group; sets `Payment.status` to `CANCELLED`; idempotent | Yes (Customer) |
 
 Checkout body: `{ addressId, deliveryInstructions? }` (instructions max 300
-characters). Totals are always recalculated server-side. Checkout never clears
-the cart; only a successful payment does. The per-customer order cap is a
-lifetime cap: every order counts, including cancelled and rejected ones, and
-checkout returns `409` once the cap is reached.
+characters). Totals are always recalculated server-side. The referenced menu
+items and restaurants are re-read inside the checkout transaction and
+revalidated before the inserts (M-17): if visibility, availability, item price
+or delivery fee changed since the pre-check, checkout returns `409` and writes
+nothing. Checkout never clears the cart; only a successful payment does. The
+per-customer order cap is a lifetime cap: every order counts, including
+cancelled and rejected ones, and checkout returns `409` once the cap is reached.
 
 ### `GET /orders` query parameters
 

@@ -524,6 +524,13 @@ All mutations return the updated `GET /cart` envelope. While a payment is
   `{ addressId, deliveryInstructions? }` (instructions max 300 chars).
   - Revalidates the user's `name` and `phone`, address ownership, cart
     contents, restaurant approval/activity and menu item availability/deletion.
+  - Re-reads the referenced menu items and restaurants **inside the checkout
+    transaction** immediately before the inserts and revalidates
+    `isApproved`/`isActive`/`isAvailable`/`isDeleted`, item price and delivery
+    fee (M-17). Any drift aborts with `409` before an order is written, so an
+    immutable order snapshot can never reference a now-private restaurant or a
+    stale price. The two transaction reads are sequential because concurrent
+    first operations on one session would both try to start the transaction.
   - Creates one immutable order per restaurant with item/price/address
     snapshots, then one `PENDING` mock payment for the group.
   - Returns `201` with `{ payment, orders, resumed: false }` for a new checkout.
@@ -800,6 +807,8 @@ notifications are best-effort and idempotent repeats never duplicate them.
 
 - Validate profile (name + phone), address ownership and cart contents
 - Revalidate restaurant approval/activity and item availability/deletion
+- Re-read the catalog inside the checkout transaction and abort with `409` if
+  visibility, availability, item price or delivery fee changed (M-17)
 - Calculate totals with `utils/pricing.ts` and split by restaurant
 - Create one immutable order per restaurant with price/address snapshots
 - Create/link the `PENDING` payment (transactional where supported)
@@ -880,6 +889,7 @@ notifications are best-effort and idempotent repeats never duplicate them.
   compare-and-set; cancellation and finalisation cannot both win
 - Ownership must always be enforced
 - Role checks enforced in middleware
-- Price frozen at order creation
+- Price frozen at order creation; checkout revalidates the catalog inside the
+  transaction and aborts with `409` on any drift before writing (M-17)
 - Orders must link to payment
 - Invalid state transitions are forbidden

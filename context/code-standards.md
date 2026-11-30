@@ -140,6 +140,11 @@
 - Order status must follow predefined transitions only.
 - Payment must always be confirmed via backend webhook, never frontend.
 - Partial failures (restaurant rejection) must not affect unrelated orders.
+- Checkout must re-read the referenced menu items and restaurants inside the
+  checkout transaction and revalidate public visibility, availability/deletion,
+  item price and delivery fee before any insert. Drift aborts with `409` so an
+  immutable order snapshot never carries a stale price or a now-private
+  restaurant (M-17). Do not rely on the pre-transaction check alone.
 
 ---
 

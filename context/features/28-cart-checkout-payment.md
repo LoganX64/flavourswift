@@ -354,6 +354,9 @@ Validation order:
    - restaurant exists, is approved and is active
    - current price/name/image are used in the snapshot
 7. Recompute all totals with the backend pricing helper.
+8. Re-read the menu items and restaurants inside the checkout transaction and
+   revalidate public visibility, availability/deletion, item price and delivery
+   fee. Any drift aborts with `409` before an order is written.
 
 If validation fails, return `400` or `409` with a clear message and make no
 database changes.
@@ -405,6 +408,9 @@ Rules:
 
 - Create one order per restaurant.
 - Each order stores an immutable item/price/address snapshot.
+- The catalog is re-read inside the transaction immediately before the inserts;
+  if an item or restaurant changed since the pre-check, abort with `409` and
+  write nothing.
 - Store `deliveryInstructions` on every split order.
 - Link every order to the same payment id.
 - Do **not** clear the cart in this endpoint.
@@ -815,7 +821,9 @@ Rules:
 - Cart and checkout are authenticated customer-only.
 - Every total is recalculated on the server.
 - Every order is linked to a payment.
-- Checkout must revalidate item availability and restaurant status.
+- Checkout must revalidate item availability and restaurant status, including a
+  second read inside the transaction so a concurrent change cannot produce a
+  stale immutable order.
 - Order snapshots are immutable after creation.
 - Do not clear the cart before payment success.
 - Do not mark orders `placed` from the frontend or from checkout.
@@ -946,6 +954,8 @@ introduced, update the relevant standards file before continuing.
 - [x] Guests must log in/register before ordering.
 - [x] Checkout requires name, phone and a saved address on both UI and backend.
 - [x] Checkout revalidates items, restaurants, prices and address ownership.
+- [x] Checkout revalidates the catalog inside the transaction and returns `409`
+      if availability, visibility, price or delivery fee changed.
 - [x] Backend totals are the only totals displayed.
 - [x] Multi-restaurant checkout creates split orders with correct totals.
 - [x] Checkout is idempotent while a payment is pending.
@@ -1065,6 +1075,13 @@ introduced, update the relevant standards file before continuing.
   monetary totals exclude unavailable lines only.
 - **No optimistic quantity updates:** the cart always renders the server
   response so pricing rules are never duplicated in the client.
+- **Transactional catalog revalidation:** the initial availability check
+  is only a fast fail. The service re-reads the referenced menu items and
+  restaurants inside the checkout transaction, revalidates
+  `isApproved`/`isActive`/`isAvailable`/`isDeleted`, item price and delivery fee,
+  and aborts with `409` before any order insert if anything changed. The
+  transaction reads are sequential because two concurrent first operations on
+  the same session would both send `startTransaction` and MongoDB rejects that.
 - **Standalone MongoDB:** the local dev database is a standalone `mongod`, so
   checkout/payment writes use a development-only compensating rollback. A
   replica set is required in production and the server fails closed otherwise.

@@ -8,7 +8,10 @@ import { Restaurant } from '../models/Restaurant.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { roundCurrency } from '../utils/catalog.js';
-import { calculateOrderTotals } from '../utils/pricing.js';
+import {
+  calculateOrderTotals,
+  getConfiguredDeliveryFee,
+} from '../utils/pricing.js';
 import { DEMO_LIMITS, assertWithinDemoLimit, orderLimitMessage } from '../utils/demo-limits.js';
 import {
   endOptionalTransaction,
@@ -77,6 +80,116 @@ interface RestaurantGroup {
   deliveryFee?: number;
   items: ValidatedCartLine[];
 }
+
+interface CheckoutCatalogSnapshot {
+  menuById: Map<string, any>;
+  restaurantById: Map<string, any>;
+}
+
+/**
+ * Read the menu items and restaurants a checkout depends on. The same helper is
+ * used for the initial pre-check and for the re-check inside the transaction
+ * (M-17); passing a session makes the second read part of the transaction.
+ */
+const loadCheckoutCatalog = async (
+  menuItemIds: mongoose.Types.ObjectId[],
+  restaurantIds: mongoose.Types.ObjectId[],
+  session: mongoose.ClientSession | null
+): Promise<CheckoutCatalogSnapshot> => {
+  const menuQuery = MenuItem.find({ _id: { $in: menuItemIds } });
+  const restaurantQuery = Restaurant.find({ _id: { $in: restaurantIds } });
+
+  if (session) {
+    menuQuery.session(session);
+    restaurantQuery.session(session);
+  }
+
+  // Sequential reads: when a session is passed, the first operation starts the
+  // transaction. Two concurrent first operations would both send
+  // `startTransaction` for the same transaction number, which MongoDB rejects.
+  const menuItems = await menuQuery.lean();
+  const restaurants = await restaurantQuery.lean();
+
+  return {
+    menuById: new Map(menuItems.map((item) => [item._id.toString(), item])),
+    restaurantById: new Map(
+      restaurants.map((restaurant) => [restaurant._id.toString(), restaurant])
+    ),
+  };
+};
+
+/**
+ * Revalidate the catalog snapshot captured just before the order inserts.
+ *
+ * A restaurant can be deactivated or an item can be sold out, deleted or
+ * repriced between the initial checkout check and the transaction. Because the
+ * order snapshot is immutable, charging the stale price would be permanent, so
+ * any drift aborts the checkout with `409` and nothing is written.
+ */
+const assertCheckoutCatalogUnchanged = (
+  snapshot: CheckoutCatalogSnapshot,
+  lines: ValidatedCartLine[],
+  groups: Map<string, RestaurantGroup>
+): void => {
+  const unavailableNames = new Set<string>();
+  const repricedNames = new Set<string>();
+
+  for (const line of lines) {
+    const menuItem = snapshot.menuById.get(line.menuItemId.toString());
+    const restaurant = snapshot.restaurantById.get(line.restaurantId.toString());
+
+    const stillAvailable = Boolean(
+      menuItem &&
+        menuItem.isAvailable === true &&
+        menuItem.isDeleted !== true &&
+        restaurant &&
+        restaurant.isApproved === true &&
+        restaurant.isActive === true
+    );
+
+    if (!stillAvailable) {
+      unavailableNames.add(menuItem?.name ?? line.name);
+      continue;
+    }
+
+    if (roundCurrency(menuItem.price) !== line.price) {
+      repricedNames.add(menuItem.name ?? line.name);
+    }
+  }
+
+  if (unavailableNames.size > 0) {
+    throw new AppError(
+      `Some items are no longer available: ${Array.from(unavailableNames).join(', ')}. Update your cart and try again.`,
+      409
+    );
+  }
+
+  if (repricedNames.size > 0) {
+    throw new AppError(
+      `Prices changed while checking out: ${Array.from(repricedNames).join(', ')}. Review your cart and try again.`,
+      409
+    );
+  }
+
+  for (const group of groups.values()) {
+    const restaurant = snapshot.restaurantById.get(
+      group.restaurantId.toString()
+    );
+    const currentFee = roundCurrency(
+      restaurant?.deliveryFee ?? getConfiguredDeliveryFee()
+    );
+    const checkedFee = roundCurrency(
+      group.deliveryFee ?? getConfiguredDeliveryFee()
+    );
+
+    if (currentFee !== checkedFee) {
+      throw new AppError(
+        'Delivery fees changed while checking out. Review your cart and try again.',
+        409
+      );
+    }
+  }
+};
 
 const toCheckoutOrder = (order: any) => {
   const restaurant = order.restaurantId;
@@ -165,16 +278,10 @@ export const placeOrderFromCart = async (
     throw new AppError('Cart is empty', 400);
   }
 
-  const [menuItems, restaurants] = await Promise.all([
-    MenuItem.find({ _id: { $in: cart.items.map((item) => item.menuItemId) } }).lean(),
-    Restaurant.find({
-      _id: { $in: cart.items.map((item) => item.restaurantId) },
-    }).lean(),
-  ]);
-
-  const menuById = new Map(menuItems.map((item) => [item._id.toString(), item]));
-  const restaurantById = new Map(
-    restaurants.map((restaurant) => [restaurant._id.toString(), restaurant])
+  const { menuById, restaurantById } = await loadCheckoutCatalog(
+    cart.items.map((item) => item.menuItemId),
+    cart.items.map((item) => item.restaurantId),
+    null
   );
 
   const validatedLines: ValidatedCartLine[] = [];
@@ -223,14 +330,14 @@ export const placeOrderFromCart = async (
     const key = line.restaurantId.toString();
     const restaurant = restaurantById.get(key);
 
-    const group =
+    const group: RestaurantGroup =
       groups.get(key) ??
-      ({
+      {
         restaurantId: line.restaurantId,
         restaurantName: restaurant?.name ?? '',
         deliveryFee: restaurant?.deliveryFee,
         items: [],
-      } satisfies RestaurantGroup);
+      };
 
     group.items.push(line);
     groups.set(key, group);
@@ -266,6 +373,16 @@ export const placeOrderFromCart = async (
   let paymentDocument: any;
 
   try {
+    // M-17: re-read the catalog inside the transaction and revalidate before
+    // any order is written. The pre-check above is only a fast fail; a
+    // restaurant or item can change between that check and the inserts.
+    const freshCatalog = await loadCheckoutCatalog(
+      validatedLines.map((line) => line.menuItemId),
+      Array.from(groups.values()).map((group) => group.restaurantId),
+      session
+    );
+    assertCheckoutCatalogUnchanged(freshCatalog, validatedLines, groups);
+
     const orderDocuments = [];
     let grandTotal = 0;
 

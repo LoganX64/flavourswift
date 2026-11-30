@@ -16,6 +16,32 @@ change.
 
 ## Completed
 
+- Checkout fix M-17 — the catalog is revalidated inside the checkout
+  transaction:
+  - `placeOrderFromCart` still performs the initial availability/visibility
+    pre-check, but now re-reads the referenced menu items and restaurants inside
+    the transaction immediately before the order inserts. `loadCheckoutCatalog`
+    is shared by both reads and `assertCheckoutCatalogUnchanged` revalidates
+    `isApproved`, `isActive`, `isAvailable`, `isDeleted`, item price and
+    delivery fee.
+  - Any drift aborts with `409` before an order or payment is written:
+    unavailable items reuse the existing message, price drift returns
+    `Prices changed while checking out…`, and delivery-fee drift returns
+    `Delivery fees changed while checking out…`. The pre-check remains a fast
+    fail; the standalone-MongoDB fallback performs the same re-read.
+  - The two transaction reads are sequential. Running them concurrently on one
+    session makes both send `startTransaction` for the same transaction number,
+    which MongoDB rejects.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm run test:typecheck` pass. `pnpm test` → 22 files, 163 tests passed.
+    `checkout-revalidation.test.ts` adds five tests: unchanged checkout still
+    creates the order, and an item made unavailable, an item repriced, a
+    restaurant deactivated, or a delivery fee changed between the pre-check and
+    the transaction each return `409` with zero orders and zero payments.
+  - Updated `current-issues.md`, `context/backend-architecture.md`,
+    `context/features/28-cart-checkout-payment.md`, `context/code-standards.md`,
+    `backend-routes.md`, and `context/progress-tracker.md`.
+
 - Demo-limits fix M-16 — caps are enforced atomically under concurrency:
   - Added `backend/src/models/DemoLock.ts` and
     `backend/src/utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a
