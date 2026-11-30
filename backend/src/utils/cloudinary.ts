@@ -1,4 +1,5 @@
 import cloudinary from '../config/cloudinary.js';
+import { logger } from './logger.js';
 
 export interface UploadedImage {
   /** Public delivery URL to persist and serve to clients. */
@@ -31,7 +32,7 @@ export const uploadImage = async (
       },
       (error, result) => {
         if (error) {
-          console.error('Cloudinary Upload Error Details:', error);
+          logger.error('cloudinary.upload_failed', { folder, error });
           return reject(error);
         }
         if (result) {
@@ -53,7 +54,7 @@ export const destroyImage = async (publicId: string) => {
   try {
     await cloudinary.uploader.destroy(publicId);
   } catch (error) {
-    console.error('Error deleting image from Cloudinary:', error);
+    logger.error('cloudinary.delete_failed', { publicId, error });
   }
 };
 

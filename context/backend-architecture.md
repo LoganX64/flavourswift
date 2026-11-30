@@ -805,7 +805,12 @@ notifications are best-effort and idempotent repeats never duplicate them.
   than reusing the cookie session.
 - In the Render/Vercel deployment, Vercel proxies `/api/*` to Render so browser
   requests remain same-origin and the strict HTTP-only cookie works on the free
-  platform domains. `FRONTEND_URL` must exactly match the Vercel origin for CORS.
+  platform domains. `VITE_API_URL` is a build-time proxy target, not a browser
+  API base. `utils/cors.ts` builds the allowlist from comma-separated
+  `FRONTEND_URL` origins (normalised to `scheme://host[:port]`); production has
+  no localhost fallback, fails closed, and refuses to start unless every entry is
+  a bare HTTPS origin. Anchored `CORS_ORIGIN_PATTERNS` are the only way to allow
+  preview domains with credentials; rejected origins are logged.
 - Every authenticated request reloads the user's current `role`, `isActive`, and
   `tokenVersion` from MongoDB so deactivation, demotion, and revocation take
   effect immediately.
@@ -874,6 +879,28 @@ notifications are best-effort and idempotent repeats never duplicate them.
   `NODE_ENV=production`, so local HTTP development is unaffected.
 - Content-Security-Policy is intentionally omitted: this is a JSON API and the
   React frontend is served by Vercel, where CSP belongs.
+
+---
+
+## Logging & Observability
+
+- `utils/logger.ts` is the only runtime logger. It writes one JSON object per
+  line (`level`, `time`, `message`, redacted context) to `stdout`, with
+  `warn`/`error` on `stderr`. `LOG_LEVEL` is `debug`|`info`|`warn`|`error`|
+  `silent`; defaults are `debug` in development, `info` in production, and
+  `silent` in tests.
+- Keys matching password/secret/token/cookie/authorization/API-key/JWT/
+  signature/credential are replaced with `[REDACTED]`; functions, symbols,
+  cycles, and over-deep contexts are coerced or truncated instead of throwing.
+- `middleware/requestLogger.middleware.ts` emits `request.completed` with the
+  `requestId` (from `middleware/requestId.middleware.ts`), method, query-free
+  path, status, duration, client IP, and authenticated `userId`. Health probes
+  log at `debug`, 4xx at `warn`, and 5xx at `error`.
+- The API route table is developer output: `logRoutes(app)` runs only when
+  `DEBUG_ROUTES=true`. Do not log request bodies, query strings, cookies, or
+  auth headers.
+- `morgan` is not used. CLI-only scripts (seed, route table) may use
+  `console.*` because their output targets a human terminal.
 
 ---
 

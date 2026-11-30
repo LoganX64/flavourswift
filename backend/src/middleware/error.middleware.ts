@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/AppError.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Centralized error handler middleware.
@@ -9,13 +10,23 @@ import { AppError } from '../utils/AppError.js';
  */
 export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
   const statusCode = err.statusCode || (err instanceof AppError ? err.statusCode : 500);
-  
+
+  const requestContext = {
+    requestId: (req as Request & { requestId?: string }).requestId,
+    userId: (req as Request & { user?: { userId?: unknown } }).user?.userId,
+    method: req.method,
+    path: (req.originalUrl || req.url).split('?')[0],
+    statusCode,
+  };
+
   if (statusCode >= 500 || (!err.statusCode && !(err instanceof AppError))) {
-    console.error('❌ ERROR OCCURRED:', err.message || err);
-    if (err.stack) console.error(err.stack);
+    logger.error('request.unhandled_error', { ...requestContext, error: err });
   } else {
-    // Only log brief message for expected operational errors (400, 401, etc.)
-    console.warn(`⚠️ [${statusCode}] ${err.message || 'Operational Error'}`);
+    // Only log the brief message for expected operational errors (400, 401, etc.)
+    logger.warn('request.operational_error', {
+      ...requestContext,
+      reason: err.message || 'Operational Error',
+    });
   }
 
   // ── Known application errors ─────────────────────────────────

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { addressApi, type Address } from '../api/address.api';
 import { checkoutApi } from '../api/checkout.api';
@@ -27,6 +27,17 @@ const toSession = (details: PaymentDetails): PaymentSession => ({
   status: details.payment.status,
 });
 
+interface PaymentRequestEntry {
+  controller: AbortController;
+  promise: Promise<PaymentDetails>;
+}
+
+const isAbortError = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'name' in error &&
+  (error as { name?: unknown }).name === 'AbortError';
+
 /**
  * Owns checkout data loading, profile/address gating and the demo payment
  * state machine. Components stay presentational and never call the API.
@@ -54,6 +65,14 @@ export function useCheckout() {
   const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [payingOutcome, setPayingOutcome] = useState<PaymentOutcome | null>(null);
+
+  // One in-flight request per payment id, shared by the auto-resume effect and
+  // explicit user actions. The controller lets the hook abort on unmount.
+  const paymentRequestsRef = useRef(new Map<string, PaymentRequestEntry>());
+  // Terminal responses are applied once. PENDING responses are idempotent and
+  // may be re-applied, so closing the dialog and resuming reopens it.
+  const appliedPaymentStateRef = useRef<string | null>(null);
+  const settledPaymentIdsRef = useRef(new Set<string>());
 
   const effectiveUser = profile ?? user;
 
@@ -160,55 +179,104 @@ export function useCheckout() {
     [clearLocalState, navigate, refreshCart]
   );
 
+  const requestPayment = useCallback((paymentId: string) => {
+    const existing = paymentRequestsRef.current.get(paymentId);
+    if (existing) {
+      return { promise: existing.promise, reused: true };
+    }
+
+    const controller = new AbortController();
+    const entry: PaymentRequestEntry = {
+      controller,
+      // The callback runs after `entry` is initialized, so referencing it here
+      // is safe and lets the entry remove only itself from the map.
+      promise: paymentApi
+        .getPayment(paymentId, controller.signal)
+        .finally(() => {
+          if (paymentRequestsRef.current.get(paymentId) === entry) {
+            paymentRequestsRef.current.delete(paymentId);
+          }
+        }),
+    };
+
+    paymentRequestsRef.current.set(paymentId, entry);
+    return { promise: entry.promise, reused: false };
+  }, []);
+
+  const applyPaymentDetails = useCallback(
+    (details: PaymentDetails) => {
+      if (details.payment.status === 'PENDING') {
+        setPaymentSession(toSession(details));
+        setIsPaymentOpen(true);
+        return;
+      }
+
+      // Applying the same terminal response twice would navigate twice, so
+      // dedupe it while still allowing a second caller to observe the result.
+      const paymentId = details.payment._id;
+      const signature = `${paymentId}:${details.payment.status}`;
+      if (appliedPaymentStateRef.current === signature) return;
+      appliedPaymentStateRef.current = signature;
+
+      settledPaymentIdsRef.current.add(paymentId);
+      finishPayment(details);
+    },
+    [finishPayment]
+  );
+
   const loadPayment = useCallback(
     async (paymentId: string) => {
-      try {
-        const details = await paymentApi.getPayment(paymentId);
+      const request = requestPayment(paymentId);
 
-        if (details.payment.status === 'PENDING') {
-          setPaymentSession(toSession(details));
-          setIsPaymentOpen(true);
-        } else {
-          finishPayment(details);
-        }
+      try {
+        const details = await request.promise;
+        applyPaymentDetails(details);
       } catch (caught) {
+        // The originating caller reports failures once; a joiner stays silent.
+        if (request.reused || isAbortError(caught)) return;
         toast.error('Could not load the payment', {
           description: getApiErrorMessage(caught),
         });
       }
     },
-    [finishPayment]
+    [applyPaymentDetails, requestPayment]
   );
 
   useEffect(() => {
     if (!pendingPayment || paymentSession) return;
 
-    let ignore = false;
     const paymentId = pendingPayment._id;
+    if (settledPaymentIdsRef.current.has(paymentId)) return;
 
-    paymentApi
-      .getPayment(paymentId)
+    const request = requestPayment(paymentId);
+    let active = true;
+
+    request.promise
       .then((details) => {
-        if (ignore) return;
-
-        if (details.payment.status === 'PENDING') {
-          setPaymentSession(toSession(details));
-          setIsPaymentOpen(true);
-        } else {
-          finishPayment(details);
-        }
+        if (active) applyPaymentDetails(details);
       })
       .catch((caught) => {
-        if (ignore) return;
+        if (!active || request.reused || isAbortError(caught)) return;
         toast.error('Could not resume the pending payment', {
           description: getApiErrorMessage(caught),
         });
       });
 
     return () => {
-      ignore = true;
+      active = false;
     };
-  }, [finishPayment, paymentSession, pendingPayment]);
+  }, [applyPaymentDetails, paymentSession, pendingPayment, requestPayment]);
+
+  // Abort any in-flight payment lookup when the hook unmounts.
+  useEffect(
+    () => () => {
+      for (const { controller } of paymentRequestsRef.current.values()) {
+        controller.abort();
+      }
+      paymentRequestsRef.current.clear();
+    },
+    []
+  );
 
   const placeOrder = useCallback(async () => {
     if (!activeAddressId) {

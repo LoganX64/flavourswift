@@ -74,6 +74,68 @@ export const validateEnv = () => {
     }
   }
 
+  // CORS: production must use explicit HTTPS origins. The runtime policy is
+  // fail-closed, so an unparseable value would silently reject every browser
+  // request; treat it as a startup configuration error instead.
+  const frontendOrigins = (process.env.FRONTEND_URL ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (process.env.NODE_ENV === 'production') {
+    if (frontendOrigins.length === 0) {
+      console.error('❌ CRITICAL ERROR: FRONTEND_URL must contain at least one HTTPS origin.');
+      console.error('\nPlease check your .env file and try again.');
+      process.exit(1);
+    }
+
+    const invalidOrigins = frontendOrigins.filter((origin) => {
+      try {
+        const url = new URL(origin);
+        return (
+          url.protocol !== 'https:' ||
+          Boolean(url.username) ||
+          Boolean(url.password) ||
+          url.pathname !== '/' ||
+          Boolean(url.search) ||
+          Boolean(url.hash)
+        );
+      } catch {
+        return true;
+      }
+    });
+
+    if (invalidOrigins.length > 0) {
+      console.error(
+        '❌ CRITICAL ERROR: FRONTEND_URL must be a comma-separated list of HTTPS origins with no path, query, or credentials:'
+      );
+      invalidOrigins.forEach((origin) => console.error(`   - ${origin}`));
+      console.error('\nPlease check your .env file and try again.');
+      process.exit(1);
+    }
+  }
+
+  const corsPatterns = (process.env.CORS_ORIGIN_PATTERNS ?? '')
+    .split(',')
+    .map((pattern) => pattern.trim())
+    .filter(Boolean);
+
+  const invalidPatterns = corsPatterns.filter((pattern) => {
+    try {
+      new RegExp(pattern);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+
+  if (invalidPatterns.length > 0) {
+    console.error('❌ CRITICAL ERROR: Invalid CORS_ORIGIN_PATTERNS:');
+    invalidPatterns.forEach((pattern) => console.error(`   - ${pattern}`));
+    console.error('\nEach value must be a valid JavaScript regular expression.');
+    process.exit(1);
+  }
+
   if (process.env.ENABLE_DEMO_PAYMENTS === 'true' && !process.env.MOCK_WEBHOOK_SECRET) {
     console.warn(
       '⚠️  ENABLE_DEMO_PAYMENTS is true but MOCK_WEBHOOK_SECRET is not set. Webhook calls will be rejected.'

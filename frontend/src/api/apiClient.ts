@@ -9,7 +9,7 @@ if (import.meta.env.PROD && !configuredApiUrl) {
 // as the upstream Render API URL.
 export const API_BASE_URL = import.meta.env.PROD
   ? '/api'
-  : configuredApiUrl || 'http://localhost:5000/api';
+  : configuredApiUrl || 'http://localhost:3000/api';
 export const CLOUDINARY_URL = import.meta.env.VITE_CLOUDINARY_URL || '';
 
 /**

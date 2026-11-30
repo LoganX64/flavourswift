@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from './AppError.js';
+import { logger } from './logger.js';
 
 let transactionSupport: boolean | undefined;
 let fallbackWarned = false;
@@ -66,8 +67,8 @@ export const startOptionalTransaction = async (): Promise<
 
   if (!fallbackWarned) {
     fallbackWarned = true;
-    console.warn(
-      '⚠️  Standalone MongoDB detected. Checkout and payment writes will run without a transaction in development. Use a replica set for production.'
+    logger.warn(
+      'MongoDB transactions unavailable; checkout and payment writes will run without a transaction in development. Use a replica set for production.'
     );
   }
 

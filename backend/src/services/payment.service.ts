@@ -11,6 +11,7 @@ import {
   startOptionalTransaction,
 } from '../utils/transactions.js';
 import { notifyOrderEvent } from './order-notification.service.js';
+import { logger } from '../utils/logger.js';
 
 export type PaymentOutcome = 'SUCCESS' | 'FAILED';
 
@@ -190,7 +191,10 @@ export const reconcilePaymentFinalizations = async (): Promise<number> => {
         repaired += 1;
       }
     } catch (error) {
-      console.error(`Failed to reconcile payment ${String(_id)}:`, error);
+      logger.error('payments.reconcile_failed', {
+        paymentId: String(_id),
+        error,
+      });
     }
   }
 

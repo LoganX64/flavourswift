@@ -1,7 +1,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import morgan from 'morgan';
 import userRoutes from './routes/user.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import addressRoutes from './routes/address.routes.js';
@@ -21,6 +20,9 @@ import { errorHandler } from './middleware/error.middleware.js';
 import { globalRateLimiter } from './middleware/rateLimit.middleware.js';
 import { createSecurityHeaders } from './middleware/security.middleware.js';
 import { requestId } from './middleware/requestId.middleware.js';
+import { requestLogger } from './middleware/requestLogger.middleware.js';
+import { buildCorsOptions, buildCorsPolicy } from './utils/cors.js';
+import { logger } from './utils/logger.js';
 
 /**
  * Build the Express application (middleware + routes) without connecting to
@@ -48,12 +50,18 @@ export const createApp = () => {
   app.disable('x-powered-by');
   app.use(createSecurityHeaders());
   if (process.env.NODE_ENV !== 'test') {
-    app.use(morgan('dev'));
+    app.use(requestLogger);
   }
-  app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    credentials: true,
-  }));
+
+  const corsPolicy = buildCorsPolicy();
+  // Log the effective allowlist once at startup so a deployment can verify that
+  // FRONTEND_URL matches the canonical Vercel origin. Never log the raw env
+  // value: this is the normalised policy only.
+  logger.info('cors.configured', {
+    origins: corsPolicy.origins,
+    patternCount: corsPolicy.patterns.length,
+  });
+  app.use(cors(buildCorsOptions(corsPolicy)));
   app.use(cookieParser());
 
   // Rate limiting runs before the body parsers so rejected requests are cheap.

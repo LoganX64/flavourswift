@@ -9,14 +9,71 @@ change.
 
 ## Current Goal
 
-- No active feature. The frontend performance, resilience, polling, and admin
-  data-loading fixes are complete: every route except the landing page is
-  lazy-loaded, render failures are caught by top-level and route-level error
-  boundaries, the restaurant order poller backs off silently with an inline
-  reconnect banner, and the admin list hooks share one cancellable loader with
-  inline load errors. Awaiting the next feature specification.
+- No active feature. The low-severity hardening batch is complete: the backend
+  now emits structured JSON request logs with request IDs and redaction, CORS is
+  a fail-closed normalised allowlist, the route table is opt-in, `.env.example`
+  documents every runtime variable, and the listed frontend polish fixes landed.
+  Awaiting the next feature specification.
 
 ## Completed
+
+- Backend/frontend low-severity hardening — L-1, L-2, L-3, L-4, L-5, L-6, L-8,
+  L-9, L-10, L-11, L-13:
+  - Added `backend/src/utils/logger.ts`: a zero-dependency JSON-lines logger with
+    `debug`/`info`/`warn`/`error` levels, ISO timestamps, cycle/depth-safe
+    serialisation, and sensitive-key redaction (`password`, `secret`, `token`,
+    `cookie`, `authorization`, API keys, JWT, signature, credential). `LOG_LEVEL`
+    selects the threshold; tests are silent by default; production defaults to
+    `info`, development to `debug`.
+  - Added `backend/src/middleware/requestLogger.middleware.ts`: one
+    `request.completed` line per response with the request id, method,
+    query-free path, status, duration, client IP, and authenticated user id.
+    Health probes log at `debug`; 4xx at `warn`; 5xx at `error`. Removed
+    `morgan` and `@types/morgan`.
+  - Replaced runtime `console.*` calls in `config/db.ts`, `error.middleware.ts`,
+    `utils/cloudinary.ts`, `services/order-notification.service.ts`,
+    `utils/transactions.ts`, `services/audit.service.ts`,
+    `services/auth.service.ts`, `services/payment.service.ts`, and
+    `utils/gracefulShutdown.ts` with the structured logger. CLI-only output
+    (seed script, route table) intentionally stays on `console.*`.
+  - Gated the API route table behind `DEBUG_ROUTES=true`; a normal boot logs only
+    `server.started`.
+  - Added `backend/src/utils/cors.ts`: `FRONTEND_URL` is parsed as a
+    comma-separated list, normalised to `scheme://host[:port]`, and invalid
+    entries are warned about and ignored. Production has no localhost fallback
+    and fails closed. `CORS_ORIGIN_PATTERNS` optionally allows anchored
+    preview-domain patterns. Options now set explicit methods, allowed/exposed
+    headers, `maxAge: 600`, and `credentials: true`; rejected origins are
+    warned. The effective allowlist is logged once at startup.
+  - Extended `utils/envValidator.ts`: production requires at least one bare
+    HTTPS `FRONTEND_URL` origin (no path/query/credentials), validates
+    `CORS_ORIGIN_PATTERNS` as compilable regexes, and keeps the existing
+    `TRUST_PROXY` check.
+  - Rewrote `backend/.env.example` by concern with defaults and production
+    guidance, including runtime logging, CORS/patterns, `TRUST_PROXY`, JWT and
+    audit retention, pricing, all `DEMO_MAX_*` caps, `DEMO_ADMIN_PASSWORD`,
+    demo-payment flags, and `PORT=3000`.
+  - Frontend: aligned the `apiClient` development fallback to
+    `http://localhost:3000/api`; replaced the wrong-role full-page `<a>` with a
+    router `<Link to="/">`; read the payment banner from `useSearchParams`
+    instead of `window.location`; deduped in-flight payment lookups in
+    `useCheckout` with a per-payment controller/promise map, response-state
+    dedupe, and abort-on-unmount, adding an optional `AbortSignal` to
+    `paymentApi.getPayment`; deleted unused `frontend/src/App.css`.
+  - Documented in `README.md` that `VITE_API_URL` is a build-time proxy target,
+    that the browser always calls `/api` same-origin (keeping the
+    `SameSite=Strict` cookie first-party), and that local ports are backend
+    `3000` / Vite `5173`.
+  - Added `tests/regression/cors-policy.test.ts` (5 tests) and
+    `tests/regression/logger.test.ts` (3 tests) covering the allowlist,
+    origin normalisation, fail-closed production behaviour, preview patterns,
+    JSON output, redaction, stream routing, and circular context.
+  - **Verification:** backend `pnpm exec tsc --noEmit`, `pnpm run build`,
+    `pnpm test` (190 tests across 26 files), and `pnpm run test:typecheck` pass;
+    frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass.
+  - Updated `current-issues.md`, `context/backend-architecture.md`, and
+    `context/frontend-architecture.md`.
 
 - Frontend UX fix — admin list hooks no longer duplicate loads or toast on
   every failure:
@@ -1855,6 +1912,22 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   are implemented; final visual review is by the user.
 
 ## Architecture Decisions
+
+- **Structured runtime logging (2026-11-30):** Backend runtime logs go through
+  `utils/logger.ts`, never `console.*`. One JSON object per line with `level`,
+  `time`, `message`, and redacted context; `warn`/`error` write to `stderr`.
+  `LOG_LEVEL` is `debug`|`info`|`warn`|`error`|`silent` (default `debug` in
+  development, `info` in production, `silent` in tests). Request logs come from
+  `requestLogger` and use the `requestId` middleware, omit query strings, and
+  include `userId` when authenticated. CLI tools (seed, `DEBUG_ROUTES`) may use
+  `console.*` because their output is for a human terminal.
+
+- **CORS is a fail-closed allowlist (2026-11-30):** `utils/cors.ts` normalises
+  comma-separated `FRONTEND_URL` values to bare origins; malformed values are
+  ignored with a warning. Production has no localhost fallback and refuses to
+  start without a valid HTTPS allowlist. Preview domains must be added through
+  anchored `CORS_ORIGIN_PATTERNS`, never a credentialed wildcard. Do not return
+  to `FRONTEND_URL || 'http://localhost:5173'`.
 
 - **Frontend API error contract (2026-11-30):** `apiClient` reads the body as
   text before parsing, preserves the real HTTP status for non-JSON responses,

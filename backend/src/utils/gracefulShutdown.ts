@@ -1,5 +1,6 @@
 import type { Server } from 'http';
 import mongoose from 'mongoose';
+import { logger } from './logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 
@@ -25,36 +26,34 @@ export const isShuttingDown = (): boolean => shuttingDown;
 export const setupGracefulShutdown = (server: Server): void => {
   const shutdown = (signal: NodeJS.Signals): void => {
     if (shuttingDown) {
-      console.warn(`Received ${signal} while already shutting down; ignoring.`);
+      logger.warn('shutdown.signal_ignored', { signal });
       return;
     }
 
     shuttingDown = true;
-    console.log(`Received ${signal}. Shutting down gracefully...`);
+    logger.info('shutdown.started', { signal });
 
     const forceExitTimer = setTimeout(() => {
-      console.error(
-        `Graceful shutdown timed out after ${SHUTDOWN_TIMEOUT_MS}ms; forcing exit.`
-      );
+      logger.error('shutdown.force_exit', { timeoutMs: SHUTDOWN_TIMEOUT_MS });
       server.closeAllConnections?.();
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
 
     server.close((serverError) => {
       if (serverError) {
-        console.error('Error while closing the HTTP server:', serverError);
+        logger.error('shutdown.server_close_failed', { error: serverError });
       }
 
       mongoose.connection
         .close(false)
         .then(() => {
           clearTimeout(forceExitTimer);
-          console.log('MongoDB connection closed. Exiting.');
+          logger.info('shutdown.completed');
           process.exit(serverError ? 1 : 0);
         })
         .catch((dbError) => {
           clearTimeout(forceExitTimer);
-          console.error('Error while closing the MongoDB connection:', dbError);
+          logger.error('shutdown.database_close_failed', { error: dbError });
           process.exit(1);
         });
     });

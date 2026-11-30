@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { LoginAttempt } from '../models/LoginAttempt.js';
 import { createNotification } from './notification.service.js';
 import { AppError } from '../utils/AppError.js';
+import { logger } from '../utils/logger.js';
 import mongoose from 'mongoose';
 
 interface TokenSubject {
@@ -125,7 +126,7 @@ const notifyAccountLocked = async (userId: string, lockedUntil: Date) => {
       type: 'warning',
     });
   } catch (error) {
-    console.warn('[auth] Failed to create account lockout notification', error);
+    logger.warn('auth.lockout_notification_failed', { error });
   }
 };
 
@@ -210,7 +211,7 @@ const clearFailedLogins = async (email: string) => {
   try {
     await LoginAttempt.deleteOne({ email });
   } catch (error) {
-    console.warn('[auth] Failed to clear failed-login counter', error);
+    logger.warn('auth.failed_login_counter_clear_failed', { error });
   }
 };
 

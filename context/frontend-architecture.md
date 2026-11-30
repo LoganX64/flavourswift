@@ -6,7 +6,8 @@ Production builds require `VITE_API_URL` to be configured. On Vercel, this is
 the HTTPS Render API origin ending in `/api`; `vercel.mjs` proxies `/api/*`
 through the frontend origin and rewrites client-side routes to `index.html`.
 Production browser code calls same-origin `/api`, keeping auth cookies
-first-party. Development builds may use the local backend fallback.
+first-party. Development falls back to `http://localhost:3000/api`, matching the
+backend default `PORT`; the Vite dev server runs on `http://localhost:5173`.
 
 ---
 
@@ -236,7 +237,10 @@ mobile bottom nav mirrors the primary sections.
   guests quote through public `POST /cart/quote`, customers use the
   authenticated cart routes, and login calls `POST /cart/merge`. Checkout and
   the demo payment flow are owned by `useCheckout` over `api/checkout.api.ts`
-  and `api/payment.api.ts`
+  and `api/payment.api.ts`. Payment lookups are deduped per payment id: the
+  auto-resume effect and explicit actions share one in-flight request, apply a
+  `paymentId:status` response only once, and abort pending lookups on unmount.
+  Do not call `paymentApi.getPayment` directly from a component.
 - Customer orders are owned by `useCustomerOrders` over `api/order.api.ts`.
   It takes `page`, `limit`, `group`, `search` and `restaurantId`, returns
   `{ orders, total, page, totalPages }` and exposes

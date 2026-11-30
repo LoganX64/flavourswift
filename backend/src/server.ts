@@ -5,6 +5,7 @@ import { logRoutes } from './utils/routeLogger.js';
 import { validateEnv } from './utils/envValidator.js';
 import { setupGracefulShutdown } from './utils/gracefulShutdown.js';
 import { reconcilePaymentFinalizations } from './services/payment.service.js';
+import { logger } from './utils/logger.js';
 
 dotenv.config();
 validateEnv();
@@ -20,17 +21,20 @@ void connectDB().then(async () => {
   try {
     const repaired = await reconcilePaymentFinalizations();
     if (repaired > 0) {
-      console.log(
-        `Reconciled ${repaired} interrupted payment finalisation(s)`
-      );
+      logger.info('payments.reconciled', { count: repaired });
     }
   } catch (error) {
-    console.error('Payment reconciliation failed at startup:', error);
+    logger.error('payments.reconcile_failed', { error });
   }
 
   const server = app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    logRoutes(app);
+    logger.info('server.started', { port: PORT });
+
+    // The route table is developer output; never print the API surface on a
+    // production boot unless DEBUG_ROUTES is explicitly enabled.
+    if (process.env.DEBUG_ROUTES === 'true') {
+      logRoutes(app);
+    }
   });
 
   setupGracefulShutdown(server);

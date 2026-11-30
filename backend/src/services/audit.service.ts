@@ -5,6 +5,7 @@ import {
   type AuditTargetType,
 } from '../models/AuditLog.js';
 import type { AuditActorContext } from '../utils/audit.js';
+import { logger } from '../utils/logger.js';
 
 export interface RecordAuditLogInput extends AuditActorContext {
   action: AuditAction;
@@ -53,7 +54,7 @@ export const recordAuditLog = async (
       requestId: input.requestId,
     });
   } catch (error) {
-    console.error('[audit] Failed to write audit log', error);
+    logger.error('audit.write_failed', { error });
   }
 };
 

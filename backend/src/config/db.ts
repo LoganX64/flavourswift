@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { Payment } from '../models/Payment.js';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
@@ -13,10 +14,9 @@ export const connectDB = async () => {
     await mongoose.connect(mongoUrl);
     // Enforce one open checkout per customer before the HTTP server accepts traffic.
     await Payment.createIndexes();
-    console.log('MongoDB connected successfully');
+    logger.info('database.connected');
   } catch (error) {
-    console.error('Failed to connect to MongoDB');
-    console.error(error);
+    logger.error('database.connection_failed', { error });
     process.exit(1);
   }
 };

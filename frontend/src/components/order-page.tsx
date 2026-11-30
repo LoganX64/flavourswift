@@ -62,12 +62,12 @@ export function OrderPage() {
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
   // Checkout hands the payment outcome over in the URL. Capture it once during
-  // the first render so the banner survives the clean-up of those params.
+  // the first render from the router's params (not `window.location`) so the
+  // banner survives the clean-up of those params and stays router-consistent.
   const [paymentBanner, setPaymentBanner] =
     useState<PaymentBannerStatus | null>(() => {
-      const params = new URLSearchParams(window.location.search);
-      const paymentId = params.get('payment');
-      const status = params.get('status');
+      const paymentId = searchParams.get('payment');
+      const status = searchParams.get('status');
 
       return paymentId && (status === 'success' || status === 'failed')
         ? status

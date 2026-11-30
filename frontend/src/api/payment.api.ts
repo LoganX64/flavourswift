@@ -26,8 +26,14 @@ export interface PaymentDetails {
 }
 
 export const paymentApi = {
-  getPayment: (paymentId: string): Promise<PaymentDetails> =>
-    apiClient<PaymentDetails>(`/payments/${paymentId}`, { method: 'GET' }),
+  getPayment: (
+    paymentId: string,
+    signal?: AbortSignal
+  ): Promise<PaymentDetails> =>
+    apiClient<PaymentDetails>(`/payments/${paymentId}`, {
+      method: 'GET',
+      signal,
+    }),
 
   demoConfirmPayment: (
     paymentId: string,

@@ -86,7 +86,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
             Go Back
           </Button>
           <Button asChild>
-            <a href="/">Return Home</a>
+            <Link to="/">Return Home</Link>
           </Button>
         </div>
       </div>

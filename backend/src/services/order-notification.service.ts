@@ -1,5 +1,6 @@
 import { Restaurant } from '../models/Restaurant.js';
 import { createNotification } from './notification.service.js';
+import { logger } from '../utils/logger.js';
 
 export type OrderNotificationEvent =
   | 'placed'
@@ -152,9 +153,6 @@ export const notifyOrderEvent = async (
     const payload = buildNotification(event, restaurantName, order);
     await createNotification(recipientId, payload);
   } catch (error) {
-    console.error(
-      `[notifications] Failed to create '${event}' order notification`,
-      error
-    );
+    logger.error('notifications.create_failed', { event, error });
   }
 };

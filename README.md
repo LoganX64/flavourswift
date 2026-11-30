@@ -202,12 +202,26 @@ example `https://your-service.onrender.com/api`. The Vercel config uses this
 value for the API proxy; the frontend itself calls `/api` on its own origin.
 Set the same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
 
+> **`VITE_API_URL` is a build-time proxy target, not the browser API base.**
+> `frontend/vercel.mjs` reads it to rewrite `/api/*` to Render, so the browser
+> stays on the Vercel origin and the `SameSite=Strict` session cookie remains
+> first-party. Do not point the browser directly at Render or at a different
+> preview origin: login would appear to succeed and every later request would be
+> unauthenticated. If a preview deployment must call the API, add its origin to
+> Render's `FRONTEND_URL` allowlist (or a tightly scoped
+> `CORS_ORIGIN_PATTERNS` value) and redeploy; do not use a wildcard with
+> credentials.
+
 After the first Vercel deploy, confirm its canonical origin matches Render's
 `FRONTEND_URL`; if it differs, update Render and redeploy. Use the origin only,
 with no trailing slash. Local `.env` files are git-ignored; values needed by
 deployed services must also be entered in the Render or Vercel environment
 settings. Vite variables are public build-time values, so never put secrets in
 `VITE_*` variables.
+
+For local development the backend defaults to `PORT=3000` (see
+`backend/.env.example`) and the Vite dev server runs on `http://localhost:5173`,
+which is the default `VITE_API_URL` fallback.
 
 ### Seed the walkthrough data
 
