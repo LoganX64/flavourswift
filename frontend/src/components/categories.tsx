@@ -171,39 +171,50 @@ export const Categories = () => {
       id="categories"
       className="container mx-auto px-4 pt-6 pb-0 md:pt-6 md:pb-0"
     >
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-bold font-heading text-foreground">
-            Quick Categories
-          </h2>
-          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
-            Pick Your Taste
-          </p>
-        </div>
-        {hasOverflow && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => scroll("left")}
-              disabled={!canScrollLeft}
-              aria-label="Scroll categories left"
-              className="rounded-full bg-background hover:bg-primary hover:text-white"
-            >
-              <ChevronLeft className="size-6" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => scroll("right")}
-              disabled={!canScrollRight}
-              aria-label="Scroll categories right"
-              className="rounded-full bg-background hover:bg-primary hover:text-white"
-            >
-              <ChevronRight className="size-6" />
-            </Button>
+      <div className="mb-5 md:mb-6">
+        <div className="relative flex flex-col items-center text-center">
+          <div className="flex items-center justify-center gap-3 md:gap-5">
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-12 rounded-full bg-gradient-to-r from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+            />
+            <h2 className="text-2xl font-bold font-heading text-foreground md:text-3xl">
+              Explore Popular Cuisines
+            </h2>
+            <span
+              aria-hidden="true"
+              className="h-0.5 w-12 rounded-full bg-gradient-to-l from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+            />
           </div>
-        )}
+          <p className="mt-1.5 text-sm text-muted-foreground md:text-base">
+            From local favorites to global delights
+          </p>
+
+          {hasOverflow && (
+            <div className="mt-3 flex items-center gap-2 md:absolute md:right-0 md:top-1/2 md:mt-0 md:-translate-y-1/2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => scroll("left")}
+                disabled={!canScrollLeft}
+                aria-label="Scroll categories left"
+                className="rounded-full bg-background hover:bg-primary hover:text-white"
+              >
+                <ChevronLeft className="size-6" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => scroll("right")}
+                disabled={!canScrollRight}
+                aria-label="Scroll categories right"
+                className="rounded-full bg-background hover:bg-primary hover:text-white"
+              >
+                <ChevronRight className="size-6" />
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div
