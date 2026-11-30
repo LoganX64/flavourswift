@@ -9,12 +9,35 @@ change.
 
 ## Current Goal
 
-- No active feature. The frontend performance and resilience fixes are complete:
-  every route except the landing page is lazy-loaded, and render failures are
-  caught by top-level and route-level error boundaries. Awaiting the next
-  feature specification.
+- No active feature. The frontend performance, resilience, and polling UX fixes
+  are complete: every route except the landing page is lazy-loaded, render
+  failures are caught by top-level and route-level error boundaries, and the
+  restaurant order poller now backs off silently with an inline reconnect
+  banner instead of toasting every 30 seconds. Awaiting the next feature
+  specification.
 
 ## Completed
+
+- Frontend UX fix — restaurant order polling no longer toasts on every
+  failure:
+  - `hooks/useRestaurantOrders.ts` now tags each load as `initial`, `manual`, or
+    `poll`. Only initial loads and explicit refreshes toast; background poll
+    failures are logged with `console.warn` and reported through the inline
+    banner, so a backend outage no longer produces a toast every 30 seconds.
+  - Consecutive failures drive exponential backoff (normal interval, then `2×`,
+    `4×`, … capped at 5 minutes). Automatic polling stops after 5 consecutive
+    failures until a manual retry resets the counter; a successful load from any
+    source also resets it.
+  - The hook exposes `pollError`, `isReconnecting`, `isPollingPaused`, and a
+    silent `retryPolling`. Added `components/restaurant/OrdersSyncBanner.tsx`
+    (`role="status"`, themed, "Reconnecting…" / "Live updates paused" with
+    Retry now) and rendered it above the live order board in `LiveOrders.tsx`.
+    Hooks with `polling: false` (dashboard/history) never show the banner.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
+    `pnpm run build` pass. Permanent backoff tests remain blocked on the
+    frontend test runner (H-4).
+  - Updated `current-issues.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`, and `context/progress-tracker.md`.
 
 - Frontend resilience fix — render failures no longer blank the app:
   - Added `components/AppErrorBoundary.tsx` (class boundary with

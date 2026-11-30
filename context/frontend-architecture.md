@@ -257,6 +257,14 @@ mobile bottom nav mirrors the primary sections.
   `utils/order-status.ts`; the `/orders` page and dashboard do not duplicate
   them.
 - Dashboard data and mutations are owned by hooks (`useRestaurantOrders`, `useMenuEditor`, `useAdminStats`, `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`)
+- `useRestaurantOrders` polls the owner order board every 30 seconds. Only the
+  initial load and manual refreshes toast on failure; background polls are silent
+  and retry with exponential backoff (capped at 5 minutes) before pausing after 5
+  consecutive failures. The hook exposes `isReconnecting`/`isPollingPaused`/
+  `pollError`/`retryPolling`, and `OrdersSyncBanner` renders the inline
+  "Reconnecting…" / "Live updates paused" notice above the live board. A
+  successful load or manual refresh resets the backoff. Do not re-add a toast to
+  the background poll path.
 - Menu create/update/availability calls in `api/menu.api.ts` send JSON
   `MenuItemPayload` bodies. `useMenuEditor` owns the mutations and the
   `MenuFormDialog` only builds the payload.

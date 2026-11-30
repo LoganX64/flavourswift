@@ -108,6 +108,11 @@
   `401` (or a successful `null`) clears the user; network/timeout/`5xx` failures
   keep the last known user, retry once with backoff, and surface `sessionError`
   through the retry banner. Never redirect a transient probe failure to login.
+- Background polling must be silent on failure: never toast on a timer. Retry
+  with exponential backoff, stop after a bounded number of consecutive failures,
+  and show an inline reconnect/paused state with a manual retry. Toast only on
+  the initial load or a user-initiated refresh, and reset the failure count on
+  success.
 - API functions must be grouped by domain:
   - `auth.api.ts`
   - `cart.api.ts`

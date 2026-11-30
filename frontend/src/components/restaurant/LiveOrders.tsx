@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RejectOrderDialog } from "@/components/restaurant/RejectOrderDialog";
+import { OrdersSyncBanner } from "@/components/restaurant/OrdersSyncBanner";
 import { useRestaurantOrders } from "@/hooks/useRestaurantOrders";
 import type { Order, OrderStatus } from "@/api/restaurant.api";
 import {
@@ -55,7 +56,11 @@ export function LiveOrders() {
     total,
     isLoading,
     pendingOrderId,
+    pollError,
+    isReconnecting,
+    isPollingPaused,
     refresh,
+    retryPolling,
     accept,
     reject,
     updateStatus,
@@ -269,6 +274,13 @@ export function LiveOrders() {
           Refresh
         </Button>
       </div>
+
+      <OrdersSyncBanner
+        isReconnecting={isReconnecting}
+        isPollingPaused={isPollingPaused}
+        message={pollError}
+        onRetry={retryPolling}
+      />
 
       <LayoutGroup>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
