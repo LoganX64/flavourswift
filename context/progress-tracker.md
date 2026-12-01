@@ -15,10 +15,32 @@ change.
 
 ## Completed
 
-- Home Popular Restaurants header matched to Categories — UI change:
+- Home bottom "Get the FlavorSwift App" promo section — UI change:
+  - Rebuilt `frontend/src/components/app-promo.tsx` (`AppPromo`) to match the
+    supplied reference while leaving `frontend/src/components/footer.tsx`
+    untouched for later.
+  - Replaced the bottom orange gradient wave and dot accents with a gentle
+    wavy `#FFF4E8` backdrop over `bg-background`, paired with a soft `#F4D3B4`
+    city skyline, dashed delivery route, and orange map pin on the right.
+  - Updated the tilted phone mockup (`-rotate-[8deg]`, centered top notch) to
+    render the focused app preview: centered cloche `FlavorSwift` header,
+    `"Search for restaurants..."` pill, four quick category circles
+    (`Indian`, `Chinese`, `Italian`, `More`), and the golden `"Flat 50% OFF"`
+    first-order promo card with an `Order Now` pill and pepperoni pizza image
+    cropped at the bottom edge of the section, flanked by top-right and
+    bottom-left orange spark bursts.
+  - Kept the `"Get the FlavorSwift App"` heading, two-line subtitle, and
+    App Store / Google Play badges on the right (stacked above the phone on
+    mobile).
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `src/components/app-promo.tsx`, and `pnpm run build` pass; headless Edge
+    screenshots of `vite preview` at 1440px (and initial 390px pass) confirmed
+    the wave, phone mockup, bursts, badges, and skyline route.
+
+- Home Popular Restaurants header matched to Categories â€” UI change:
   - `frontend/src/components/restaurants.tsx` now uses the same centered
     header language as `categories.tsx`: the `Popular Restaurants` title sits
-    between the two gradient rules (`h-0.5 w-12` → `md:h-[3px] md:w-20 lg:w-24`),
+    between the two gradient rules (`h-0.5 w-12` â†’ `md:h-[3px] md:w-20 lg:w-24`),
     and the delivery subtitle is centered below it.
   - `See All` keeps its underline link style but is absolutely positioned at
     the right edge on `md+` (vertically centered like the category arrows) and
@@ -27,7 +49,7 @@ change.
     on `restaurants.tsx` pass; headless Edge screenshots at 1440px and 390px
     confirmed the centered header and link placement.
 
-- Home "Why Choose FlavorSwift?" section — UI change:
+- Home "Why Choose FlavorSwift?" section â€” UI change:
   - Added `frontend/src/components/why-choose-us.tsx` and rendered it below
     `<Restaurants />` in `frontend/src/pages/Home.tsx`.
   - The panel uses the hero cream (`#FFF6EC`) with a hand-drawn silhouette:
@@ -43,12 +65,12 @@ change.
     `mix-blend-multiply`; the remaining icons are lucide `ShieldCheck`,
     `ChefHat` and `Headphones` in `text-primary`. Icons are 96px at desktop.
   - Dividers are 1px wide and 192px tall (`h-48`) at desktop, centered on the
-    feature row; on mobile the features wrap to a 2×2 grid with no dividers.
+    feature row; on mobile the features wrap to a 2Ã—2 grid with no dividers.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
     `why-choose-us.tsx` / `Home.tsx`, and `pnpm build` pass. Headless Edge
     screenshots at 1440px confirmed the panel, icons, and dividers.
 
-- Desktop hero redesign — UI change (desktop-only, mobile untouched):
+- Desktop hero redesign â€” UI change (desktop-only, mobile untouched):
   - Rebuilt the desktop block in `frontend/src/components/hero-section.tsx` to
     the supplied reference: a full-bleed warm cream (`#FFF6EC`) section with
     the copy on the left and the biryani image bleeding off the right edge.
@@ -62,7 +84,7 @@ change.
     `Delivered`) with a shallow arc.
   - Search keeps the previous fields and behavior in one white pill: search
     input + location button + `Find Food`. Submitting a query navigates to
-    `/menus?search=…`; an empty submit scrolls to `#restaurants`; the location
+    `/menus?search=â€¦`; an empty submit scrolls to `#restaurants`; the location
     button opens the existing pincode dialog, and its validation/persistence
     are unchanged.
   - Trust row uses `Zap` (Fast Delivery), `ShieldCheck` (Secure Payments) and
@@ -97,18 +119,18 @@ change.
     `contents: read`, a concurrency group that cancels superseded runs, and
     **no deployment jobs, secrets, or Render/Vercel hooks**.
   - **Verification:** the workflow YAML parses; the backend commands
-    (`tsc --noEmit`, `test:typecheck`, `build`, `pnpm test` — 27 files, 193
+    (`tsc --noEmit`, `test:typecheck`, `build`, `pnpm test` â€” 27 files, 193
     tests) and frontend commands (`tsc -b --noEmit`, `lint`, `build`) all pass
     locally.
 
-- Menu catalog layout fix — pages now show 8 dishes instead of 6:
+- Menu catalog layout fix â€” pages now show 8 dishes instead of 6:
   - `frontend/src/components/menus-page.tsx` sets `PAGE_SIZE = 8`, matching
     the four-column desktop grid (two complete rows) so pages no longer end
     with an empty half-row. The 24-dish demo catalog now paginates as 3 pages.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit` and `pnpm run lint`
     pass; `GET /api/menus?limit=8` returns 8 items with `totalPages: 3`.
 
-- Security fix — explicit development password-reset capability (M-3):
+- Security fix â€” explicit development password-reset capability (M-3):
   - Added `ENABLE_DEV_PASSWORD_RESET` (default `false`) to `backend/.env.example`.
     Both reset endpoints return `503` unless it is exactly `true` **and**
     `NODE_ENV` is not `production`, so a copied production environment cannot
@@ -140,12 +162,12 @@ change.
   - **Verification:** backend `pnpm run build` and `docker build` pass; the
     image is ~75.9 MB compressed. In the running container Tini is PID 1 with
     Node as its child, `/api/health/ready` and `/api/health` return 200, and
-    `docker stop` delivered `SIGTERM`, logged `shutdown.started` →
+    `docker stop` delivered `SIGTERM`, logged `shutdown.started` â†’
     `shutdown.completed`, and exited 0.
 
-- Deployment packaging — minimal backend image and Render/Vercel wiring:
-  - Added `backend/Dockerfile`: a four-stage Node 24 Alpine build (`base` →
-    `prod-deps` → `build` → `runtime`). The runtime image contains only
+- Deployment packaging â€” minimal backend image and Render/Vercel wiring:
+  - Added `backend/Dockerfile`: a four-stage Node 24 Alpine build (`base` â†’
+    `prod-deps` â†’ `build` â†’ `runtime`). The runtime image contains only
     `dist/`, production `node_modules`, and `package.json` (required for
     `"type": "module"`), runs as the unprivileged `node` user (uid 1000), and
     removes `npm`/`npx`/`corepack`/Yarn. Production dependencies are installed
@@ -177,7 +199,7 @@ change.
     started the app, and a `sharp` PNG round-trip succeeded. `docker build
     --progress=plain -t flavorswift-api:test ./backend` succeeds on
     `linux/amd64` with pnpm 10.33.2, producing a Node 24.22.3 image of about
-    76 MB compressed (~314 MB unpacked; `node_modules` ≈54 MB, `dist/` <1 MB).
+    76 MB compressed (~314 MB unpacked; `node_modules` â‰ˆ54 MB, `dist/` <1 MB).
     Inside the built image, `sharp` completed a PNG round-trip, `createApp()`
     loaded `dist/app.js` with `NODE_ENV=production`, CORS read `FRONTEND_URL`,
     missing-env startup exited with the expected validation message (no dotenv
@@ -190,7 +212,7 @@ change.
     only `--env-file backend/.env.docker`; `/api/health` returned 200 with
     `database: connected`.
 
-- Backend/frontend low-severity hardening — L-1, L-2, L-3, L-4, L-5, L-6, L-8,
+- Backend/frontend low-severity hardening â€” L-1, L-2, L-3, L-4, L-5, L-6, L-8,
   L-9, L-10, L-11, L-13:
   - Added `backend/src/utils/logger.ts`: a zero-dependency JSON-lines logger with
     `debug`/`info`/`warn`/`error` levels, ISO timestamps, cycle/depth-safe
@@ -248,7 +270,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/frontend-architecture.md`.
 
-- Frontend UX fix — admin list hooks no longer duplicate loads or toast on
+- Frontend UX fix â€” admin list hooks no longer duplicate loads or toast on
   every failure:
   - Added `hooks/useAdminQuery.ts`, one shared request lifecycle for
     `useAdminOrders`, `useAdminRestaurants`, `useAdminUsers`, and
@@ -270,19 +292,19 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Frontend UX fix — restaurant order polling no longer toasts on every
+- Frontend UX fix â€” restaurant order polling no longer toasts on every
   failure:
   - `hooks/useRestaurantOrders.ts` now tags each load as `initial`, `manual`, or
     `poll`. Only initial loads and explicit refreshes toast; background poll
     failures are logged with `console.warn` and reported through the inline
     banner, so a backend outage no longer produces a toast every 30 seconds.
-  - Consecutive failures drive exponential backoff (normal interval, then `2×`,
-    `4×`, … capped at 5 minutes). Automatic polling stops after 5 consecutive
+  - Consecutive failures drive exponential backoff (normal interval, then `2Ã—`,
+    `4Ã—`, â€¦ capped at 5 minutes). Automatic polling stops after 5 consecutive
     failures until a manual retry resets the counter; a successful load from any
     source also resets it.
   - The hook exposes `pollError`, `isReconnecting`, `isPollingPaused`, and a
     silent `retryPolling`. Added `components/restaurant/OrdersSyncBanner.tsx`
-    (`role="status"`, themed, "Reconnecting…" / "Live updates paused" with
+    (`role="status"`, themed, "Reconnectingâ€¦" / "Live updates paused" with
     Retry now) and rendered it above the live order board in `LiveOrders.tsx`.
     Hooks with `polling: false` (dashboard/history) never show the banner.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
@@ -291,7 +313,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Frontend resilience fix — render failures no longer blank the app:
+- Frontend resilience fix â€” render failures no longer blank the app:
   - Added `components/AppErrorBoundary.tsx` (class boundary with
     `getDerivedStateFromError`/`componentDidCatch`, reset support, optional
     custom fallback) and `components/ErrorFallback.tsx` (Try again / Reload page
@@ -314,7 +336,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Frontend performance fix — routes and pages are code-split:
+- Frontend performance fix â€” routes and pages are code-split:
   - Added `routes/lazy-routes.ts` with component-only `React.lazy` declarations
     for every page/dashboard, including named-export adapters for
     `UserDashboard`, the eleven `InfoPages` screens, and the admin/restaurant
@@ -336,7 +358,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Frontend auth fix — the session probe no longer signs users out on
+- Frontend auth fix â€” the session probe no longer signs users out on
   transient errors:
   - `AuthContext.checkSession` clears the user only on `401` (or a successful
     `null`). Network failures, timeouts, `5xx`, and unknown errors keep the last
@@ -357,7 +379,7 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Restaurant onboarding fix — registration is one atomic backend request:
+- Restaurant onboarding fix â€” registration is one atomic backend request:
   - Added `POST /api/auth/register-restaurant` (`restaurantOwnerRegistrationSchema`,
     `authIpRateLimiter`) and `registerRestaurantOwner`. The owner and restaurant
     are created inside `withDemoCapLock('restaurants', ...)`: one transaction on a
@@ -371,10 +393,10 @@ change.
     `resumed: true`. An owner with a restaurant gets a specific `409`; wrong
     passwords and other duplicate emails get the generic duplicate-email `409`.
   - The frontend `AuthContext.registerRestaurant` now calls the single endpoint
-    (the register → login → create → logout chain is removed) and still redirects
+    (the register â†’ login â†’ create â†’ logout chain is removed) and still redirects
     to `/restaurant/login`; `RestaurantRegisterForm` now sends the required
     `state` and `cuisines` payload fields.
-  - **Verification:** backend `pnpm test` → 24 files, 182 tests passed;
+  - **Verification:** backend `pnpm test` â†’ 24 files, 182 tests passed;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass. Frontend
     `pnpm exec tsc -b --noEmit` and `pnpm run lint` pass.
     `restaurant-onboarding.test.ts` adds eight tests covering atomic creation,
@@ -385,7 +407,7 @@ change.
     `context/frontend-architecture.md`, `context/progress-tracker.md`, and
     `backend-routes.md`.
 
-- Frontend API fix — `apiClient` preserves the real HTTP status and
+- Frontend API fix â€” `apiClient` preserves the real HTTP status and
   classifies failures:
   - Reads `response.text()` before `JSON.parse`, so proxy HTML/`502`/`413`
     bodies no longer collapse to a generic `500`. Non-JSON error responses keep
@@ -409,12 +431,12 @@ change.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Payments fix — standalone payment finalisation is resumable and
+- Payments fix â€” standalone payment finalisation is resumable and
   reconciled:
   - Added `Payment.finalizationState` (`NONE | APPLYING | COMPLETE`) with a
     partial index for `APPLYING`. The standalone-MongoDB fallback now claims the
     terminal status plus `APPLYING` in one atomic write, applies the order/cart
-    writes idempotently (`created → placed|cancelled`, cart cleared only on
+    writes idempotently (`created â†’ placed|cancelled`, cart cleared only on
     success), and marks `COMPLETE` last. A crash leaves a resumable claim
     instead of a terminal payment with stale orders.
   - `reconcilePaymentFinalization(paymentId)` finishes one interrupted payment;
@@ -428,7 +450,7 @@ change.
     order writes complete restores the orders this request cancelled and
     releases the claim back to `PENDING`.
   - **Verification:** backend `pnpm exec tsc --noEmit` and
-    `pnpm run test:typecheck` pass. `pnpm test` → 23 files, 174 tests passed.
+    `pnpm run test:typecheck` pass. `pnpm test` â†’ 23 files, 174 tests passed.
     `payment-finalization-recovery.test.ts` adds eleven tests: transactional and
     standalone `SUCCESS`/`FAILED` mark `COMPLETE`; a simulated fallback write
     failure leaves the claim `APPLYING` and reconciliation finishes it;
@@ -440,7 +462,7 @@ change.
     `context/code-standards.md`, `context/features/28-cart-checkout-payment.md`,
     and `context/progress-tracker.md`.
 
-- Checkout fix — the catalog is revalidated inside the checkout
+- Checkout fix â€” the catalog is revalidated inside the checkout
   transaction:
   - `placeOrderFromCart` still performs the initial availability/visibility
     pre-check, but now re-reads the referenced menu items and restaurants inside
@@ -450,14 +472,14 @@ change.
     delivery fee.
   - Any drift aborts with `409` before an order or payment is written:
     unavailable items reuse the existing message, price drift returns
-    `Prices changed while checking out…`, and delivery-fee drift returns
-    `Delivery fees changed while checking out…`. The pre-check remains a fast
+    `Prices changed while checking outâ€¦`, and delivery-fee drift returns
+    `Delivery fees changed while checking outâ€¦`. The pre-check remains a fast
     fail; the standalone-MongoDB fallback performs the same re-read.
   - The two transaction reads are sequential. Running them concurrently on one
     session makes both send `startTransaction` for the same transaction number,
     which MongoDB rejects.
   - **Verification:** backend `pnpm exec tsc --noEmit` and
-    `pnpm run test:typecheck` pass. `pnpm test` → 22 files, 163 tests passed.
+    `pnpm run test:typecheck` pass. `pnpm test` â†’ 22 files, 163 tests passed.
     `checkout-revalidation.test.ts` adds five tests: unchanged checkout still
     creates the order, and an item made unavailable, an item repriced, a
     restaurant deactivated, or a delivery fee changed between the pre-check and
@@ -466,7 +488,7 @@ change.
     `context/features/28-cart-checkout-payment.md`, `context/code-standards.md`,
     `backend-routes.md`, and `context/progress-tracker.md`.
 
-- Demo-limits fix — caps are enforced atomically under concurrency:
+- Demo-limits fix â€” caps are enforced atomically under concurrency:
   - Added `backend/src/models/DemoLock.ts` and
     `backend/src/utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a
     replica set the count re-check and insert run inside a transaction that
@@ -484,7 +506,7 @@ change.
     write conflicts like pending-payment conflicts so concurrent checkouts
     resume the winner's payment instead of adding orders.
   - **Verification:** backend `pnpm exec tsc --noEmit` and
-    `pnpm run test:typecheck` pass. `pnpm test` → 21 files, 158 tests passed.
+    `pnpm run test:typecheck` pass. `pnpm test` â†’ 21 files, 158 tests passed.
     `demo-caps-concurrency.test.ts` adds seven tests: concurrent creates for
     categories, menu items, restaurants, and customer accounts never exceed
     their caps; a multi-restaurant checkout that would exceed the order cap is
@@ -493,7 +515,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Demo-limits fix — order cap is explicitly a lifetime cap:
+- Demo-limits fix â€” order cap is explicitly a lifetime cap:
   - `placeOrderFromCart` in `backend/src/services/order.service.ts` keeps
     counting every order for the customer, including `cancelled` and
     `rejected`, and now documents that this is intentional so cancelling
@@ -502,14 +524,14 @@ change.
     `... (cancelled orders count toward the limit).` so the `409` at checkout
     explains why a customer with only cancelled orders is still blocked.
   - **Verification:** backend `pnpm exec tsc --noEmit` and
-    `pnpm run test:typecheck` pass. `pnpm test` → 20 files, 151 tests passed.
+    `pnpm run test:typecheck` pass. `pnpm test` â†’ 20 files, 151 tests passed.
     `order-cap.test.ts` adds three tests: cancelled/rejected/delivered orders
     reach the cap and return the labelled `409`, checkout still succeeds below
     the cap with cancelled orders, and the cap is scoped per customer.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Media fix — menu image cleanup runs after the database write:
+- Media fix â€” menu image cleanup runs after the database write:
   - `updateMenuItem` in `backend/src/services/menu.service.ts` now persists the
     new state with `findByIdAndUpdate` first, verifies the write returned a
     document, and only then deletes the previous asset. A failed or unmatched
@@ -521,7 +543,7 @@ change.
   - `deleteImage` stays best-effort (logs and never throws), so a Cloudinary
     outage cannot fail an already-committed database change.
   - **Verification:** backend `pnpm exec tsc --noEmit` and
-    `pnpm run test:typecheck` pass. `pnpm test` → 19 files, 148 tests passed.
+    `pnpm run test:typecheck` pass. `pnpm test` â†’ 19 files, 148 tests passed.
     `menu-image-cleanup.test.ts` adds four tests with Cloudinary mocked:
     commit-before-delete on update, no deletion on a failed update,
     soft-delete-before-asset-delete, and no deletion on a failed soft-delete
@@ -529,7 +551,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- API-scale fix — scoped and capped cuisine facets:
+- API-scale fix â€” scoped and capped cuisine facets:
   - `getDiscoverRestaurants` in `backend/src/services/restaurant.service.ts`
     now builds a `facetMatch` from every active filter except `cuisine`, so
     pincode/search/rating/fee/time narrow the facet while the cuisine
@@ -540,7 +562,7 @@ change.
   - The distinct list is ranked by restaurant count (then name), capped at
     `CUISINE_FACET_LIMIT = 50` (`backend/src/utils/catalog.ts`), and returned
     alphabetically. The public response shape is unchanged.
-  - **Verification:** backend `pnpm exec tsc --noEmit` passes. `pnpm test` →
+  - **Verification:** backend `pnpm exec tsc --noEmit` passes. `pnpm test` â†’
     18 files, 144 tests passed. `catalog-pagination.test.ts` adds three tests
     (pincode-scoped facets, trim/case de-duplication, 50-value cap); the
     existing cuisine-only facet test still passes.
@@ -548,13 +570,13 @@ change.
     `context/features/27-public-catalog.md`, `backend-routes.md`, and
     `context/progress-tracker.md`.
 
-- Security fix — per-account failed-login lockout:
+- Security fix â€” per-account failed-login lockout:
   - Added `backend/src/models/LoginAttempt.ts`: a TTL-cleaned counter keyed by
     normalised email (`failedAttempts`, `lastFailedAt`, `lockedUntil`,
     `expiresAt`).
   - `loginUser()` checks the lock before the user lookup, records failures
     atomically (`$inc`), and locks for 15 minutes after 5 consecutive failures.
-    Further failures escalate exponentially (30 min at 10, 60 min at 15, …
+    Further failures escalate exponentially (30 min at 10, 60 min at 15, â€¦
     capped at 24 h). A successful login deletes the counter; failures older than
     15 minutes are forgotten.
   - Unknown addresses are tracked exactly like real ones, so the generic `429`
@@ -571,7 +593,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix — paginated list endpoints:
+- Security fix â€” paginated list endpoints:
   - Added `backend/src/utils/pagination.ts` with shared
     `DEFAULT_PAGE_SIZE = 20`, `MAX_PAGE_SIZE = 100`, and `paginationMeta()`.
   - `GET /api/notifications?page&limit` (max 50) returns
@@ -594,7 +616,7 @@ change.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix — non-enumerating password reset:
+- Security fix â€” non-enumerating password reset:
   - `POST /api/auth/forgot-password` now always returns `200` with the same
     generic message (`If an account exists with that email, a password reset
 link has been sent.`) for registered and unregistered emails; the response
@@ -614,7 +636,7 @@ link has been sent.`) for registered and unregistered emails; the response
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Security fix — content-based upload validation:
+- Security fix â€” content-based upload validation:
   - Added `backend/src/utils/image-validation.ts`: `normalizeImage()` decodes
     the upload with `sharp`, derives the real format from the bytes, allows
     JPEG/PNG/WebP/GIF only (SVG rejected), caps decoded pixels at 25MP
@@ -625,14 +647,14 @@ link has been sent.`) for registered and unregistered emails; the response
     set `resource_type: 'image'`, restrict `allowed_formats`, and keep random
     public IDs.
   - The frontend `accept` list and client-side type check match the allowlist.
-  - **Verification:** `uploads.test.ts` → 13 tests (renamed HTML, SVG declared
+  - **Verification:** `uploads.test.ts` â†’ 13 tests (renamed HTML, SVG declared
     and disguised, truncated PNG, MIME mismatch, 25MP cap, JPEG/WebP/GIF
     re-encoding, replacement cleanup). Backend 120 tests across 16 files;
     backend/frontend typecheck and frontend lint pass.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
-- Quality fix — backend test harness and regression tier:
+- Quality fix â€” backend test harness and regression tier:
   - Extracted the Express app into `backend/src/app.ts` (`createApp()`);
     `backend/src/server.ts` now imports it, so tests exercise the real
     middleware/route stack without `listen()` or `connectDB()`.
@@ -677,7 +699,7 @@ link has been sent.`) for registered and unregistered emails; the response
   - Added `test`, `test:watch`, and `test:typecheck` scripts plus
     `backend/tsconfig.test.json`. Tests live outside `src/`, so the production
     build is unaffected; `morgan` is skipped when `NODE_ENV=test`.
-  - **Verification:** `pnpm test` → 21 files, 158 tests passed (~37s) against a
+  - **Verification:** `pnpm test` â†’ 21 files, 158 tests passed (~37s) against a
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, frontend Vitest + React
@@ -685,7 +707,7 @@ link has been sent.`) for registered and unregistered emails; the response
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix — bounded public search:
+- Production-readiness fix â€” bounded public search:
   - `searchRestaurantsAndItems` in `backend/src/services/restaurant.service.ts`
     now hard-caps results at 10 restaurants and 20 menu items
     (`SEARCH_RESTAURANT_LIMIT`/`SEARCH_MENU_ITEM_LIMIT` in
@@ -711,7 +733,7 @@ link has been sent.`) for registered and unregistered emails; the response
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `backend-routes.md`, and `context/progress-tracker.md`.
 
-- Production-readiness fix — atomic password-reset token claim:
+- Production-readiness fix â€” atomic password-reset token claim:
   - `resetUserPassword` in `backend/src/services/auth.service.ts` now performs
     the token claim and the password write in one atomic `findOneAndUpdate`:
     the token hash and future expiry are part of the filter, `$set` writes the
@@ -733,7 +755,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix — cookie-only session authentication:
+- Production-readiness fix â€” cookie-only session authentication:
   - Removed the `Authorization: Bearer <jwt>` fallback from both
     `authenticate` and `optionalAuthenticate` in
     `backend/src/middleware/auth.middleware.ts`. The session JWT is now read
@@ -752,7 +774,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `context/progress-tracker.md`.
 
-- Production-readiness fix — admin privilege re-authentication:
+- Production-readiness fix â€” admin privilege re-authentication:
   - Added `PUT /api/admin/users/:id/role` (`{ role, currentPassword }`). The
     acting admin's own password is bcrypt-verified before the role changes, so a
     stolen session cookie alone can no longer mint another admin.
@@ -774,11 +796,11 @@ expired` as an unknown token, so concurrency losers and token reuse are
     `updateAdminUserRole`.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes; frontend
     `pnpm exec tsc -b --noEmit` and `pnpm run lint` pass. Live HTTP smoke tests
-    confirmed: `role` on `PUT /users/:id` → `400`; role change with no/wrong
-    password → `400`; with the correct password → `200`; self role change →
-    `400`; `isActive` change with no password → `400` and with the password →
+    confirmed: `role` on `PUT /users/:id` â†’ `400`; role change with no/wrong
+    password â†’ `400`; with the correct password â†’ `200`; self role change â†’
+    `400`; `isActive` change with no password â†’ `400` and with the password â†’
     `200` (deactivate and reactivate); deleting another admin without a password
-    → `400`, with the password → `200`; self-deletion → `400`; deleting a
+    â†’ `400`, with the password â†’ `200`; self-deletion â†’ `400`; deleting a
     customer still works without a password; audit entries record success with
     `changedFields: ['role']` and failures with their reasons. Temporary users
     and audit rows were removed. A permanent regression test is still blocked on
@@ -786,7 +808,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
-- Production-readiness fixes — auth/session revocation
+- Production-readiness fixes â€” auth/session revocation
   and cookie lifetime:
   - Added `User.tokenVersion` (`select: false`, default `0`). Every JWT now
     carries the value, and `authenticate`/`optionalAuthenticate` compare it with
@@ -819,7 +841,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
-- Production-readiness fix — public category authorization:
+- Production-readiness fix â€” public category authorization:
   - Added `getPublicCategoriesByRestaurantId` in `category.service.ts`. It
     requires the restaurant to be `isApproved: true` and `isActive: true` and
     returns `404 Restaurant not found` otherwise, so non-public category
@@ -835,7 +857,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix — JSON 404 for unknown API routes:
+- Production-readiness fix â€” JSON 404 for unknown API routes:
   - Added a catch-all handler after all `/api` routes and before
     `errorHandler` in `server.ts`, returning
     `404 { success: false, message: 'Not found' }`.
@@ -849,7 +871,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix — graceful shutdown and readiness:
+- Production-readiness fix â€” graceful shutdown and readiness:
   - `server.ts` now captures the HTTP server and registers
     `setupGracefulShutdown(server)` from `utils/gracefulShutdown.ts`.
   - On `SIGTERM`/`SIGINT` the process marks itself not ready, stops accepting
@@ -866,7 +888,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix — admin audit log:
+- Production-readiness fix â€” admin audit log:
   - Added `AuditLog` (`actorId`, `action`, `targetType`, `targetId`, `outcome`,
     `before`/`after` snapshots, `changedFields`, `error`, `ip`, `userAgent`,
     `requestId`, `createdAt`) with indexes and a TTL retention window controlled
@@ -887,7 +909,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `backend/.env.example`.
 
-- Production-readiness fix — atomic owner order transitions:
+- Production-readiness fix â€” atomic owner order transitions:
   - `updateOrderStatus` now uses one compare-and-set
     (`{ _id, restaurantId, status: expectedStatus }`) instead of read-then-save.
   - The customer notification is emitted only by the request that actually
@@ -895,12 +917,12 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Concurrent losers re-read the order and receive `409` with the current
     status; missing/foreign orders still return `404`.
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live concurrency
-    test with two simultaneous `accepted → preparing` requests produced one
+    test with two simultaneous `accepted â†’ preparing` requests produced one
     success, one `409`, a persisted `preparing` status, and exactly one
     notification. Regression coverage: `backend/tests/regression/order-transition.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fixes — user data exposure:
+- Production-readiness fixes â€” user data exposure:
   - `User.password`, `resetPasswordToken`, and `resetPasswordExpires` are now
     `select: false`; `toJSON`/`toObject` transforms also strip them as defense
     in depth.
@@ -916,7 +938,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     authenticated password changes still work. Not yet covered by the regression tier (H-4).
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix — public menu-item authorization:
+- Production-readiness fix â€” public menu-item authorization:
   - `getMenuItemById` now requires the owning restaurant to be
     `isApproved: true` and `isActive: true`; non-public items return `404` so
     their existence is not leaked.
@@ -928,7 +950,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     `backend/tests/regression/catalog-visibility.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fix — security headers:
+- Production-readiness fix â€” security headers:
   - Added `backend/src/middleware/security.middleware.ts` using `helmet` 8.x
     and applied it in `server.ts` before logging, CORS, rate limiting and all
     routes.
@@ -941,7 +963,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     Regression coverage: `backend/tests/regression/not-found-and-headers.test.ts`.
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
-- Production-readiness fixes — backend hardening:
+- Production-readiness fixes â€” backend hardening:
   - Added `backend/src/middleware/rateLimit.middleware.ts` using
     `express-rate-limit` 8.x: 300 requests/15 min per IP on `/api/*` (health
     probes and CORS preflights skipped), 10 failed logins/15 min per IP and per
@@ -987,7 +1009,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - **Verification:** signed-out visitors no longer trigger the red
     "Failed to load resource: 401" entry for `/auth/me` in DevTools.
 
-- Lint suppression cleanup — code quality:
+- Lint suppression cleanup â€” code quality:
   - Removed all inline ESLint suppression comments.
   - Added `frontend/src/context/auth-context.ts` and moved auth context/type
     exports out of the `AuthProvider` module.
@@ -996,7 +1018,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Updated the button, auth, and sidebar imports to use the dedicated modules.
   - **Verification:** `npm run lint` in `frontend/` passes with 0 errors.
 
-- Lint baseline cleanup — code quality fixes:
+- Lint baseline cleanup â€” code quality fixes:
   - `frontend/src/api/apiClient.ts`: replaced explicit `any` types with `unknown`
     and a narrow response shape for API error parsing.
   - `frontend/src/components/ui/badge.tsx` and
@@ -1006,7 +1028,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     limited effect work to the media-query subscription.
   - **Verification:** `npm run lint` in `frontend/` passes with 0 errors.
 
-- Navbar profile menu no longer shifts the page width — UI fix:
+- Navbar profile menu no longer shifts the page width â€” UI fix:
   - Cause: Radix `DropdownMenu` defaults to `modal`, so `react-remove-scroll`
     hid the page scrollbar and added `margin-right: <scrollbar-width>` to
     `<body>`. With `html { scrollbar-gutter: stable }` the gutter was already
@@ -1022,7 +1044,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
 src/components/navbar.tsx` and `npm run build` are clean. Visual check
     pending.
 
-- Profile image replacement now deletes the previous Cloudinary asset —
+- Profile image replacement now deletes the previous Cloudinary asset â€”
   backend change:
   - `backend/src/utils/cloudinary.ts`: `uploadImage` now returns
     `{ url, publicId }`; new `destroyImage(publicId)` deletes by ID;
@@ -1045,7 +1067,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** `npx tsc --noEmit` in `backend/` is clean. No app run or
     upload round-trip was performed.
 
-- Dashboard data tables — UI redesign:
+- Dashboard data tables â€” UI redesign:
   - Rebuilt the shared table primitives in `frontend/src/components/ui/table.tsx`
     to the official shadcn `dashboard-01` look: `bg-muted` headers, roomier
     `px-4` cells, `text-sm` body text and selected/hover row states.
@@ -1072,7 +1094,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
     `pnpm exec tsc -b --noEmit` and `pnpm build` are clean. Selection is
     currently informational (no bulk actions). Visual review is by the user.
 
-- Admin dashboard stat cards — UI redesign:
+- Admin dashboard stat cards â€” UI redesign:
   - Applied the same `dashboard-01` section-card layout to the four metrics in
     `frontend/src/components/admin/DashboardOverview.tsx`.
   - Extracted the trend helpers into `frontend/src/utils/trend.ts`
@@ -1086,7 +1108,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** targeted ESLint, `pnpm exec tsc -b --noEmit` and
     `pnpm build` are clean.
 
-- Restaurant dashboard stat cards — UI redesign:
+- Restaurant dashboard stat cards â€” UI redesign:
   - Reworked the four stat cards in
     `frontend/src/components/restaurant/DashboardOverview.tsx` to the
     shadcn `dashboard-01` section-card layout: muted uppercase label, large
@@ -1103,7 +1125,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** targeted ESLint, `pnpm exec tsc -b --noEmit` and
     `pnpm build` are clean.
 
-- Sidebar persistence & collapsed alignment — UI fix:
+- Sidebar persistence & collapsed alignment â€” UI fix:
   - Added `frontend/src/utils/sidebar-state.ts` to read the existing
     `sidebar_state` cookie written by `SidebarProvider`.
   - `RestaurantDashboard`, `AdminDashboard` and `UserDashboard` now pass
@@ -1118,7 +1140,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** targeted ESLint on the touched files,
     `pnpm exec tsc -b --noEmit` and `pnpm build` are clean.
 
-- Restaurant settings compact refresh — UI change:
+- Restaurant settings compact refresh â€” UI change:
   - Rebuilt `frontend/src/components/restaurant/Settings.tsx` in the customer
     dashboard card language: flat `rounded-2xl bg-card` surfaces with
     `shadow-sm` and no outer borders, compact `p-4 sm:p-5` padding, and a
@@ -1141,14 +1163,14 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
     `pnpm exec tsc -b --noEmit` and `pnpm build` are clean. Visual review is by
     the user.
 
-- Confirm-delete dialog compact refresh — UI change:
+- Confirm-delete dialog compact refresh â€” UI change:
   - `frontend/src/components/ConfirmDeleteDialog.tsx` now matches the Add Item
     dialog language: `p-5`, `gap-4`, compact 440px width, header `gap-1` with the
     warning title and description, and a footer without the extra top margin.
   - **Verification:** `pnpm exec tsc -b --noEmit`, targeted ESLint and
     `pnpm build` are clean.
 
-- Menu item dialog refresh — UI change:
+- Menu item dialog refresh â€” UI change:
   - Rebuilt `frontend/src/components/restaurant/MenuFormDialog.tsx` into a compact
     two-column dialog (`sm:max-w-[760px]`, `p-5`, `gap-4`, scrollable at
     `92dvh`): a large 280px-wide image preview card on the left and the URL,
@@ -1173,7 +1195,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** `pnpm exec tsc -b --noEmit`, targeted ESLint and
     `pnpm build` are clean. Visual review is by the user.
 
-- Live Orders smooth transitions — UI change:
+- Live Orders smooth transitions â€” UI change:
   - Wrapped the restaurant Live Orders kanban board in a framer-motion `LayoutGroup`
     and gave each order card a shared `layoutId` (`restaurant-order-<id>`) with
     `layout="position"` plus spring layout transitions and enter/exit
@@ -1182,14 +1204,14 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** `pnpm exec tsc -b --noEmit`, `pnpm exec eslint` and
     `pnpm build` are clean. Visual review is by the user.
 
-- Customer account cap — backend change:
+- Customer account cap â€” backend change:
   - Added a customer registration cap of 20 (`DEMO_MAX_CUSTOMERS`) in
     `backend/src/utils/demo-limits.ts`, enforced in `createUser`
     (`backend/src/services/user.service.ts`) with a `409` when 20 customer accounts
     already exist.
   - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
 
-- Order cap — backend change:
+- Order cap â€” backend change:
   - Added a per-customer order cap of 20 (`DEMO_MAX_ORDERS_PER_CUSTOMER`) in
     `backend/src/utils/demo-limits.ts`, enforced in `placeOrderFromCart`
     (`backend/src/services/order.service.ts`) with a `409` when the customer
@@ -1197,7 +1219,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
     the cap. The cap is lifetime: cancelled and rejected orders count too .
   - **Verification:** `pnpm exec tsc --noEmit` and `pnpm build` clean.
 
-- Demo seed: more orders — data change:
+- Demo seed: more orders â€” data change:
   - Expanded `backend/src/scripts/seed-demo.ts` from 9 to 15 orders (13 payments,
     10 notifications) so the demo restaurants have richer order histories for
     testing pagination, filters, status transitions, earnings and multi-restaurant
@@ -1208,7 +1230,7 @@ src/components/navbar.tsx` and `npm run build` are clean. Visual check
   - **Verification:** `npx tsc --noEmit` clean; `npm run seed:demo` and a
     re-run left counts at 15 orders / 13 payments / 10 notifications.
 
-- Personal tab Home Address card refresh — UI change:
+- Personal tab Home Address card refresh â€” UI change:
   - Rebuilt the default-address card in
     `frontend/src/components/user/DashboardOverview.tsx` to match the Saved
     Addresses / Payment Methods language: flat `rounded-2xl bg-card p-4
@@ -1225,7 +1247,7 @@ shadow-sm sm:p-5`, a peach rounded map-pin icon tile, a `text-sm` bold
     title, subtitle, primary "Add your first address" button), and the grid
     and section gaps were tightened to `gap-3` / `gap-6`.
   - `PersonalInfo.tsx`: the header Edit action is now icon-only and matches the
-    address card's pencil (`ghost`, `size-7`, muted → primary tint on hover,
+    address card's pencil (`ghost`, `size-7`, muted â†’ primary tint on hover,
     `size-3.5` icon) with an `aria-label`/`title` of "Edit profile". The view
     and edit contents are stacked in one grid cell (`col-start-1 row-start-1`,
     inactive one `invisible` + `aria-hidden`), and Cancel/Save were compacted
@@ -1235,7 +1257,7 @@ shadow-sm sm:p-5`, a peach rounded map-pin icon tile, a `text-sm` bold
 src/components/user/DashboardOverview.tsx` and `pnpm exec tsc -b --noEmit`
     are clean. No app run or build was performed; visual review is by the user.
 
-- Security tab refresh — UI change:
+- Security tab refresh â€” UI change:
   - Rebuilt `frontend/src/components/user/SecurityTab.tsx` to match the Saved
     Addresses / Payment Methods card language: a heading + muted subtitle, then
     a single flat `rounded-2xl bg-card shadow-sm` card (`max-w-2xl`) holding
@@ -1255,7 +1277,7 @@ src/components/user/DashboardOverview.tsx` and `pnpm exec tsc -b --noEmit`
 src/components/user/SecurityTab.tsx` and `pnpm exec tsc -b --noEmit` are
     clean. No app run or build was performed; visual review is by the user.
 
-- Notifications tab refresh — UI change:
+- Notifications tab refresh â€” UI change:
   - Rebuilt `frontend/src/components/user/Notifications.tsx` to match the Saved
     Addresses / Payment Methods card language: a `grid gap-3 sm:grid-cols-2`
     of flat `rounded-2xl` + `shadow-sm` cards with `p-4` padding and no border.
@@ -1274,7 +1296,7 @@ text-sm` subtitle pattern with a `n new` count pill, and `Mark all as read`
 src/components/user/Notifications.tsx` and `pnpm exec tsc -b --noEmit` are
     clean. No app run or build was performed; visual review is by the user.
 
-- Saved Addresses tab refresh — UI change:
+- Saved Addresses tab refresh â€” UI change:
   - Rebuilt `frontend/src/components/user/SavedAddresses.tsx` to match the
     dashboard card language: flat `rounded-2xl` + `shadow-sm` cards with no
     border or ring, compact `p-4` padding and a `gap-3` grid.
@@ -1301,7 +1323,7 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     performed, and `context/progress-tracker.md` was updated only at the
     user's request.
 
-- Dashboard shell & overview redesign — UI change:
+- Dashboard shell & overview redesign â€” UI change:
   - **Sidebars (all three roles):** `components/user/UserSidebar.tsx`,
     `components/admin/AdminSidebar.tsx` and
     `components/restaurant/RestaurantSidebar.tsx` now share one visual
@@ -1328,7 +1350,7 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     rows are individual rounded cards with the restaurant image, name, status
     badge, item summary, timestamp and a View button.
   - **Personal Info card:** `components/user/PersonalInfo.tsx` now uses a
-    circular icon-tiled header with Edit/Save/Cancel actions, a 96–112px
+    circular icon-tiled header with Edit/Save/Cancel actions, a 96â€“112px
     initials avatar with camera badge, name, email/phone rows, and a peach
     Customer/Partner/Admin pill plus a `Member since <Month Year>` pill.
     Inline edit and image upload behavior is unchanged; the two `catch`
@@ -1349,7 +1371,7 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     Home Address image swap was re-checked with the same typecheck + ESLint.
     No app run or build was performed; visual review is by the user.
 
-- Navbar identity cue & role badge cleanup — UI change:
+- Navbar identity cue & role badge cleanup â€” UI change:
   - `frontend/src/components/navbar.tsx`: the desktop profile trigger is
     icon-only again but now renders the signed-in user's profile image or
     initials in a tinted ring (`size-8`, `bg-primary/10`, `text-primary`)
@@ -1357,7 +1379,7 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     account. Guests keep the original `UserCircle` button.
   - The mobile top bar uses the same initials/photo circle in place of the
     `UserCircle` icon. An inline name was tried and removed at the user's
-    request — the initials alone are the identity cue, and the full name/email
+    request â€” the initials alone are the identity cue, and the full name/email
     remain in the desktop dropdown header.
   - Removed the role pill from the dropdown account header for customers: it
     now renders only for `restaurantOwner` ("Partner") and `admin` ("Admin").
@@ -1370,7 +1392,7 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     `pnpm exec eslint src/components/navbar.tsx` are clean. No app run or build
     was performed; visual review is by the user.
 
-- Cart & add-button motion polish — UI change:
+- Cart & add-button motion polish â€” UI change:
   - `frontend/src/components/cart-page.tsx` now uses framer-motion for cart
     mutations. Quantity changes crossfade/slide the number (no more
     spinner-in-place flicker) and dim the stepper while a request is pending.
@@ -1382,13 +1404,13 @@ src/components/user/SavedAddresses.tsx` is clean. No app run or build was
     animation completes before the empty state fades in; the empty state also
     gets a short fade/slide entrance. Reduced-motion preferences are respected.
   - `frontend/src/components/cart/add-to-cart-button.tsx` uses the same
-    slide-and-fade motion for the Add ↔ stepper swap and the same animated
+    slide-and-fade motion for the Add â†” stepper swap and the same animated
     quantity counter, keeping the `/menus` and `/restaurants` add controls
     consistent with the cart.
   - **Verification:** targeted ESLint on both files, `pnpm exec tsc -b
 --noEmit` and `pnpm build` pass. Visual review is by the user.
 
-- Cart page compact layout — UI change:
+- Cart page compact layout â€” UI change:
   - Compacted `/cart` cards and vertical rhythm in
     `frontend/src/components/cart-page.tsx`: page padding `py-6 md:py-10`,
     header margin `mb-6 md:mb-8`, guest/pending banners `p-4` + `mb-6`, and
@@ -1410,7 +1432,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     `pnpm exec tsc -b --noEmit` are clean. No app run or build was performed;
     visual review is by the user.
 
-- Auth pages compact redesign — UI change:
+- Auth pages compact redesign â€” UI change:
   - Added `shadow-sm` to the auth cards on `/login`, `/register`,
     `/restaurant/login`, `/restaurant/register` and `/admin/login`, including
     the shared `DemoCredentials` card.
@@ -1421,7 +1443,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
   - **Login layout:** the three login pages use a balanced three-column grid
     (`minmax(250px,1fr) / minmax(0,960px) / minmax(250px,1fr)`, `gap-4`) at
     `xl`. The login card fills the center column (max 960px; 640px below `lg`
-    and 700px at `lg`–`xl`), so it stays horizontally centered, while the
+    and 700px at `lg`â€“`xl`), so it stays horizontally centered, while the
     compact 230px demo card is pinned to the right edge of the left column,
     16px from the login card. Below `xl` the demo card stacks under the form.
   - **`DemoCredentials`:** removed the seed description, reduced padding and
@@ -1437,7 +1459,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     build also passed. Final layout iterations were visually reviewed by the
     user; no app run or build was performed after the last spacing changes.
 
-- Catalog cards, cart shadows & `/menus` refinement — UI change:
+- Catalog cards, cart shadows & `/menus` refinement â€” UI change:
   - **Flat cards:** Removed `shadow-soft` from the shared
     `components/ui/card.tsx` and deleted the token from `index.css`.
     Customer-facing cards are now flat: no outer border, ring, or shadow.
@@ -1461,21 +1483,21 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     `shadow-sm`. The desktop grid now uses a fixed 220px / 240px / 260px
     sidebar at `lg` / `xl` / `2xl` with the content filling the rest. The dish
     grid is 3 columns at `lg` and 4 at `xl`, keeping the price and fixed 88px
-    stepper from crowding at 1024–1279px.
+    stepper from crowding at 1024â€“1279px.
   - **Docs:** `context/ui-context.md` records the flat-card rule and the
     `shadow-sm` exceptions.
-  - **Parsing fix:** Removed stray duplicate file tails (`og>` … in
+  - **Parsing fix:** Removed stray duplicate file tails (`og>` â€¦ in
     `checkout-page.tsx`, `;}` in `cart-page.tsx`) that broke ESLint parsing.
   - **Verification:** Targeted ESLint on all touched files is clean. The only
     remaining lint errors are pre-existing ones in `AuthContext.tsx`,
     `RestaurantLoginForm.tsx` and `RestaurantRegisterForm.tsx`. No build,
     typecheck, or app run was performed.
 
-- Guest cart — full implementation (backend + frontend):
+- Guest cart â€” full implementation (backend + frontend):
   - **Backend:** Added `quoteGuestCart` and `mergeGuestCart` in
     `backend/src/services/cart.service.ts`, exposed as public
     `POST /cart/quote` and customer `POST /cart/merge`. Guest lines are
-    `{ menuItemId, quantity }` with a 100-line cap and 1–99 quantities. Quote
+    `{ menuItemId, quantity }` with a 100-line cap and 1â€“99 quantities. Quote
     rehydrates current names, images, prices, availability, delivery fees and
     tax through the shared pricing utility and returns
     `{ groups, summary, pendingPayment: null, removedItemIds }`. Merge sums
@@ -1497,15 +1519,15 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     `ProtectedRoute allowGuests` and shows a guest banner plus
     `Sign in to checkout`; `/checkout` remains customer-only. Navbar and
     bottom-nav badges read the unified `CartContext.itemCount`.
-  - **`AddToCartButton`:** Fixed 88×32 slot with a Motion crossfade between
-    Add and a persistent `− n +` stepper, `bg-primary/10` / `text-primary` /
-    `hover:bg-primary/20`, reduced-motion support, 1–99 clamping and the guest
+  - **`AddToCartButton`:** Fixed 88Ã—32 slot with a Motion crossfade between
+    Add and a persistent `âˆ’ n +` stepper, `bg-primary/10` / `text-primary` /
+    `hover:bg-primary/20`, reduced-motion support, 1â€“99 clamping and the guest
     toast description `Sign in to place order`. Owner/admin accounts see a
     disabled `Customers only` control.
   - **Verification:** Targeted ESLint on the touched guest-cart files is clean.
     No build, typecheck, or app run was performed.
 
-- Desktop profile dropdown redesign — UI change:
+- Desktop profile dropdown redesign â€” UI change:
   - Replaced the old `w-56` desktop profile dropdown in
     `frontend/src/components/navbar.tsx` with a `w-80` rounded-2xl panel
     (`sideOffset={8}`) that matches the mobile drawer's visual language.
@@ -1524,7 +1546,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
   - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on `navbar.tsx` and
     `npm run build` are clean. Visual review is by the user.
 
-- Restaurants page refresh — UI change:
+- Restaurants page refresh â€” UI change:
   - Rebuilt `frontend/src/pages/AllRestaurants.tsx` to match the `/menus`
     design system.
   - **Banner:** removed the orange `bg-primary/5` tint, bottom border and the
@@ -1539,8 +1561,8 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
   - **Toolbar:** merged the active filter chips into the `Found N restaurants`
     card, inline to the right of the count; removed the separate "Active
     filters" card and label. The count stays stable during requests via the new
-    `usePublicRestaurants.lastTotal`; removed the `Loading restaurants…` swap,
-    `isSearchPending` and the "· updating…" text. Sort is now the plain
+    `usePublicRestaurants.lastTotal`; removed the `Loading restaurantsâ€¦` swap,
+    `isSearchPending` and the "Â· updatingâ€¦" text. Sort is now the plain
     `Sort restaurants:` control.
   - **Transitions:** wrapped loading, error, results and empty states in
     framer-motion `AnimatePresence` (`mode="wait"`) with the same staggered card
@@ -1554,7 +1576,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
     `AllRestaurants.tsx` / `usePublicRestaurants.ts` and `npm run build` are
     clean. Visual review is by the user.
 
-- Mobile hero spacing fix — UI fix:
+- Mobile hero spacing fix â€” UI fix:
   - In `frontend/src/components/hero-section.tsx`, the mobile hero wrapper had
     `flex-col gap-4` but was missing the `flex` class, so it stayed a block
     container and the gap was ignored. Added `flex`, restoring the intended
@@ -1563,7 +1585,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
   - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on
     `hero-section.tsx` are clean. Visual review is by the user.
 
-- Mobile navbar drawer redesign — UI change:
+- Mobile navbar drawer redesign â€” UI change:
   - Rebuilt the mobile sandwich menu in `frontend/src/components/navbar.tsx`
     as a right-side drawer (`w-[88vw]`, max 360px) following the "combo
     navigation" pattern from Nielsen Norman Group research: the persistent
@@ -1586,7 +1608,7 @@ sm:text-base` names, a tighter `mt-1.5` action row and smaller quantity
   - **Verification:** `npx tsc -b --noEmit`, targeted ESLint on `navbar.tsx` and
     `npm run build` are clean. Visual review is by the user.
 
-- Menus page refresh — UI change:
+- Menus page refresh â€” UI change:
   - **Banner:** In `frontend/src/components/menus-page.tsx`, replaced the
     heading `Dine From Your Favorites` with `Discover Your Next Favorite` and
     rewrote the subtitle to `Explore delicious meals from trusted restaurants
@@ -1607,11 +1629,11 @@ and find the perfect bite by category, dietary preference, or price.`
     chips and `Clear all` now render inside the `Found N dishes` toolbar card,
     inline to the right of the count; sort stays on the far right. The
     "Active filters" label was removed.
-  - **Stable count:** the count no longer switches to `Loading dishes…`.
+  - **Stable count:** the count no longer switches to `Loading dishesâ€¦`.
     `useMenuCatalog` exposes `lastTotal`, so the previous count stays visible
     while a request is in flight and only the number changes when the new
     results arrive. The badge uses a fixed min width and `tabular-nums` to
-    avoid layout jitter; the "· updating…" text was removed.
+    avoid layout jitter; the "Â· updatingâ€¦" text was removed.
   - **Mobile filters:** replaced the left slide-out `Sheet` with a centered
     shadcn `Dialog` (`max-h-[85dvh]`, scrollable) opened by the same `Filters`
     button, with a title and screen-reader description. Desktop sidebar filters
@@ -1623,7 +1645,7 @@ and find the perfect bite by category, dietary preference, or price.`
     targeted ESLint was not re-run for those two edits. Visual review is by the
     user.
 
-- Restaurant Public page refresh & dropdown behavior — UI change:
+- Restaurant Public page refresh & dropdown behavior â€” UI change:
   - **Cover image:** In `frontend/src/pages/RestaurantPublic.tsx` the cover
     now uses the navbar container (`container mx-auto px-4 md:px-8`) instead of
     spanning the full viewport, has rounded corners (`rounded-2xl`,
@@ -1647,7 +1669,7 @@ and find the perfect bite by category, dietary preference, or price.`
     `select.tsx` is clean. No app run or build was performed; visual review is
     by the user.
 
-- Footer brand color tweak — UI change:
+- Footer brand color tweak â€” UI change:
   - Changed the footer `FlavorSwift` wordmark in
     `frontend/src/components/footer.tsx` from `text-foreground` to
     `text-[#F97316]`, matching the navbar logo color.
@@ -1658,7 +1680,7 @@ and find the perfect bite by category, dietary preference, or price.`
     `index.css`, so that class currently has no effect (the block renders on the
     page background). Left unchanged because it was outside this request.
 
-- Catalog card refresh & Home copy polish — UI change:
+- Catalog card refresh & Home copy polish â€” UI change:
   - Reworked the shared `FoodCard` used by `RestaurantCard` and `DishCard`:
     removed the outer border, ring and card shadows; removed the card/image
     hover effects and title color transition; inset the image with
@@ -1670,13 +1692,13 @@ and find the perfect bite by category, dietary preference, or price.`
     ease-out) to `RestaurantCard` only.
   - Removed the left/right scroll arrows and the unused scroll handler/imports
     from the Home Popular Restaurants scroller; horizontal scrolling remains.
-  - Renamed Home section subtitles: `Category shortcuts` → `Pick Your Taste`
-    and `Browse approved partner restaurants` → `Restaurants You'll Love`.
+  - Renamed Home section subtitles: `Category shortcuts` â†’ `Pick Your Taste`
+    and `Browse approved partner restaurants` â†’ `Restaurants You'll Love`.
   - **Verification:** `npx tsc -b --noEmit` and targeted ESLint on the touched
     catalog/Home files pass. No app run was performed; visual review is by the
     user.
 
-- FlavorSwift rebrand — branding/data change:
+- FlavorSwift rebrand â€” branding/data change:
   - Renamed the user-facing `FoodieFlow` brand to `FlavorSwift` in the navbar,
     customer login/signup, admin login, restaurant login/register, browser title
     and README heading. The admin email placeholder now uses
@@ -1694,7 +1716,7 @@ and find the perfect bite by category, dietary preference, or price.`
   - **Verification:** all visible brand strings now read FlavorSwift; the DB
     migration reported 5 users and 1 notification updated.
 
-- Home category DB sync — data change:
+- Home category DB sync â€” data change:
   - Added the 11 missing Home shortcut categories to the demo restaurants with
     the idempotent `backend/src/scripts/add-home-categories.ts` script. The
     script upserts by `{ restaurantId, name }`, reactivates soft-deleted names
@@ -1709,7 +1731,7 @@ and find the perfect bite by category, dietary preference, or price.`
   - **Verification:** the script reported `11 created, 0 reactivated, 0
 skipped`; a DB read confirmed the per-restaurant counts above.
 
-- Landing page hero redesign — UI change (desktop only):
+- Landing page hero redesign â€” UI change (desktop only):
   - Rebuilt the desktop hero in `frontend/src/components/hero-section.tsx` as a
     two-column layout on the plain white page background (no card, panel tint,
     border or shadow), with the column gap removed.
@@ -1727,7 +1749,7 @@ skipped`; a DB read confirmed the per-restaurant counts above.
     transition.
   - Slides use the user-supplied transparent PNGs directly from
     `frontend/public/assets/`:
-    `indian-food-thali-on-transparent-background.png` (scaled 1.2× to offset its
+    `indian-food-thali-on-transparent-background.png` (scaled 1.2Ã— to offset its
     transparent padding), `roasted-chicken-dinner-platter-delicious-feast.png`,
     `delicious-korean-fried-chicken-with-sesame-seeds-green-onions.png` and
     `delicious-sesame-chicken-wings-platter.png`. Images render with
@@ -1735,14 +1757,14 @@ skipped`; a DB read confirmed the per-restaurant counts above.
     checkerboard backgrounds. The 11.5 MB thali original and the other large
     source files are untouched.
   - Removed the earlier floating thumbnail images, the `hero-spin` keyframes and
-    the optimized 480×480 JPEG copies. Also removed the unused `@/assets/hero.png`
+    the optimized 480Ã—480 JPEG copies. Also removed the unused `@/assets/hero.png`
     import and the `Card`/`CardContent` usage. The compact mobile hero (location
     row + search bar) is unchanged because the redesigned block is desktop-only.
   - **Verification:** `pnpm exec tsc -b --noEmit` passes. No app run was
     performed for the final iteration per instruction; the user verifies the UI
     in their dev server.
 
-- Navbar bottom border removal — UI tweak:
+- Navbar bottom border removal â€” UI tweak:
   - Removed the `border-b` class from the public navbar `<header>` in
     `frontend/src/components/navbar.tsx` and the `border-b` from the mobile
     slide-out menu's `SheetHeader`. A briefly added `shadow-sm` was also removed.
@@ -1751,7 +1773,7 @@ skipped`; a DB read confirmed the per-restaurant counts above.
     `bg-background`. The navbar is now flat and opaque: no border, shadow, or
     blur; layout and stickiness are unchanged.
 
-- Dark Mode Removal — Full implementation (frontend):
+- Dark Mode Removal â€” Full implementation (frontend):
   - Removed `components/theme-provider.tsx` and `components/mode-toggle.tsx`,
     plus every `ModeToggle` usage (public navbar desktop/mobile and the three
     dashboard headers). The app no longer applies a theme class and no longer
@@ -1779,7 +1801,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     standards, apart from the local `sonner` wrapper, which had to drop
     `next-themes`; their `dark:` utilities are dead code gated behind `.dark`.
 
-- `30-demo-data.md` — Full implementation (backend + frontend):
+- `30-demo-data.md` â€” Full implementation (backend + frontend):
   - **Seed CLI:** Added `backend/src/scripts/seed-demo.ts` and `npm run seed:demo`. Default run is a pure upsert by natural keys (user email, restaurant owner, category/menu `{ restaurantId, name }`, address `{ userId, label }`, payment method `{ userId, token }`, fixed ids for orders/payments/notifications) and empties the demo cart without deleting it. `--reset` deletes only demo-scoped records. Passwords use bcrypt cost 10 and are reset on every run; the script prints counts and credentials.
   - **Dataset:** 3 approved restaurants in pincode `110001` (Spice Route, Bella Napoli, Burger Barn) with 4 categories and 8 menu items each, 9 orders / 8 payments covering every status, 6 notifications covering all 4 types, 2 addresses, 2 payment methods, empty cart and one `PENDING` payment that keeps the cart locked. Images are validated Pexels URLs.
   - **Caps:** Added `backend/src/utils/demo-limits.ts`: 10 restaurants total, 10 active categories per restaurant, 10 non-deleted menu items per restaurant. Enforced in services on create (and category reactivation) with `409`; env overrides `DEMO_MAX_RESTAURANTS`, `DEMO_MAX_CATEGORIES_PER_RESTAURANT`, `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`. Updates and deletes are not capped.
@@ -1790,7 +1812,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Verification:** Backend `npx tsc --noEmit` and `npm run build` clean. Seed run twice left identical counts (5 users, 3 restaurants, 12 categories, 24 menu items, 9 orders, 8 payments, 6 notifications, 2 addresses, 2 payment methods) and preserved non-demo data; `--reset` reinserted only demo records. API smoke passed catalog (3 restaurants / 24 dishes), all logins, owner menu/orders, all order statuses, all notification types, admin revenue, pending checkout resume and cart lock, JSON image create/update, `ftp://` rejection, profile multipart upload and Pexels image content checks. Cap tests passed on the main database and a scratch database with lowered env limits; temporary records were removed. Frontend `npx tsc -b --noEmit`, targeted ESLint and `npm run build` clean. Headless Edge DOM verified the demo cards on all three login pages, guest Home/Menus rendering the demo restaurants/dishes with Pexels images, and the owner menu editor Quick Create dialog showing the URL field, no file input, `n/10` counters and item images.
   - **Notes:** The seed never deletes non-demo data and no schema field marks demo records. `npm run seed:demo -- --reset` works through the script's `npm_config_reset` fallback on npm versions that do not forward the custom flag. Demo credentials are evaluation-only; remove the card and rotate/delete the accounts before production.
 
-- `29-customer-orders-notifications.md` — Full implementation (backend + frontend):
+- `29-customer-orders-notifications.md` â€” Full implementation (backend + frontend):
   - **Endpoint approvals:** Approved as instructed on 2026-11-23, following the feature 27/28 precedent: populated `GET /orders` / `GET /orders/:id` with breakdowns, `PUT /orders/:id/cancel`, `Payment.status = CANCELLED` and automatic customer order notifications.
   - **Order reads:** Customer order reads are owner-scoped, newest first, populate restaurant `name`/`imageUrl` and return legacy fallbacks (`subtotal ?? totalAmount`, `deliveryFee: 0`, `taxAmount: 0`). Malformed ids return `400`; foreign/missing orders return `404`.
   - **Cancellation:** `PUT /orders/:id/cancel` allows only `created` orders, cancels every still-`created` order in the linked payment group, sets the payment to `CANCELLED`, keeps the cart and returns `409 Order can no longer be cancelled.` after placement. Repeats return `alreadyCancelled: true` without duplicate notifications.
@@ -1803,11 +1825,11 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Verification:** Backend `npx tsc --noEmit` clean; API smoke passed ownership/auth/validation, populated and legacy orders, split-group cancellation/idempotency, failed/success demo payments, notification counts, `409` after placement, owner lifecycle notifications and subtotal earnings. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Static review confirmed no static orders, fake previous orders or direct `fetch` in the customer order surfaces. Headless Edge browser smoke passed 72/72 assertions (real list/pagination, filters, banners/URL cleanup, details, cancellation + exactly one notification, reorder, dashboard, previous orders/guest prompt, mobile tabs). The browser pass caught and fixed a filter defect: `Cancelled / Rejected` had included delivered orders; shared `CUSTOMER_CLOSED_ORDER_STATUSES` now scopes both Cancelled filters. Typecheck, ESLint and build were re-run clean after the fix. Temporary smoke data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments, carts or notifications.
   - **Notes:** The optional unread notification badge was skipped. Guests see a sign-in prompt instead of a hidden previous-orders panel. No new Notification fields, unapproved endpoints, refunds, pushed notifications or post-placement cancellation were added.
 
-- `28-cart-checkout-payment.md` — Full implementation (backend + frontend):
+- `28-cart-checkout-payment.md` â€” Full implementation (backend + frontend):
   - **Endpoint approvals:** All proposed changes were approved as instructed on 2026-11-23 (following the feature 27 precedent): enriched `GET /cart`, cart mutation guard while a payment is pending, server-revalidated `POST /checkout`, idempotent checkout resume, `Order` breakdown fields, `GET /payments/:id`, `POST /payments/:id/demo-confirm`, secret-verified `POST /payments/webhook` and the protected `/cart` route.
   - **Pricing:** Added `backend/src/utils/pricing.ts` as the only money-math source. Each restaurant order uses that restaurant's `deliveryFee` (falling back to `DELIVERY_FEE_PER_RESTAURANT`, default `2.99`), tax from `TAX_RATE` (default `0.05`) and totals rounded to two decimals. `itemCount` counts all quantities, including unavailable lines; totals exclude unavailable lines.
   - **Models:** `Order` gained `subtotal`, `deliveryFee`, `taxAmount` and `deliveryInstructions` (max 300). Legacy orders use `subtotal ?? totalAmount` and `deliveryFee ?? 0` fallbacks.
-  - **Cart backend:** `cart.service.ts` rehydrates current name/image/price (and persists them), returns per-restaurant groups + summary + `pendingPayment`, keeps unavailable items visible but excluded, enforces quantity `1–99` and returns `409 Complete or cancel the pending payment before changing the cart.` on every mutation while a payment is pending.
+  - **Cart backend:** `cart.service.ts` rehydrates current name/image/price (and persists them), returns per-restaurant groups + summary + `pendingPayment`, keeps unavailable items visible but excluded, enforces quantity `1â€“99` and returns `409 Complete or cancel the pending payment before changing the cart.` on every mutation while a payment is pending.
   - **Checkout backend:** Revalidates name/phone, address ownership, cart contents, restaurant approval/activity and item availability/deletion. Creates one immutable order per restaurant with price/address snapshots and delivery instructions, one `PENDING` payment, returns `resumed: true` for an existing pending payment and never clears the cart.
   - **Demo payment backend:** Added shared `finalizePayment`, customer-owned `GET /payments/:id` and `POST /payments/:id/demo-confirm` (guarded by `ENABLE_DEMO_PAYMENTS=true`). `SUCCESS` marks orders `placed` and clears the cart; `FAILED` cancels `created` orders and keeps the cart; duplicate calls are idempotent (`alreadyProcessed: true`). `POST /payments/webhook` now requires a constant-time-checked `x-mock-webhook-secret`.
   - **Transactions:** Added `utils/transactions.ts`. Replica sets/mongos run real transactions; standalone MongoDB in development uses a warning + compensating rollback; production fails closed. The local standalone database uses the development fallback.
@@ -1818,7 +1840,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Verification:** Backend `npx tsc --noEmit` clean; 106 API smoke assertions passed (cart math/grouping, unavailable handling, validation, split checkout, resume/idempotency, demo success/failure/idempotency, cart clearing/retention, webhook secrets, ownership, 400/401/404). Demo-disabled endpoint returned `404`. Frontend `npx tsc -b --noEmit` clean, targeted ESLint clean and `npm run build` succeeds. Headless Edge browser smoke passed 73 assertions (guest prompt, protection, cart/totals, unavailable, profile gate, addresses/instructions, demo failure/success, pending lock/resume, badge, order history, logout). Integration smoke passed 25 assertions (owner sees the paid split order and completes the lifecycle; admin orders/stats include it). Temporary data was removed and the database restored to 3 users / 3 restaurants / 3 menu items with no orders, payments or carts.
   - **Notes:** Endpoint approvals are recorded in Architecture Decisions below. Demo payments are enabled locally via the gitignored `backend/.env`; `.env.example` documents safe defaults. Unpaid-order cancellation and automatic notifications were subsequently delivered by feature 29. No optimistic quantity updates are used so the client never duplicates pricing rules.
 
-- `27-public-catalog.md` — Full implementation (backend + frontend):
+- `27-public-catalog.md` â€” Full implementation (backend + frontend):
   - **Endpoint approvals:** The specification's proposed changes are approved for implementation as instructed: `GET /restaurants` filters/sort/pagination/facets + response envelope, `GET /restaurants/search`, public guards on `GET /restaurants/:id`, category filter on `GET /restaurants/:id/menu`, `GET /menus` catalog envelope, owner restaurant fields and menu editor fields.
   - **Models:** `Restaurant` gained `cuisines`, `imageUrl`, `deliveryFee` (default `2.99`), `estimatedDeliveryTime` (default `30`); `MenuItem` gained `isVeg` (default `false`) and `tags` (default `[]`).
   - **Validation:** Added owner create/update rules for the new fields, FormData-aware `isVeg` parsing (`"true"`/`"false"`) and tags parsing (JSON array string or repeated values, trimmed + deduplicated), plus strict public catalog query schemas.
@@ -1833,54 +1855,54 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Browser smoke test:** Headless Edge against temporarily seeded data verified Home visibility/location, All Restaurants filters/chips/pagination/empty state, Menus veg/category/price filters/pagination/empty state, Restaurant Public detail/menu/guest CTA/not-found (unapproved, malformed and missing ids), and delivery pincode persistence. Seed data was removed afterwards (database restored to 3 restaurants / 3 menu items).
   - **Notes:** `GET /restaurants` and `GET /menus` changed from arrays to envelopes; no existing frontend consumer relied on the old shapes. Filters live in the URL and survive refresh/back-forward; `useCatalogQuery` retains previous facets while loading so controls do not flicker.
 
-- `01-user-endpoint.md` — Full implementation:
+- `01-user-endpoint.md` â€” Full implementation:
   - Auth: `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
   - Profile: `GET /users/me`, `PUT /users/me`, `POST /users/profile-image`
   - System: `GET /users`, `GET /users/:id`, `PUT /users/:id`, `DELETE /users/:id`
   - Password hashing with Bcrypt, JWT in HTTP-only cookies
   - Address: `GET /addresses`, `POST /addresses`, `PUT /addresses/:id`, `DELETE /addresses/:id` (Ownership enforced)
-- `02-resturant-endpoint.md` — Full implementation:
-  - `POST /restaurant` — create restaurant
-  - `GET /restaurant` — fetch all restaurants
-  - `GET /restaurant/:id` — fetch single restaurant
-  - `PUT /restaurant/:id` — update restaurant
-  - `DELETE /restaurant/:id` — soft delete restaurant
-  - `GET /restaurant/me` — fetch owner's restaurant
-  - `PUT /restaurant/me` — update owner's restaurant
-  - `GET /restaurant/orders` — fetch all orders for owner's restaurant
-  - `PUT /restaurant/orders/:id/accept` — accept order
-  - `PUT /restaurant/orders/:id/reject` — reject order
-  - `PUT /restaurant/orders/:id/status` — update order status
-  - `models/Order.ts` — created Order model with schema and status enums
-- `03-menu-endpoint.md` — Full implementation:
-  - `POST /menu` — create menu item (with Cloudinary upload)
-  - `GET /menu` — fetch all menu items
-  - `GET /menu/:id` — fetch single menu item
-  - `PUT /menu/:id` — update menu item (and Cloudinary image)
-  - `DELETE /menu/:id` — soft delete menu item and remove image from Cloudinary
-  - `models/MenuItem.ts` — created MenuItem model
+- `02-resturant-endpoint.md` â€” Full implementation:
+  - `POST /restaurant` â€” create restaurant
+  - `GET /restaurant` â€” fetch all restaurants
+  - `GET /restaurant/:id` â€” fetch single restaurant
+  - `PUT /restaurant/:id` â€” update restaurant
+  - `DELETE /restaurant/:id` â€” soft delete restaurant
+  - `GET /restaurant/me` â€” fetch owner's restaurant
+  - `PUT /restaurant/me` â€” update owner's restaurant
+  - `GET /restaurant/orders` â€” fetch all orders for owner's restaurant
+  - `PUT /restaurant/orders/:id/accept` â€” accept order
+  - `PUT /restaurant/orders/:id/reject` â€” reject order
+  - `PUT /restaurant/orders/:id/status` â€” update order status
+  - `models/Order.ts` â€” created Order model with schema and status enums
+- `03-menu-endpoint.md` â€” Full implementation:
+  - `POST /menu` â€” create menu item (with Cloudinary upload)
+  - `GET /menu` â€” fetch all menu items
+  - `GET /menu/:id` â€” fetch single menu item
+  - `PUT /menu/:id` â€” update menu item (and Cloudinary image)
+  - `DELETE /menu/:id` â€” soft delete menu item and remove image from Cloudinary
+  - `models/MenuItem.ts` â€” created MenuItem model
   - Added Cloudinary configuration and Multer upload middleware
-- `04-customer-endpoint.md` — Full implementation:
-  - `GET /restaurants?pincode=` — fetch restaurants by pincode
-  - `GET /restaurants/:id` — fetch single restaurant
-  - `GET /restaurants/:id/menu` — fetch restaurant menu
+- `04-customer-endpoint.md` â€” Full implementation:
+  - `GET /restaurants?pincode=` â€” fetch restaurants by pincode
+  - `GET /restaurants/:id` â€” fetch single restaurant
+  - `GET /restaurants/:id/menu` â€” fetch restaurant menu
   - Cart Module (`/cart`, `/cart/add`, `/cart/update`, `/cart/remove`, `/cart/clear`)
   - Order Module (`POST /orders`, `GET /orders`, `GET /orders/:id`)
-  - Checkout Module (`POST /checkout`) — Dedicated entry point for cart-to-order creation
+  - Checkout Module (`POST /checkout`) â€” Dedicated entry point for cart-to-order creation
   - Payment Module (`POST /payment/webhook`)
   - `models/Cart.ts` and `models/Payment.ts` created
-- `05-admin-endpoint.md` — Full implementation:
-  - `GET /admin/restaurants` — paginated restaurant fetching with approval filtering
-  - `POST /admin/restaurants/:id/approve` — approve a restaurant
-  - `POST /admin/restaurants/:id/reject` — reject a restaurant
-  - `PUT /admin/restaurants/:id/deactivate` — deactivate a restaurant
+- `05-admin-endpoint.md` â€” Full implementation:
+  - `GET /admin/restaurants` â€” paginated restaurant fetching with approval filtering
+  - `POST /admin/restaurants/:id/approve` â€” approve a restaurant
+  - `POST /admin/restaurants/:id/reject` â€” reject a restaurant
+  - `PUT /admin/restaurants/:id/deactivate` â€” deactivate a restaurant
   - Applied `authenticate` and `authorize('admin')` middleware to all admin endpoints
   - Architectural Improvements:
     - Centralized error handling with `AppError` class
     - Standardized response format `{ success, data/error }`
     - JWT stored in HTTP-only cookies
     - Role-based authorization middleware (RBAC)
-- `07-navbar-ui.md` — Full implementation:
+- `07-navbar-ui.md` â€” Full implementation:
   - Built Navbar desktop layout with Logo on left and Cart (with dynamic badge count) and Profile dropdown (Login, Register, Become a Partner) on the right.
   - **Mobile Refinement**: Updated layout to show brand logo/text on the left and sandwich icon on the right for better accessibility.
   - Mobile sandwich menu displays "Login", "Sign Up" and "Become a Partner" links.
@@ -1890,20 +1912,20 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Integrated `login-form` and `signup-form` shadcn blocks.
   - Created `utils/cn.ts` for consistent utility usage.
   - Configured design tokens in `index.css` (Orange theme).
-- `08-hero-section.md` — Full implementation:
+- `08-hero-section.md` â€” Full implementation:
   - Created `HeroSection` component with a responsive, premium design.
   - **Mobile Refinement**: Implemented mobile-specific view (hidden hero image, persistent location selector with "delivering to" text, and optimized search bar/button).
   - Integrated high-quality gourmet food background image for desktop with hover effects.
   - Implemented a centered search card for desktop with single-line title, subtitle, and search/location inputs.
   - Applied design refinements: rounded corners (`rounded-xl`), shadow effects, and optimized typography.
   - Updated `Home` page to include the `HeroSection`.
-- `09-categories.md` — Full implementation:
+- `09-categories.md` â€” Full implementation:
   - Built `Categories` section with **infinite horizontal looping** functionality.
   - Displayed quick categories: Pizza, Burgers, Pasta, Desserts, Drinks, and Healthy.
   - Implemented category cards with image backgrounds and text overlays (bottom-left).
   - Added functional navigation buttons (Left/Right arrows) for easier browsing.
   - Integrated high-quality food photography and reliable fallback mechanisms for visuals.
-- `10-restaurants.md` — Full implementation:
+- `10-restaurants.md` â€” Full implementation:
   - Built `Restaurants` section with **infinite horizontal scrolling** functionality.
   - Implemented restaurant cards featuring:
     - High-quality imagery with star rating overlays and no top/side padding.
@@ -1912,22 +1934,22 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     - Floating navigation arrows (Left/Right) centered over cards with hover effects.
   - Integrated `Badge` component for ratings.
   - Updated `Home` page to include the `Restaurants` section.
-- `11-Footer.md` — Full implementation:
+- `11-Footer.md` â€” Full implementation:
   - Built `Footer` component with a responsive layout and dropdown selectors.
   - Used a light peach/orange theme (`bg-[#fff1eb]`) with dark text to match the design reference.
   - Custom SVG components for missing `lucide-react` brand icons (Facebook, Twitter, Instagram, Youtube).
   - Integrated `Footer` into the `Home` page layout.
-- `12-menus-page.md` — Full implementation:
+- `12-menus-page.md` â€” Full implementation:
   - Built `MenusPage` component with a responsive layout featuring sidebar filters for desktop and drawer/sheet filters for mobile.
   - Implemented dish cards with 'veg/non-veg' badges, image, details, and dynamic cart add/remove counters.
   - Integrated dummy data and UI for pagination, sorting, search, and category filtering.
   - Updated `Navbar` to show a back button specifically for the `/menus` route on mobile devices.
   - Set up `/menus` route in `index.tsx`.
   - **Add-to-Cart with localStorage**: Created `utils/cart-storage.ts` utility for persisting cart items in `localStorage` (no state management). Cart state initializes from localStorage and syncs on every update.
-  - **Toast Notifications**: Integrated Sonner toaster (fixed for Vite — removed `next-themes` dependency). Shows "[Dish name] added to cart" toast with a `ShoppingCart` icon at top-center on every add action.
+  - **Toast Notifications**: Integrated Sonner toaster (fixed for Vite â€” removed `next-themes` dependency). Shows "[Dish name] added to cart" toast with a `ShoppingCart` icon at top-center on every add action.
   - **Category Navigation**: Clicking a category on the Home page navigates to `/menus?category=Name` and pre-selects the filter checkbox.
 
-- `13-view-cart.md` — Full implementation:
+- `13-view-cart.md` â€” Full implementation:
   - Built `CartPage` component with responsive desktop and mobile layouts.
   - Implemented grouped display of cart items by restaurant.
   - Developed an order summary card with dynamic subtotal, tax, and delivery fee calculations, plus a mock coupon system.
@@ -1936,7 +1958,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Integrated `sonner` for user-friendly toast notifications on all cart operations (add, remove, quantity change, empty cart).
   - Set up `/cart` route in `index.tsx`.
 
-- `14-checkout.md` — Full implementation:
+- `14-checkout.md` â€” Full implementation:
   - Built `CheckoutPage` component with responsive desktop and mobile layouts.
   - Implemented delivery details card with address and delivery instructions (textbox).
   - Developed a payment methods card featuring selectable radio-style options (Credit/Debit Card, Cash on Delivery).
@@ -1945,7 +1967,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Integrated `lucide-react` icons and a back navigation button.
   - Set up `/checkout` route in `index.tsx`.
 
-- `15-order-page.md` — Full implementation:
+- `15-order-page.md` â€” Full implementation:
   - Built `OrderPage` component with a premium, structured card design (Header, Body, Footer).
   - Implemented desktop sidebar filters ("All Orders", "Orders in Progress", "Delivered", "Cancelled").
   - Implemented mobile toggle/tab buttons ("Active Orders", "Past Orders").
@@ -1953,7 +1975,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Designed a functional pagination component using `lucide-react` icons and Shadcn UI buttons.
   - Set up `/orders` route in `index.tsx`.
 
-- `16-admin-dashboard.md` — Full implementation:
+- `16-admin-dashboard.md` â€” Full implementation:
   - Added shadcn components including `dashboard-01` block elements.
   - Built `AdminDashboard` page with `SidebarProvider` for desktop layout and a bottom navbar for mobile.
   - Created modular sub-components in `src/components/admin/`:
@@ -1965,7 +1987,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     - `AddRestaurantWizard` (3-step form for basic info, address, and agreement)
   - Set up `/admin-dashboard` route in `index.tsx`.
 
-- `17-user-dashboard.md` — Full implementation:
+- `17-user-dashboard.md` â€” Full implementation:
   - Built `UserDashboard` page with a side-by-side layout (Nav card on left, Content on right) for desktop.
   - Implemented modular dashboard components in `src/components/dashboard/`:
     - `PersonalInfo` (Profile details, default address card, and recent orders table)
@@ -1978,28 +2000,28 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Set up `/profile` and `/user-dashboard` routes in `index.tsx`.
   - Integrated `searchParams` for deep-linking to specific dashboard tabs.
 
-- Password Reset Flow — implementation (later hardened by M-3/M-8/M-9):
-  - `POST /auth/forgot-password` — generic `200`; issues a one-hour token only
+- Password Reset Flow â€” implementation (later hardened by M-3/M-8/M-9):
+  - `POST /auth/forgot-password` â€” generic `200`; issues a one-hour token only
     when the development capability is enabled, and never returns it over HTTP
-  - `POST /auth/reset-password/:token` — validates the token atomically and
+  - `POST /auth/reset-password/:token` â€” validates the token atomically and
     updates the password, revoking existing sessions
   - Added `resetPasswordToken` and `resetPasswordExpires` to the `User` model
   - Added validation schemas in `validation.ts`
   - Fixed TypeScript type mismatch in `auth.controller.ts`
-- Health Check — Implementation:
-  - `GET /api/health` — Returns application status, uptime, and database connectivity.
+- Health Check â€” Implementation:
+  - `GET /api/health` â€” Returns application status, uptime, and database connectivity.
   - Documented in `backend-routes.md` and `payload-sample.md`.
-- Search Functionality — Implementation:
-  - `GET /api/restaurants/search?q=...` — Searches both restaurants and menu items using regex.
-- Restaurant Earnings Summary — Implementation:
-  - `GET /api/restaurants/earnings` — Aggregates total revenue from delivered orders for owners.
-- Advanced Discovery Filtering & Sorting — Implementation:
+- Search Functionality â€” Implementation:
+  - `GET /api/restaurants/search?q=...` â€” Searches both restaurants and menu items using regex.
+- Restaurant Earnings Summary â€” Implementation:
+  - `GET /api/restaurants/earnings` â€” Aggregates total revenue from delivered orders for owners.
+- Advanced Discovery Filtering & Sorting â€” Implementation:
   - Updated `GET /api/restaurants` to support `minRating` filtering and `sort` (name/rating).
-- Stability & Security Enhancements — Implementation:
+- Stability & Security Enhancements â€” Implementation:
   - **Environment Validation**: Added startup check for all critical `.env` variables to prevent misconfiguration.
   - **Security Strictness**: Refactored `Address`, `Cart`, and `Order` controllers to strictly use JWT-derived `userId`, eliminating potential ID spoofing via request body/query.
 
-- `18-restaurant-dashboard.md` — Full implementation:
+- `18-restaurant-dashboard.md` â€” Full implementation:
   - Built `RestaurantDashboard` page with `SidebarProvider` for desktop layout and a bottom navbar for mobile.
   - Created modular sub-components in `src/components/restaurant/`:
     - `DashboardOverview` (Metrics, Recent Orders, Top Items)
@@ -2013,18 +2035,18 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     - Mobile: Top navbar with sandwich icon (Sheet) and bottom navigation for quick access.
   - Set up `/restaurant-dashboard` route in `index.tsx`.
 
-- `19-menu-editor.md` — Full implementation:
+- `19-menu-editor.md` â€” Full implementation:
   - Developed the complete, modular `MenuEditor` component in `src/components/restaurant/MenuEditor.tsx` aligning strictly with design specs.
   - Implemented the desktop left sidebar layout displaying all categories, with an interactive custom `+` trigger button opening a dialog to add new categories.
   - Built the new food item creation form with input fields for Name, Price, Description, and image upload simulator inside a beautifully rounded modal window.
   - Designed highly responsive item cards with custom tags (Spicy, Vegetarian, Popular, Seafood), prices, and functional available/sold-out toggle switches.
   - Implemented real-time search filtering within selected categories with gorgeous zero-state search fallback screens.
 
-- Dashboard Separation Refactor — Full implementation:
+- Dashboard Separation Refactor â€” Full implementation:
   - Created `src/components/user/` as the dedicated namespace for all User/Customer dashboard components.
-  - Renamed `DashboardNav` → `UserNav` (`components/user/UserNav.tsx`) to remove naming ambiguity.
+  - Renamed `DashboardNav` â†’ `UserNav` (`components/user/UserNav.tsx`) to remove naming ambiguity.
   - Moved all 5 user dashboard content components (`PersonalInfo`, `OrderHistory`, `SavedAddresses`, `PaymentMethods`, `Notifications`) from the generic `components/dashboard/` into `components/user/`.
-  - Created `components/admin/AdminSidebar.tsx` — extracted and namespaced from the generic `app-sidebar.tsx`.
+  - Created `components/admin/AdminSidebar.tsx` â€” extracted and namespaced from the generic `app-sidebar.tsx`.
   - Updated `pages/UserDashboard.tsx` to import all components from `@/components/user/`.
   - Updated `pages/AdminDashboard.tsx` to use `AdminSidebar` instead of `AppSidebar`.
   - Deleted 15 orphaned shadcn scaffold files: `app-sidebar.tsx`, `section-cards.tsx`, `site-header.tsx`, `chart-area-interactive.tsx`, `data-table.tsx`, `nav-main.tsx`, `nav-user.tsx`, `nav-documents.tsx`, `nav-secondary.tsx`, and all 6 files from `components/dashboard/`.
@@ -2035,7 +2057,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     - **Admin Dashboard**: Refined mobile layout by hiding the redundant sidebar trigger and tightening the top header.
   - TypeScript: zero errors post-refactor (`tsc --noEmit` clean).
 
-- `25-Restaurant-dashboard.md` — Full API Wiring Implementation:
+- `25-Restaurant-dashboard.md` â€” Full API Wiring Implementation:
   - Created `src/api/restaurant.api.ts` and `src/api/menu.api.ts` clients.
   - Wired `DashboardOverview.tsx` to display real-time earnings and order counts.
   - Wired `Settings.tsx` for updating core restaurant profile information via `GET /restaurant/me` and `PUT /restaurant/me`.
@@ -2122,7 +2144,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
 
 - **Resumable payment finalisation (2026-11-30):** Payment consistency uses a
   small state machine rather than best-effort rollback. Terminal status is
-  `PENDING → SUCCESS|FAILED|CANCELLED`, and `finalizationState` records whether
+  `PENDING â†’ SUCCESS|FAILED|CANCELLED`, and `finalizationState` records whether
   the order/cart side effects are applied. The transaction path commits
   `COMPLETE` with the status change. The development-only standalone fallback
   claims `APPLYING`, applies idempotent writes, then marks `COMPLETE`; startup
@@ -2172,7 +2194,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
 - **`/menus` layout (2026-11-27):** Desktop uses a fixed 220px / 240px / 260px
   sidebar at `lg` / `xl` / `2xl`, with the content filling the remaining
   space. The dish grid is 3 columns at `lg` and 4 at `xl`, so the price and
-  fixed 88px stepper do not crowd at 1024–1279px.
+  fixed 88px stepper do not crowd at 1024â€“1279px.
 
 - **Select dropdown positioning (2026-11-25):** The shared
   `components/ui/select.tsx` defaults `SelectContent` to `position="popper"`
@@ -2277,7 +2299,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Added badges (popular, new, free delivery) as small corner boxes, heart icon overlays, and improved typography for name/rating/cuisine.
   - Optimized layout for mobile-first responsiveness with increased spacing between vertical cards.
 
-- `20-Login.md` — Full implementation:
+- `20-Login.md` â€” Full implementation:
   - Created elegant and modern dedicated portal pages for Restaurant Owners (`/restaurant/login` and `/restaurant/register`) and Administrators (`/admin/login`).
   - Implemented premium user interface designs utilizing shadcn/ui components (`Card`, `Input`, `Label`, `Select`, `Checkbox`) alongside custom layouts and vibrant culinary/server backgrounds.
   - Retained the existing, familiar customer login/signup layouts at `/login` and `/register`, and introduced a sleek, professional portal switcher footer to both views, linking all three gateways seamlessly.
@@ -2287,7 +2309,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Modified the header `Navbar` component (desktop and mobile responsive) to direct the "Become a Partner" action specifically to `/restaurant/register`.
   - Confirmed 100% clean compilation across all new routes and components with zero build or TypeScript errors.
 
-- `21-restaurant-public-page.md` — Full implementation:
+- `21-restaurant-public-page.md` â€” Full implementation:
   - Created a deep, high-fidelity public restaurant portal (`src/pages/RestaurantPublic.tsx`) loaded with rich merchant profiles (name, logo, rating, and delivery stats).
   - Integrated an interactive category-filterable shopping menu grid utilizing `localStorage` cart caching and dynamic window notifications to automatically update the global navigation badge.
   - Implemented an elegant Live Coordinate Satellite Grid Compass Map tracking HUD with reactive zoom indicators and WGS 84 spatial references.
@@ -2318,7 +2340,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
     - Unified restaurant card spacing on the homescreen (`src/components/restaurants.tsx`) on both desktop and mobile to use the **`gap-5`** grid layout, matching the exact spacing of the menus catalog page (mobile list gap reduced from a massive `gap-14` to `gap-5`).
     - Tightened spacing between the homepage sections (Searchbar, Quick Categories, and Popular Restaurants) on both mobile and desktop viewports, reducing vertical separation to build a gorgeous, premium, cohesive vertical flow.
 
-- `22-login-wiring.md` — Full implementation:
+- `22-login-wiring.md` â€” Full implementation:
   - Created centralized API client (`apiClient.ts`) ensuring `credentials: "include"` is supplied for secure HTTP-only cookie sessions.
   - Developed centralized `auth.api.ts` module with standard `login`, `register`, `logout`, and `getMe` requests.
   - Implemented robust `AuthContext` to manage and synchronize global user, role, and loading state across the application tree.
@@ -2327,23 +2349,23 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Configured layout router to wrap all dashboards and sensitive checkout pipelines in protected guards.
   - Re-wired Customer, Partner, and Admin Login/Signup forms away from local storage stubs and successfully mapped to synchronous backend operations.
   - Dynamically altered mobile and desktop Navbar links rendering contextual dashboard navigation depending on the authenticated role.
-- 404 Not Found Page — Implementation:
+- 404 Not Found Page â€” Implementation:
   - Created a visually premium, responsive `NotFound` page (`frontend/src/pages/NotFound.tsx`).
   - Styled with custom Lucide icons (`AlertCircle`) and Tailwind classes.
   - Wired into `frontend/src/routes/index.tsx` as a catch-all route (`*`) underneath the global Layout for maximum consistency.
-- `23-register.md` — Full implementation:
+- `23-register.md` â€” Full implementation:
   - Extended `AuthContext` to provide distinct `registerCustomer` and `registerRestaurant` methods.
   - Implemented Customer Registration flow mapping to backend endpoint. Removed auto-login and redirected to login page on success. Added password confirmation validation.
   - Implemented Restaurant Owner Registration multi-step flow mapping to user and restaurant backend endpoints securely. Removed auto-login at the end and redirected to partner login on success. Added password confirmation validation.
   - Implemented Role-Based Login Redirection routing customers to `/`, restaurant owners to `/restaurant-dashboard`, and admins to `/admin-dashboard`.
   - Fixed application-wide Logout redirection to specifically route to the `/login` portal.
 
-- **Bug Fix — Restaurant Registration (`POST /restaurant`):**
-  - **Root Cause:** `backend/src/server.ts` was mounting the restaurant **owner** route handler (`restaurantRoutes`) at `/api/restaurants` (plural), but the frontend `AuthContext.registerRestaurant()` was calling `apiClient('/restaurant', ...)` (singular). This path mismatch caused Express to never match the `POST /restaurant` endpoint, returning the Vite HTML fallback page instead of JSON — which produced the `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` error on the frontend.
+- **Bug Fix â€” Restaurant Registration (`POST /restaurant`):**
+  - **Root Cause:** `backend/src/server.ts` was mounting the restaurant **owner** route handler (`restaurantRoutes`) at `/api/restaurants` (plural), but the frontend `AuthContext.registerRestaurant()` was calling `apiClient('/restaurant', ...)` (singular). This path mismatch caused Express to never match the `POST /restaurant` endpoint, returning the Vite HTML fallback page instead of JSON â€” which produced the `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` error on the frontend.
   - **Fix:** Changed the mount path in `server.ts` from `app.use('/api/restaurants', restaurantRoutes)` to `app.use('/api/restaurant', restaurantRoutes)`. The public discovery routes (`restaurantsRoutes`) remain correctly mounted at `/api/restaurants`.
   - **Verified:** End-to-end test confirmed user (`restaurantOwner` role) and linked restaurant record are correctly created in MongoDB. Frontend redirects to partner login on success.
 
-- User Dashboard Polish & Feature Completion — Full implementation:
+- User Dashboard Polish & Feature Completion â€” Full implementation:
   - **Address Management:** Integrated full CRUD functionality into the `SavedAddresses` dashboard tab using the backend `/api/addresses` endpoint via a new API client.
   - **Dashboard Overview:** Redesigned the primary `?tab=personal` view into a unified `DashboardOverview` grid rendering the user's Personal Info, Default Address card, and top 3 Recent Orders spanning full-width below.
   - **Safe Deletions:** Engineered a reusable `ConfirmDeleteDialog` component powered by shadcn/ui. Wrapped all destructive dashboard actions (removing addresses, payment methods, notifications) inside this protected dialog to prevent accidental clicks.
@@ -2351,7 +2373,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Footer & Static Pages:** Constructed a unified `InfoPages.tsx` template engine and generated 11 responsive, highly-styled static pages (About Us, Careers, Contact, FAQs, Privacy Policy, etc.). Stripped dead anchor tags (`href="#"`) and the "Track Order" link from the Footer, replacing them with functional router `<Link>` elements mapped to the new info pages.
   - **Login UX Polish:** Integrated password visibility eye/eye-off toggle triggers across all login portal interfaces and resolved low-contrast text visibility bugs on authentication failure toasts.
 
-- `25-Restaurant-dashboard.md` — Full API & Category Wiring Implementation:
+- `25-Restaurant-dashboard.md` â€” Full API & Category Wiring Implementation:
   - **Settings UI & Sync:** Resolved schema mismatch by adding `state` to Zod validators on the backend, enabling successful profile updates.
   - **Change Password Card:** Integrated inline Change Password functionality within the Settings dashboard tab, complete with visibility toggle controls and clientside validation checks.
   - **Category Endpoint:** Created Category DB model, service methods, controllers, and Express routes scoped to the restaurant owner. Enabled unique categories per restaurant.
@@ -2363,20 +2385,20 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Safe Category Deletion:** Added validation checks to category deletion, preventing users from opening the confirmation dialog for non-empty categories. Shows a warning toast message directly when clicked.
   - **Settings Panel Optimizations:** Removed the redundant "Reset" button and implemented dirty-state tracking (`hasChanges`) on the restaurant settings profile form to disable the "Save Changes" button unless actual edits exist.
   - **Menu Editor Optimizations:** Added tracking for the original fields of menu items during edits to disable the "Update Item" button unless changes are made to the item's name, price, description, category, or a new image is selected.
-- **Bug Fix — Category Soft-Delete / Re-create Conflict:**
+- **Bug Fix â€” Category Soft-Delete / Re-create Conflict:**
   - **Root Cause:** `Category` deletion was a soft-delete (`isActive: false`), but the unique MongoDB index on `{ restaurantId, name }` still held the document. `createCategory` queried without filtering by `isActive`, so it found the soft-deleted record and incorrectly threw `'Category with this name already exists'`. Same issue existed in `updateCategory`'s rename uniqueness check.
-  - **Fix — `createCategory`:** Now checks `isActive`. If a same-named record exists but is inactive, it is **reactivated** (and its description updated if provided) instead of throwing an error.
-  - **Fix — `updateCategory`:** Added `isActive: true` to the rename uniqueness query so renaming a category to a previously-deleted name is no longer blocked.
-  - Both backend changes verified with `npx tsc --noEmit` — zero errors.
+  - **Fix â€” `createCategory`:** Now checks `isActive`. If a same-named record exists but is inactive, it is **reactivated** (and its description updated if provided) instead of throwing an error.
+  - **Fix â€” `updateCategory`:** Added `isActive: true` to the rename uniqueness query so renaming a category to a previously-deleted name is no longer blocked.
+  - Both backend changes verified with `npx tsc --noEmit` â€” zero errors.
 
-- `25-Restaurant-dashboard.md` — Nested routing, order lifecycle and menu contract completion:
+- `25-Restaurant-dashboard.md` â€” Nested routing, order lifecycle and menu contract completion:
   - **Routing:** Replaced the tab-based `/restaurant-dashboard` shell with nested routes:
     `/restaurant/dashboard`, `/orders`, `/menu`, `/history`, `/settings`.
     The legacy `/restaurant-dashboard` path now redirects to `/restaurant/dashboard`.
     Login, navbar and sidebar/mobile navigation links were updated.
   - **Layout:** `RestaurantDashboard` is now a layout with `<Outlet />`, route-derived breadcrumbs, `NavLink` active states and a working Quick Create flow (`/restaurant/dashboard/menu?create=1`).
-  - **Order contract:** The API keeps lowercase statuses; the UI displays uppercase labels (`placed` → PENDING, `out_for_delivery` → HANDED_OFF). `created` orders are excluded from the owner order list.
-  - **Order lifecycle:** `accept` now moves `placed` → `accepted`; a separate "Start Preparing" action moves `accepted` → `preparing`. Status updates enforce `accepted → preparing → out_for_delivery → delivered` and reject invalid transitions.
+  - **Order contract:** The API keeps lowercase statuses; the UI displays uppercase labels (`placed` â†’ PENDING, `out_for_delivery` â†’ HANDED_OFF). `created` orders are excluded from the owner order list.
+  - **Order lifecycle:** `accept` now moves `placed` â†’ `accepted`; a separate "Start Preparing" action moves `accepted` â†’ `preparing`. Status updates enforce `accepted â†’ preparing â†’ out_for_delivery â†’ delivered` and reject invalid transitions.
   - **Reject reasons:** Added optional `rejectionReason` / `rejectionNote` to the `Order` model and reject validation (`{ reason, note? }`). The reject dialog now uses predefined reasons plus an optional note, and the values persist in order history.
   - **Order data:** `GET /restaurant/orders` now populates the customer (`name email phone`), sorts newest first and returns the populated customer from accept/reject/status mutations.
   - **Menu visibility:** Added approved owner-scoped `GET /menus/me` returning all items including sold-out ones. Added `isDeleted` to `MenuItem` so soft-deleted items stay hidden while sold-out items remain editable.
@@ -2388,10 +2410,10 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - **Settings:** Fixed the Axios-style `error.response` bug (the client throws `ApiError`), added inline validation for profile/address/password, preserved form data on failure and added skeleton loading.
   - **Docs:** Updated `context/frontend-architecture.md`, `context/backend-architecture.md`, `backend-routes.md` and `context/features/25-Restaurant-dashboard.md`.
   - **Verification:** Backend `npx tsc --noEmit` clean; frontend `npx tsc -b --noEmit` clean; `npm run build` succeeds.
-  - **Manual API smoke test:** Verified owner order listing with populated customer, `accept → preparing → out_for_delivery → delivered`, reject reason/note persistence, invalid transition rejection (400), `GET /menus/me` including sold-out items, multipart `isAvailable=true/false`, and public menu 404 for sold-out items. Temporary test orders were removed afterward.
+  - **Manual API smoke test:** Verified owner order listing with populated customer, `accept â†’ preparing â†’ out_for_delivery â†’ delivered`, reject reason/note persistence, invalid transition rejection (400), `GET /menus/me` including sold-out items, multipart `isAvailable=true/false`, and public menu 404 for sold-out items. Temporary test orders were removed afterward.
   - **Lint cleanup:** Removed all `react-hooks/set-state-in-effect` errors from the new dashboard files by deferring initial loads into async effects, deriving dialog/category state instead of syncing it in effects, and remounting dialog forms through keys. Targeted ESLint on the new dashboard files is clean. The full frontend lint still reports pre-existing errors in unrelated files.
 
-- `26-admin-dashboard.md` — Full API-backed admin dashboard:
+- `26-admin-dashboard.md` â€” Full API-backed admin dashboard:
   - **Backend:** Added `GET /admin/orders` (paginated, status/restaurant/date/search filters, populated customer and restaurant, excludes `created`), `GET /admin/stats` (all-time totals, range totals, zero-filled daily UTC series, status breakdown, top restaurants by delivered revenue) and enhanced `GET /admin/restaurants` (owner population, `search`, `isActive`). `PUT /users/:id` now rejects self role/`isActive` changes with `400`. No new models or schemas; `POST /admin/restaurants` was not implemented.
   - **Data layer:** Added `api/admin.api.ts` plus `useAdminStats`, `useAdminOrders`, `useAdminRestaurants` and `useAdminUsers` hooks. Hooks own fetching/mutations; pages own filter and URL state. Admin list filters are stored in URL search params, and admin 401s redirect to `/admin/login`.
   - **Routing:** `/admin/dashboard` is now a nested layout with `<Outlet />`; child routes are `restaurants`, `orders`, `users`, `analytics` and `settings`. Legacy `/admin-dashboard` redirects to `/admin/dashboard`. The admin area uses route-aware `NavLink`s in `AdminSidebar` and a mobile bottom nav, and admin login/navbar links were updated.
@@ -2466,3 +2488,17 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   `md:-mt-16 md:pt-16` so its background/image sits behind the 64px sticky
   navbar.
 - **Hero description spacing:** Added top margin to the desktop description to create more room beneath the headline underline.
+
+- **App promo reference match (2026-12-01):** Updated only the landing page app promo section to use a compact wide cream layout, angled cropped phone mockup, more prominent lower delivery-art backdrop, and tighter title/copy/store badge spacing to match the supplied design. Footer was left untouched.
+
+- **App promo bottom corners:** Added a visible dark outline along the promo section’s lower edge and rounded corners so the bottom curve reads against the surrounding page background. Footer remains untouched.
+
+- **App promo edge correction:** Removed the rounded bottom and outline treatment after comparing with the supplied reference; the promo now ends in a straight edge above the existing footer.
+
+- **Promo skyline and delivery route:** Refined the promo art with a varied warm-toned city skyline, an angular dashed route beginning at the section’s bottom edge and leading to the location marker, and a smaller pin icon.
+
+- **Promo delivery route curve:** Replaced the angular route with a continuous dashed, rising curve ending at the small location pin, matching the supplied promo reference.
+
+- **Promo route endpoint spacing:** Shortened the dashed curve so it stops before the location pin, leaving the visible gap shown in the latest reference.
+
+- **Promo route shortened:** Pulled back the final curve segment further to leave a larger visible gap before the pin, as requested.

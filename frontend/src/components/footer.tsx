@@ -70,11 +70,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export const Footer = () => {
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+
   return (
-    <footer className="w-full mt-12">
+    <footer className={isHome ? "w-full" : "w-full mt-12"}>
       {/* Part 1: Location & Currency Selector */}
       <div className="bg-background border-t border-b border-muted">
         <div className="container mx-auto px-4 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">

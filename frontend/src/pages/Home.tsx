@@ -2,6 +2,7 @@ import { HeroSection } from "@/components/hero-section";
 import { Categories } from "@/components/categories";
 import { Restaurants } from "@/components/restaurants";
 import { WhyChooseUs } from "@/components/why-choose-us";
+import { AppPromo } from "@/components/app-promo";
 
 export default function Home() {
   return (
@@ -10,6 +11,7 @@ export default function Home() {
       <Categories />
       <Restaurants />
       <WhyChooseUs />
+      <AppPromo />
     </main>
   );
 }
