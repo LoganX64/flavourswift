@@ -67,10 +67,14 @@ const YoutubeIcon = ({ className }: { className?: string }) => (
 
 export const Footer = () => {
   const { pathname } = useLocation();
-  const isHome = pathname === "/";
+  const hasCreamBandAbove = pathname === "/" || pathname === "/about";
 
   return (
-    <footer className={isHome ? "w-full bg-[#FFF4E8]" : "w-full mt-12 bg-background"}>
+    <footer
+      className={
+        hasCreamBandAbove ? "w-full bg-[#FFF4E8]" : "w-full mt-12 bg-background"
+      }
+    >
       {/* Wavy top edge transitioning into dark charcoal footer */}
       <svg
         aria-hidden="true"

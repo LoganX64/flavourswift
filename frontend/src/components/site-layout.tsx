@@ -7,14 +7,20 @@ import { Toaster } from '@/components/ui/sonner';
 
 export function SiteLayout() {
   const { pathname } = useLocation();
-  // The home page ends in the app promo band, which must run straight into the
-  // footer, so it opts out of the mobile bottom spacing.
-  const isHome = pathname === '/';
+  // Pages ending in a cream promo/showcase band run straight into the footer
+  // (which already adds mobile bottom-nav clearance), so they opt out of main pb-16.
+  const hasSeamlessFooter = pathname === '/' || pathname === '/about';
 
   return (
     <div className="flex flex-col min-h-screen">
       <Navbar />
-      <main className={isHome ? 'flex-1' : 'flex-1 pb-16 md:pb-0'}>
+      <main
+        className={
+          hasSeamlessFooter
+            ? 'flex flex-1 flex-col'
+            : 'flex flex-1 flex-col pb-16 md:pb-0'
+        }
+      >
         <RouteErrorBoundary>
           <Outlet />
         </RouteErrorBoundary>

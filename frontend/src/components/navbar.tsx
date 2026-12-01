@@ -156,7 +156,8 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
 
   const isHome = pathname === "/";
-  const overHero = isHome && !scrolled;
+  const isAbout = pathname === "/about";
+  const overHero = (isHome || isAbout) && !scrolled;
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
@@ -206,7 +207,11 @@ export function Navbar() {
     <header
       className={cn(
         "sticky top-0 z-50 w-full transition-colors duration-300",
-        overHero ? "bg-transparent" : "bg-background"
+        overHero
+          ? isHome
+            ? "bg-background md:bg-transparent"
+            : "bg-transparent"
+          : "bg-background"
       )}
     >
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">

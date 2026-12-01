@@ -15,6 +15,34 @@ change.
 
 ## Completed
 
+- About Us (`/about`) page redesign — UI change:
+  - Rebuilt `AboutUs` in `frontend/src/pages/InfoPages.tsx` to match the
+    supplied reference: a warm `#FFF6EC` hero with `About FlavorSwift`, spark
+    burst, hand-drawn underline, right-bleeding `/assets/steaming-biryani-feast.webp`,
+    and wavy white transition; an `Our Story` split featuring
+    `/assets/Speedy Orange Food Delivery Rider.png` over an offset `#F97316`
+    accent frame and the `"Great food. Greater convenience."` pill; an
+    `Our Mission` 3-pillar row (`Delight Food Lovers`, `Deliver with Speed`,
+    `Build Trust`) with soft `#FFEAD5` icon badges, vertical dividers, and a
+    subtle `#FFF6EC` wave; and a bottom `#FFF4E8` `Why Choose FlavorSwift?`
+    section with checklist, `Order Now` button (`/menus`), spark bursts, and
+    `/assets/ultimate-fast-casual-feast.webp` (1200×600 WebP generated from
+    `Ultimate Fast-Casual Feast.png`, keeping the original PNG untouched).
+  - Updated `frontend/src/components/navbar.tsx` (`overHero` includes `/about`
+    with `bg-transparent` before scroll, and `AboutUs` hero uses `-mt-16 pt-16`)
+    so the warm `#FFF6EC` hero + biryani background extends cleanly behind
+    the sticky navbar on `/about` without changing any navbar links or logo.
+  - Updated `frontend/src/components/footer.tsx` and
+    `frontend/src/components/site-layout.tsx` (`flex flex-1 flex-col` on
+    `<main>`) so `/about` shares the seamless cream-to-dark-footer transition
+    with zero white gap or extra mobile `pb-16`.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `src/pages/InfoPages.tsx`, `src/components/navbar.tsx`,
+    `src/components/footer.tsx`, and `src/components/site-layout.tsx`, and
+    `pnpm run build` pass; headless Edge screenshots of `vite preview` at
+    `1440px` confirmed the transparent cream navbar, all sections/images, and
+    the seamless cream-to-footer wave.
+
 - Home & sitewide Footer redesign — UI change:
   - Updated `frontend/src/components/footer.tsx` (`Footer`) to match the
     wavy dark charcoal (`#262324`) footer design while preserving the
