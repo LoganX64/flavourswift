@@ -15,6 +15,21 @@ change.
 
 ## Completed
 
+- Home & sitewide Footer redesign — UI change:
+  - Updated `frontend/src/components/footer.tsx` (`Footer`) to match the
+    wavy dark charcoal (`#262324`) footer design while preserving the
+    existing `FlavorSwift` logo (`UtensilsCrossed` badge + `FlavorSwift`),
+    tagline, social icons, link columns (`Company`, `For Customers`, `Legal`),
+    and bottom copyright/credit row.
+  - Removed the top white `Deliver to` / `$ USD` dropdown strip so the wavy
+    `#262324` top edge meets `AppPromo`'s `#FFF4E8` backdrop directly on `/`
+    (and `bg-background` on other routes), with `pb-16 md:pb-0` so the
+    bottom row clears the mobile bottom navigation bar.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `src/components/footer.tsx`, and `pnpm run build` pass; headless Edge
+    screenshot of `vite preview` at 1440px confirmed the wavy top edge, dark
+    charcoal palette, preserved logo/columns, and bottom divider row.
+
 - Home bottom "Get the FlavorSwift App" promo section — UI change:
   - Rebuilt `frontend/src/components/app-promo.tsx` (`AppPromo`) to match the
     supplied reference while leaving `frontend/src/components/footer.tsx`

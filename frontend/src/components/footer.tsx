@@ -1,4 +1,5 @@
-import { MapPin, Globe, ChevronDown, UtensilsCrossed } from "lucide-react";
+import { UtensilsCrossed } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
 // Custom SVG Icons for Brands (since lucide-react removed brand icons)
 const FacebookIcon = ({ className }: { className?: string }) => (
@@ -63,109 +64,70 @@ const YoutubeIcon = ({ className }: { className?: string }) => (
     <path d="m10 15 5-3-5-3z" />
   </svg>
 );
-import { Button } from "./ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Link, useLocation } from "react-router-dom";
 
 export const Footer = () => {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
 
   return (
-    <footer className={isHome ? "w-full" : "w-full mt-12"}>
-      {/* Part 1: Location & Currency Selector */}
-      <div className="bg-background border-t border-b border-muted">
-        <div className="container mx-auto px-4 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto flex items-center justify-between gap-2 border-muted-foreground/20 hover:bg-muted/50"
-              >
-                <div className="flex items-center gap-2">
-                  <MapPin className="size-4 text-muted-foreground" />
-                  <span className="font-normal text-muted-foreground">
-                    Deliver to:
-                  </span>
-                  <span className="font-medium">New York, NY 10001</span>
-                </div>
-                <ChevronDown className="size-4 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-75">
-              <DropdownMenuItem>Current Location</DropdownMenuItem>
-              <DropdownMenuItem>New York, NY 10001</DropdownMenuItem>
-              <DropdownMenuItem>Los Angeles, CA 90001</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <footer className={isHome ? "w-full bg-[#FFF4E8]" : "w-full mt-12 bg-background"}>
+      {/* Wavy top edge transitioning into dark charcoal footer */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 24"
+        preserveAspectRatio="none"
+        className="block h-4 w-full sm:h-5"
+      >
+        <path
+          d="M0 12C120 4 240 18 360 10C480 2 600 16 720 9C840 2 960 17 1080 10C1200 3 1320 16 1440 8V24H0Z"
+          fill="#262324"
+        />
+      </svg>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto flex items-center justify-between gap-2 border-muted-foreground/20 hover:bg-muted/50"
-              >
-                <div className="flex items-center gap-2">
-                  <Globe className="size-4 text-muted-foreground" />
-                  <span className="font-medium">$ USD (United States)</span>
-                </div>
-                <ChevronDown className="size-4 opacity-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-50">
-              <DropdownMenuItem>$ USD (United States)</DropdownMenuItem>
-              <DropdownMenuItem>€ EUR (Europe)</DropdownMenuItem>
-              <DropdownMenuItem>£ GBP (United Kingdom)</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      {/* Part 2: Main Footer */}
-      <div className="bg-footer-bg text-foreground">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+      {/* Main Footer */}
+      <div className="bg-[#262324] pb-16 text-neutral-100 md:pb-0">
+        <div className="container mx-auto px-4 pb-8 pt-7 sm:px-6 md:pt-8 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-[1.45fr_1fr_1fr_1fr] lg:gap-12">
             {/* Column 1: Brand & Social */}
-            <div className="flex flex-col gap-6">
-              <Link to="/" className="flex items-center gap-2">
-                <div className="bg-primary p-1.5 rounded-md">
+            <div className="flex flex-col gap-5">
+              <Link to="/" className="flex w-fit items-center gap-2">
+                <div className="rounded-md bg-primary p-1.5">
                   <UtensilsCrossed className="size-6 text-primary-foreground" />
                 </div>
-                <span className="text-xl font-bold font-heading text-[#F97316]">
+                <span className="font-heading text-xl font-bold text-[#F97316]">
                   FlavorSwift
                 </span>
               </Link>
-              <p className="text-muted-foreground text-sm">
+              <p className="max-w-xs text-sm leading-relaxed text-neutral-300">
                 Eat what you love, where you love, when you love. Find the local
                 flavors you crave, all at the tap of a button.
               </p>
-              <div className="flex gap-4">
+              <div className="flex items-center gap-3">
                 <a
                   href="#"
-                  className="bg-foreground/5 hover:bg-primary hover:text-primary-foreground transition-colors p-2 rounded-full text-foreground"
+                  aria-label="Facebook"
+                  className="rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-[#F97316] hover:text-white"
                 >
                   <FacebookIcon className="size-4" />
                 </a>
                 <a
                   href="#"
-                  className="bg-foreground/5 hover:bg-primary hover:text-primary-foreground transition-colors p-2 rounded-full text-foreground"
+                  aria-label="Twitter"
+                  className="rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-[#F97316] hover:text-white"
                 >
                   <TwitterIcon className="size-4" />
                 </a>
                 <a
                   href="#"
-                  className="bg-foreground/5 hover:bg-primary hover:text-primary-foreground transition-colors p-2 rounded-full text-foreground"
+                  aria-label="Instagram"
+                  className="rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-[#F97316] hover:text-white"
                 >
                   <InstagramIcon className="size-4" />
                 </a>
                 <a
                   href="#"
-                  className="bg-foreground/5 hover:bg-primary hover:text-primary-foreground transition-colors p-2 rounded-full text-foreground"
+                  aria-label="YouTube"
+                  className="rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-[#F97316] hover:text-white"
                 >
                   <YoutubeIcon className="size-4" />
                 </a>
@@ -174,14 +136,14 @@ export const Footer = () => {
 
             {/* Column 2: Company */}
             <div>
-              <h4 className="font-bold mb-4 font-heading text-lg text-foreground">
+              <h4 className="mb-3.5 font-heading text-base font-bold text-white">
                 Company
               </h4>
-              <ul className="flex flex-col gap-3 text-sm text-muted-foreground">
+              <ul className="flex flex-col gap-2.5 text-sm text-neutral-300">
                 <li>
                   <Link
                     to="/about"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     About Us
                   </Link>
@@ -189,7 +151,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/careers"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Careers
                   </Link>
@@ -197,7 +159,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/contact"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Contact
                   </Link>
@@ -205,7 +167,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/blog"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Blog
                   </Link>
@@ -215,14 +177,14 @@ export const Footer = () => {
 
             {/* Column 3: For Customers */}
             <div>
-              <h4 className="font-bold mb-4 font-heading text-lg text-foreground">
+              <h4 className="mb-3.5 font-heading text-base font-bold text-white">
                 For Customers
               </h4>
-              <ul className="flex flex-col gap-3 text-sm text-muted-foreground">
+              <ul className="flex flex-col gap-2.5 text-sm text-neutral-300">
                 <li>
                   <Link
                     to="/support"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Support
                   </Link>
@@ -230,7 +192,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/safety"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Safety Concerns
                   </Link>
@@ -238,7 +200,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/faq"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     FAQs
                   </Link>
@@ -248,14 +210,14 @@ export const Footer = () => {
 
             {/* Column 4: Legal */}
             <div>
-              <h4 className="font-bold mb-4 font-heading text-lg text-foreground">
+              <h4 className="mb-3.5 font-heading text-base font-bold text-white">
                 Legal
               </h4>
-              <ul className="flex flex-col gap-3 text-sm text-muted-foreground">
+              <ul className="flex flex-col gap-2.5 text-sm text-neutral-300">
                 <li>
                   <Link
                     to="/privacy"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Privacy Policy
                   </Link>
@@ -263,7 +225,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/terms"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Terms of Service
                   </Link>
@@ -271,7 +233,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/cookies"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Cookie Policy
                   </Link>
@@ -279,7 +241,7 @@ export const Footer = () => {
                 <li>
                   <Link
                     to="/accessibility"
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-[#F97316]"
                   >
                     Accessibility
                   </Link>
@@ -288,7 +250,7 @@ export const Footer = () => {
             </div>
           </div>
 
-          <div className="border-t border-foreground/10 mt-12 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
+          <div className="mt-9 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-neutral-300 sm:flex-row sm:text-sm">
             <p>
               &copy; {new Date().getFullYear()} FlavorSwift. All rights
               reserved.
