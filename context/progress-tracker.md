@@ -28,6 +28,30 @@ change.
     ESLint on `src/components/restaurants.tsx` and
     `src/components/categories.tsx` pass.
 
+- Page scrollbar hidden (all viewports) — UI change:
+  - `frontend/src/index.css`: the page-level vertical scrollbar is now hidden
+    on every viewport via the base `html` rule (`scrollbar-width: none`,
+    `-ms-overflow-style: none`, `scrollbar-gutter: auto`) plus
+    `html::-webkit-scrollbar { display: none }`. Scrolling itself is unchanged
+    (touch/trackpad/wheel/keyboard).
+  - Removed the earlier mobile-only `@media (max-width: 767px)` block and the
+    now-redundant `html:has(body[data-scroll-locked])` override; with a
+    zero-width scrollbar the Radix/react-remove-scroll compensation is 0, so
+    overlays no longer shift or shrink the page. The overlay comment in the
+    file was updated to describe the new behavior.
+  - **Verification:** frontend `pnpm run build` passes (existing chunk-size
+    warnings only).
+
+- Mobile page scrollbar hidden — UI change:
+  - `frontend/src/index.css`: added a `@media (max-width: 767px)` block that
+    hides the page-level vertical scrollbar (`scrollbar-width: none`,
+    `::-webkit-scrollbar { display: none }`, `-ms-overflow-style: none`) and
+    sets `scrollbar-gutter: auto` at that width. The page stays vertically
+    scrollable; only the visible track/pill at the right edge is removed.
+    Desktop scrollbar and the overlay scroll-lock compensation are untouched.
+  - **Verification:** frontend `pnpm run build` passes (existing chunk-size
+    warnings only).
+
 - Mobile navbar simplification — UI change:
   - `frontend/src/components/navbar.tsx`: removed the cart and profile icon
     buttons from the mobile header row, leaving only the hamburger menu on the

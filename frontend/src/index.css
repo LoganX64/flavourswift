@@ -125,9 +125,21 @@
 
   html {
     @apply font-sans;
-    /* Always reserve the vertical scrollbar gutter so pages whose height
-       changes (e.g. switching order pages) never shift horizontally. */
-    scrollbar-gutter: stable;
+    /*
+     * Hide the page-level scrollbar on every viewport. The page still scrolls
+     * via touch, trackpad, wheel, and keyboard; only the visible track/pill is
+     * removed. No gutter is reserved (there is no scrollbar width left), so
+     * pages whose height changes never shift horizontally either.
+     */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-gutter: auto;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   a,
@@ -140,14 +152,9 @@
 /*
  * Radix overlays (dropdowns, dialogs, sheets, selects) use react-remove-scroll,
  * which hides the page scrollbar and adds `margin-right: <scrollbar-width>` to
- * <body> to compensate. Because `html` permanently reserves the gutter with
- * `scrollbar-gutter: stable`, that margin double-compensates and the whole page
- * visibly shrinks/shifts while an overlay is open. Drop the reserved gutter for
- * the duration of the scroll lock so the compensation is correct again.
+ * <body> to compensate. The page scrollbar is already hidden (width 0), so that
+ * margin is 0 and nothing shifts while an overlay is open.
  */
-html:has(body[data-scroll-locked]) {
-  scrollbar-gutter: auto;
-}
 
 /* Sonner Toast High-Contrast Overrides */
 [data-sonner-toast] {
