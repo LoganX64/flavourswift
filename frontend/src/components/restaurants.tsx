@@ -54,6 +54,16 @@ export const Restaurants = () => {
     pincode: location?.pincode,
   });
 
+  const seeAllButton = (
+    <Button
+      onClick={() => navigate("/restaurants")}
+      variant="ghost"
+      className="flex h-auto items-center gap-1 p-0 font-bold text-primary underline decoration-2 underline-offset-4 hover:bg-transparent hover:text-primary-hover"
+    >
+      See All <ArrowRight className="size-4" />
+    </Button>
+  );
+
   return (
     <section
       id="restaurants"
@@ -80,13 +90,10 @@ export const Restaurants = () => {
               ? `Delivering to ${location.label}`
               : "Restaurants You'll Love"}
           </p>
-          <Button
-            onClick={() => navigate("/restaurants")}
-            variant="ghost"
-            className="mt-3 flex h-auto items-center gap-1 p-0 font-bold text-primary underline decoration-2 underline-offset-4 hover:bg-transparent hover:text-primary-hover md:absolute md:right-0 md:top-1/2 md:mt-0 md:-translate-y-1/2"
-          >
-            See All <ArrowRight className="size-4" />
-          </Button>
+          {/* Mobile places the "See All" link at the end of the section */}
+          <div className="hidden md:absolute md:right-0 md:top-1/2 md:block md:-translate-y-1/2">
+            {seeAllButton}
+          </div>
         </div>
       </div>
 
@@ -136,6 +143,9 @@ export const Restaurants = () => {
           </div>
         </>
       )}
+
+      {/* Mobile: end-of-section "See All" link */}
+      <div className="mt-6 flex justify-center md:hidden">{seeAllButton}</div>
     </section>
   );
 };

@@ -416,33 +416,8 @@ export function Navbar() {
             </DropdownMenu>
           </div>
 
-          {/* Mobile Profile & Sandwich - Right */}
-          <div className="md:hidden flex items-center gap-1">
-            <Button variant="ghost" size="icon" asChild className="relative">
-              {cartLink}
-            </Button>
-
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/profile">
-                {isAuthenticated ? (
-                  <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-[10px] font-extrabold text-primary ring-1 ring-primary/15">
-                    {user?.profileImage ? (
-                      <img
-                        src={user.profileImage}
-                        alt=""
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      getInitials(user?.name)
-                    )}
-                  </span>
-                ) : (
-                  <UserCircle className="size-6" />
-                )}
-                <span className="sr-only">Profile</span>
-              </Link>
-            </Button>
-
+          {/* Mobile Sandwich - Right (cart/profile live in the bottom nav) */}
+          <div className="md:hidden flex items-center">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon">

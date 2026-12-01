@@ -15,6 +15,28 @@ change.
 
 ## Completed
 
+- Home mobile layout polish — UI change:
+  - `frontend/src/components/categories.tsx`: the Popular Cuisines scroll
+    arrows are now desktop-only (`hidden md:flex` on the arrow group), so
+    mobile relies on native horizontal swipe without the chevron buttons.
+  - `frontend/src/components/restaurants.tsx`: the "See All" link was
+    extracted into a shared `seeAllButton` element; the desktop header
+    placement (absolute right of the heading) is unchanged, while on mobile
+    the link now renders once at the end of the section, centered below the
+    restaurant list.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit` and targeted
+    ESLint on `src/components/restaurants.tsx` and
+    `src/components/categories.tsx` pass.
+
+- Mobile navbar simplification — UI change:
+  - `frontend/src/components/navbar.tsx`: removed the cart and profile icon
+    buttons from the mobile header row, leaving only the hamburger menu on the
+    right. Cart and profile stay reachable on mobile via the bottom
+    navigation (`frontend/src/components/bottom-nav.tsx`) and the drawer
+    (`/profile` link and account section). Desktop header unchanged.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit` and targeted
+    ESLint on `src/components/navbar.tsx` pass.
+
 - About Us (`/about`) page redesign — UI change:
   - Rebuilt `AboutUs` in `frontend/src/pages/InfoPages.tsx` to match the
     supplied reference: a warm `#FFF6EC` hero with `About FlavorSwift`, spark

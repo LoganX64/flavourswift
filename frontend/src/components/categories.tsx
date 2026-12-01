@@ -101,7 +101,7 @@ export const Categories = () => {
           </p>
 
           {hasOverflow && (
-            <div className="mt-3 flex items-center gap-2 md:absolute md:right-0 md:top-1/2 md:mt-0 md:-translate-y-1/2">
+            <div className="mt-3 hidden items-center gap-2 md:absolute md:right-0 md:top-1/2 md:mt-0 md:flex md:-translate-y-1/2">
               <Button
                 variant="ghost"
                 size="icon"
