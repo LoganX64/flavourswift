@@ -97,22 +97,25 @@ is an unknown config, run `npx tsx src/scripts/seed-demo.ts --reset` from
 
 ### Demo logins
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| Customer | `demo.customer@flavorswift.test` | `DemoCustomer123!` |
-| Restaurant owner (primary) | `demo.owner@flavorswift.test` | `DemoOwner123!` |
-| Admin | provisioned privately | not published |
+| Role                       | Email                            | Password           |
+| :------------------------- | :------------------------------- | :----------------- |
+| Customer                   | `demo.customer@flavorswift.test` | `DemoCustomer123!` |
+| Restaurant owner (primary) | `demo.owner@flavorswift.test`    | `DemoOwner123!`    |
+| Admin                      | provisioned privately            | not published      |
 
 Seed-only owners (not shown on the login card):
 
-| Restaurant | Email | Password |
-| :--- | :--- | :--- |
-| Bella Napoli | `demo.owner.bella@flavorswift.test` | `DemoOwnerBella123!` |
-| Burger Barn | `demo.owner.burger@flavorswift.test` | `DemoOwnerBurger123!` |
+| Restaurant   | Email                                | Password              |
+| :----------- | :----------------------------------- | :-------------------- |
+| Bella Napoli | `demo.owner.bella@flavorswift.test`  | `DemoOwnerBella123!`  |
+| Burger Barn  | `demo.owner.burger@flavorswift.test` | `DemoOwnerBurger123!` |
 
 The customer and owner credentials appear in a copyable card on `/login` and
 `/restaurant/login`. Admin credentials are not publicly displayed. Passwords
 are bcrypt-hashed with cost 10 and reset to these values on every seed run.
+Password changes are disabled for every demo account: `PUT
+/auth/update-password` returns `403`, no reset token is issued, and the
+settings forms are disabled. Re-run the seed to restore credentials.
 
 ### What gets seeded
 
@@ -133,11 +136,11 @@ cart mutations return `409 Complete or cancel the pending payment before changin
 
 ### Demo caps
 
-| Scope | Cap | Override |
-| :--- | :--- | :--- |
-| Restaurants (total) | 10 | `DEMO_MAX_RESTAURANTS` |
-| Active categories per restaurant | 10 | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
-| Non-deleted menu items per restaurant | 10 | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
+| Scope                                 | Cap | Override                             |
+| :------------------------------------ | :-- | :----------------------------------- |
+| Restaurants (total)                   | 10  | `DEMO_MAX_RESTAURANTS`               |
+| Active categories per restaurant      | 10  | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
+| Non-deleted menu items per restaurant | 10  | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
 
 Caps are enforced by the backend on create (and category reactivation) and
 return `409` with a `Demo limit reached:...` message. Update and delete
@@ -159,8 +162,9 @@ not part of the repeatable seed. Existing legitimate non-demo data (for example
 
 ### Production note
 
-The demo credentials card and seeded accounts are for evaluation only. Keep the
-walkthrough deployment isolated from real customer data, and keep
+The demo credentials card and seeded accounts are for evaluation only. Demo
+accounts cannot change their password from the app; re-run the seed to reset
+them. Keep the walkthrough deployment isolated from real customer data, and keep
 `ENABLE_DEMO_PAYMENTS` disabled on deployments that must not allow simulated
 payments.
 
@@ -328,5 +332,3 @@ Use this setup for an evaluator/demo deployment; it is not suitable for a
 reliability-sensitive production service.
 
 ---
-
-_Designed and developed with 💡 and Antigravity AI._

@@ -17,6 +17,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { isDemoAccountEmail } from "@/utils/demo-accounts";
+import { DemoAccountNotice } from "@/components/demo-account-notice";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -67,6 +69,7 @@ function FieldError({ message }: { message?: string }) {
 
 export function SettingsView() {
   const { user, updateProfile, updatePassword } = useAuth();
+  const isDemoAccount = isDemoAccountEmail(user?.email);
 
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
@@ -160,6 +163,11 @@ export function SettingsView() {
 
   const handlePasswordSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    if (isDemoAccount) {
+      toast.error("Password changes are disabled for demo accounts.");
+      return;
+    }
 
     const errors: PasswordErrors = {};
 
@@ -322,6 +330,8 @@ export function SettingsView() {
           </div>
         </div>
 
+        {isDemoAccount && <DemoAccountNotice />}
+
         <form
           onSubmit={(event) => void handlePasswordSubmit(event)}
           className="mt-4 flex flex-col gap-3"
@@ -336,6 +346,7 @@ export function SettingsView() {
                 onChange={(event) =>
                   handlePasswordChange("currentPassword", event.target.value)
                 }
+                disabled={isDemoAccount}
                 aria-invalid={Boolean(passwordErrors.currentPassword)}
                 placeholder="Enter current password"
                 className="pr-10"
@@ -370,6 +381,7 @@ export function SettingsView() {
                 onChange={(event) =>
                   handlePasswordChange("newPassword", event.target.value)
                 }
+                disabled={isDemoAccount}
                 aria-invalid={Boolean(passwordErrors.newPassword)}
                 placeholder="Enter new password"
                 className="pr-10"
@@ -423,6 +435,7 @@ export function SettingsView() {
                 onChange={(event) =>
                   handlePasswordChange("confirmPassword", event.target.value)
                 }
+                disabled={isDemoAccount}
                 aria-invalid={Boolean(passwordErrors.confirmPassword)}
                 placeholder="Re-enter new password"
                 className="pr-10"
@@ -456,7 +469,7 @@ export function SettingsView() {
 
           <Button
             type="submit"
-            disabled={isChangingPassword}
+            disabled={isChangingPassword || isDemoAccount}
             className="mt-1 h-10 w-full gap-2 rounded-lg font-semibold"
           >
             {isChangingPassword ? (

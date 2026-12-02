@@ -22,3 +22,19 @@ export const DEMO_ACCOUNTS = {
 } as const;
 
 export type DemoAccountRole = keyof typeof DEMO_ACCOUNTS;
+
+const DEMO_ACCOUNT_EMAILS: string[] = [
+  DEMO_ACCOUNTS.customer.email,
+  DEMO_ACCOUNTS.restaurantOwner.email,
+  DEMO_ACCOUNTS.admin.email,
+  // Extra seeded owner accounts that are not advertised on the login card but
+  // must still be protected from password changes.
+  'demo.owner.bella@flavorswift.test',
+  'demo.owner.burger@flavorswift.test',
+];
+
+/** True when the address belongs to a seeded demo account. */
+export const isDemoAccountEmail = (email?: string | null): boolean => {
+  if (!email) return false;
+  return DEMO_ACCOUNT_EMAILS.includes(email.trim().toLowerCase());
+};

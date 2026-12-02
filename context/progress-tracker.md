@@ -9,11 +9,35 @@ change.
 
 ## Current Goal
 
-- CI is in place as a validation-only pipeline (H-5). Next: the remaining
-  backend order-ownership/frontend/e2e tests (H-4) and the live Render + Vercel
+- CI is in place as a validation-only pipeline . Next: the remaining
+  backend order-ownership/frontend/e2e tests and the live Render + Vercel
   deployment check (including the `TRUST_PROXY` hop count).
 
 ## Completed
+
+- Demo-account password lock-down — security change:
+  - Added `backend/src/utils/demo-accounts.ts` as the shared list of seeded
+    demo emails (`DEMO_EMAILS`, `DEMO_OWNER_EMAILS`, `DEMO_USER_EMAILS`,
+    `isDemoAccountEmail`) and made `scripts/seed-demo.ts` import it instead of
+    keeping duplicate literals.
+  - `services/auth.service.ts` now rejects `PUT /auth/update-password` for demo
+    accounts with `403 Password changes are disabled for demo accounts.` before
+    bcrypt comparison, returns `null` from `requestPasswordReset` without
+    writing a token, and adds `email: { $nin: DEMO_USER_EMAILS }` to the
+    `resetUserPassword` atomic filter so a pre-existing token cannot be used.
+  - Frontend: added `isDemoAccountEmail` to `utils/demo-accounts.ts` (includes
+    the seed-only owner emails), a shared `DemoAccountNotice`, and disabled
+    password inputs/submit plus a submit guard in `user/SecurityTab.tsx`,
+    `admin/SettingsView.tsx`, and `restaurant/Settings.tsx`.
+  - Added `backend/tests/regression/demo-account-password.test.ts` covering the
+    `403` change-password rejection, no reset token for demo accounts, and
+    refusal of an existing reset token.
+  - Docs updated: `README.md`, `context/features/30-demo-data.md`,
+    `context/backend-architecture.md`, `context/frontend-architecture.md`,
+    `context/code-standards.md`.
+  - **Verification:** backend `tsc --noEmit`, `test:typecheck`, and `pnpm test`
+    (28 files, 196 tests) pass; frontend `tsc -b --noEmit`, `eslint .`, and
+    `pnpm build` pass.
 
 - Home mobile layout polish — UI change:
   - `frontend/src/components/categories.tsx`: the Popular Cuisines scroll
@@ -194,7 +218,7 @@ change.
   - **Note:** `frontend/index.html` still preloads the old thali hero image;
     left untouched as an optional cleanup.
 
-- Validation-only CI (H-5):
+- Validation-only CI :
   - Added `.github/workflows/ci.yml` with independent backend and frontend jobs.
     Backend: `pnpm install --frozen-lockfile`, `tsc --noEmit`,
     `test:typecheck`, `build`, `pnpm test`. Frontend:
@@ -219,7 +243,7 @@ change.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit` and `pnpm run lint`
     pass; `GET /api/menus?limit=8` returns 8 items with `totalPages: 3`.
 
-- Security fix â€” explicit development password-reset capability (M-3):
+- Security fix â€” explicit development password-reset capability :
   - Added `ENABLE_DEV_PASSWORD_RESET` (default `false`) to `backend/.env.example`.
     Both reset endpoints return `503` unless it is exactly `true` **and**
     `NODE_ENV` is not `production`, so a copied production environment cannot
@@ -228,7 +252,7 @@ change.
     `resetUserPassword` share `isDevPasswordResetEnabled()`, so no token can be
     generated, logged, stored, or consumed while it is off. The controller no
     longer branches on `NODE_ENV`; the service owns the `503`.
-  - The token remains HTTP-response-free (M-8) and is logged only when the
+  - The token remains HTTP-response-free and is logged only when the
     capability is active outside tests. Existing tokens in the database stop
     working when the flag is turned off.
   - **Verification:** backend `pnpm exec tsc --noEmit`, `pnpm run build`,
@@ -282,11 +306,11 @@ change.
     Render log stream.
   - **Verification:** backend `pnpm run build` and frontend `pnpm run build`
     pass. A clean production-only `pnpm install --prod --frozen-lockfile
-    --ignore-scripts` in a temporary directory resolved 130 packages (41.5 MB
+--ignore-scripts` in a temporary directory resolved 130 packages (41.5 MB
     `node_modules` on Windows) with the platform-specific sharp optional
     dependency; importing `dist/app.js` with only that prod dependency tree
     started the app, and a `sharp` PNG round-trip succeeded. `docker build
-    --progress=plain -t flavorswift-api:test ./backend` succeeds on
+--progress=plain -t flavorswift-api:test ./backend` succeeds on
     `linux/amd64` with pnpm 10.33.2, producing a Node 24.22.3 image of about
     76 MB compressed (~314 MB unpacked; `node_modules` â‰ˆ54 MB, `dist/` <1 MB).
     Inside the built image, `sharp` completed a PNG round-trip, `createApp()`
@@ -301,8 +325,7 @@ change.
     only `--env-file backend/.env.docker`; `/api/health` returned 200 with
     `database: connected`.
 
-- Backend/frontend low-severity hardening â€” L-1, L-2, L-3, L-4, L-5, L-6, L-8,
-  L-9, L-10, L-11, L-13:
+- Backend/frontend low-severity hardening â€”:
   - Added `backend/src/utils/logger.ts`: a zero-dependency JSON-lines logger with
     `debug`/`info`/`warn`/`error` levels, ISO timestamps, cycle/depth-safe
     serialisation, and sensitive-key redaction (`password`, `secret`, `token`,
@@ -377,7 +400,7 @@ change.
     optional `signal` and pass it to `apiClient`.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
     `pnpm run build` pass. Permanent race/toast tests remain blocked on the
-    frontend test runner (H-4).
+    frontend test runner .
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
@@ -398,7 +421,7 @@ change.
     Hooks with `polling: false` (dashboard/history) never show the banner.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
     `pnpm run build` pass. Permanent backoff tests remain blocked on the
-    frontend test runner (H-4).
+    frontend test runner .
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
@@ -463,8 +486,7 @@ change.
     and Go Home instead of redirecting when no user is known; `allowGuests`
     routes such as `/cart` remain usable.
   - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`, and
-    `pnpm run build` pass. Probe branch tests remain part of H-4 because the
-    frontend has no test runner.
+    `pnpm run build` pass.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
@@ -515,8 +537,6 @@ change.
     against the real module (JSON success/error, HTML `502`, plain `503`,
     non-JSON `200`, validation `errors[]`, network, timeout, caller abort,
     `204`/empty `200`, request-id generation/reuse, `FormData` headers).
-    Permanent branch tests remain part of H-4 because the frontend has no test
-    runner.
   - Updated `current-issues.md`, `context/frontend-architecture.md`,
     `context/code-standards.md`, and `context/progress-tracker.md`.
 
@@ -758,7 +778,7 @@ link has been sent.`) for registered and unregistered emails; the response
     cookie-auth helpers.
   - 141 regression tests across 18 files protect the shipped fixes and the core
     flows: rate limits, cancel-vs-finalize race, headers and
-    JSON 404, catalog visibility, H-7 atomic order transitions,
+    JSON 404, catalog visibility, atomic order transitions,
     session revocation, per-account login lockout,
     non-enumerating forgot-password, atomic reset-token claim, search
     caps, `auth-sessions.test.ts`
@@ -792,7 +812,7 @@ link has been sent.`) for registered and unregistered emails; the response
     temporary replica set using the installed MongoDB 8.0 binary;
     `pnpm exec tsc --noEmit` and `pnpm run test:typecheck` pass.
   - **Still open:** order read/cancel ownership, frontend Vitest + React
-    Testing Library, Playwright e2e, and CI (H-5).
+    Testing Library, Playwright e2e, and CI .
   - Updated `current-issues.md`, `context/code-standards.md`, and
     `context/progress-tracker.md`.
 
@@ -892,8 +912,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     â†’ `400`, with the password â†’ `200`; self-deletion â†’ `400`; deleting a
     customer still works without a password; audit entries record success with
     `changedFields: ['role']` and failures with their reasons. Temporary users
-    and audit rows were removed. A permanent regression test is still blocked on
-    H-4.
+    and audit rows were removed.
   - Updated `current-issues.md`, `context/backend-architecture.md`,
     `context/progress-tracker.md`, and `backend-routes.md`.
 
@@ -906,9 +925,9 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - Added `utils/authCookie.ts` as the single source of truth for the `token`
     cookie: `httpOnly`, `secure` in production, `SameSite=Strict`, `Path=/`.
     `setAuthCookie` uses the signed JWT's `exp` claim as an absolute `expires`
-    date, and `clearAuthCookie` mirrors the same attributes. This fixes L-7 and
+    date, and `clearAuthCookie` mirrors the same attributes. This fixes and
     keeps the cookie and JWT lifetimes aligned for any `JWT_EXPIRES_IN` value
-    (H-12).
+    .
   - `revokeUserSessions` increments `tokenVersion`. Logout, authenticated
     password change, password reset, and admin deactivation/delete all revoke
     existing tokens. Because the counter is account-wide, logout and password
@@ -974,7 +993,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     returned `200 READY` from `/api/health/ready` and `200 UP` from
     `/api/health`; readiness returned `503 NOT_READY` during shutdown and with
     no database. Isolated signal tests (with and without Mongo) confirmed
-    Not yet covered by the regression tier (H-4).
+    Not yet covered by the regression tier .
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix â€” admin audit log:
@@ -994,7 +1013,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
     test confirmed auth enforcement, success/failure entries, actor population,
     snapshots and `changedFields`, filters, pagination, request-id echo/persistence,
     and `400` for invalid filters. Temporary records were removed. Not yet
-    covered by the regression tier (H-4).
+    covered by the regression tier .
   - Updated `current-issues.md`, `context/backend-architecture.md`, and
     `backend/.env.example`.
 
@@ -1024,7 +1043,7 @@ expired` as an unknown token, so concurrency losers and token reuse are
   - **Verification:** backend `pnpm exec tsc --noEmit` passes. A live smoke test
     with a temporary user confirmed default reads/login expose no password or
     reset fields, password reset clears the token and rejects reuse, and
-    authenticated password changes still work. Not yet covered by the regression tier (H-4).
+    authenticated password changes still work. Not yet covered by the regression tier .
   - Updated `current-issues.md` and `context/backend-architecture.md`.
 
 - Production-readiness fix â€” public menu-item authorization:
@@ -2089,7 +2108,7 @@ preview` confirmed the home page renders without a `dark` class on `<html>`
   - Set up `/profile` and `/user-dashboard` routes in `index.tsx`.
   - Integrated `searchParams` for deep-linking to specific dashboard tabs.
 
-- Password Reset Flow â€” implementation (later hardened by M-3/M-8/M-9):
+- Password Reset Flow â€” implementation :
   - `POST /auth/forgot-password` â€” generic `200`; issues a one-hour token only
     when the development capability is enabled, and never returns it over HTTP
   - `POST /auth/reset-password/:token` â€” validates the token atomically and

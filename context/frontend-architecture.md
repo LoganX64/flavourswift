@@ -75,6 +75,9 @@ Customer and restaurant-owner login pages render role-specific demo credentials
 from `utils/demo-accounts.ts` in production walkthrough builds. Keep these
 constants in sync with `backend/src/scripts/seed-demo.ts`. The admin login page
 does not display shared demo credentials; admin access is provisioned privately.
+`isDemoAccountEmail` in the same module also drives the password-form guard:
+customer, restaurant-owner and admin settings disable their password inputs and
+show `DemoAccountNotice` for seeded demo accounts, matching the backend `403`.
 
 Restaurant self-registration at `/restaurant/register` is one atomic backend
 request: `AuthContext.registerRestaurant` calls

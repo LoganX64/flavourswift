@@ -87,6 +87,10 @@ Rules:
 - Passwords are hashed with `bcrypt.hash(password, 10)`.
 - Re-running the seed resets demo account credentials to the values above so
   the documented logins always work.
+- Demo accounts are shared and cannot change their password. The backend
+  rejects `PUT /auth/update-password` with `403`, `requestPasswordReset` issues
+  no token, and the reset-token filter excludes demo emails. The customer,
+  restaurant-owner and admin settings forms disable the password controls.
 - The `.test` TLD is reserved for testing and cannot resolve in real DNS.
 
 ---

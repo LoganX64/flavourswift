@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { LoginAttempt } from '../models/LoginAttempt.js';
 import { createNotification } from './notification.service.js';
 import { AppError } from '../utils/AppError.js';
+import { DEMO_USER_EMAILS, isDemoAccountEmail } from '../utils/demo-accounts.js';
 import { logger } from '../utils/logger.js';
 import mongoose from 'mongoose';
 
@@ -289,7 +290,9 @@ export const requestPasswordReset = async (email: string): Promise<string | null
   assertDevPasswordResetEnabled();
 
   const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) {
+  // Demo accounts are shared: never issue a reset token that could rotate the
+  // credentials out from under the next evaluator.
+  if (!user || isDemoAccountEmail(user.email)) {
     return null;
   }
 
@@ -328,6 +331,9 @@ export const resetUserPassword = async (token: string, newPassword: string) => {
     {
       resetPasswordToken: hashedToken,
       resetPasswordExpires: { $gt: new Date() },
+      // Demo accounts are excluded in the same atomic filter, so a token that
+      // already exists for one cannot be used to change its password.
+      email: { $nin: DEMO_USER_EMAILS },
     },
     {
       $set: { password: passwordHash },
@@ -358,6 +364,12 @@ export const updateUserPassword = async (
     '+password +tokenVersion'
   );
   if (!user) throw new AppError('User not found', 404);
+
+  // Demo credentials are shared and reset by the seed. Letting one visitor
+  // change them would lock every later visitor out of the walkthrough.
+  if (isDemoAccountEmail(user.email)) {
+    throw new AppError('Password changes are disabled for demo accounts.', 403);
+  }
 
   const isMatch = await bcrypt.compare(currentPassword, user.password as string);
   if (!isMatch) throw new AppError('Current password is incorrect', 401);

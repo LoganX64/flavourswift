@@ -491,6 +491,11 @@ keep a shared installation from growing without bound:
   reinserting. Non-demo records are never deleted.
 - Passwords use `bcrypt.hash(password, 10)` and are reset to the documented
   values on every run.
+- Demo accounts cannot change their password. `updateUserPassword` throws `403`
+  for demo emails, `requestPasswordReset` returns no token, and
+  `resetUserPassword` excludes `DEMO_USER_EMAILS` in its atomic filter. The
+  shared list lives in `backend/src/utils/demo-accounts.ts` and mirrors
+  `frontend/src/utils/demo-accounts.ts`.
 - Production seeding requires `DEMO_ADMIN_PASSWORD` (at least 16 characters)
   from the deployment secret manager; it is never printed by the seed script.
   Customer and owner demo accounts are intended for a dedicated walkthrough

@@ -14,6 +14,11 @@ import { Cart } from '../models/Cart.js';
 import { roundCurrency } from '../utils/catalog.js';
 import { calculateOrderTotals } from '../utils/pricing.js';
 import { DEMO_LIMITS } from '../utils/demo-limits.js';
+import {
+  DEMO_EMAILS,
+  DEMO_OWNER_EMAILS,
+  DEMO_USER_EMAILS,
+} from '../utils/demo-accounts.js';
 
 /**
  * Idempotent demo dataset.
@@ -27,28 +32,6 @@ import { DEMO_LIMITS } from '../utils/demo-limits.js';
  */
 
 const BCRYPT_ROUNDS = 10;
-
-const DEMO_EMAILS = {
-  customer: 'demo.customer@flavorswift.test',
-  owner: 'demo.owner@flavorswift.test',
-  admin: 'demo.admin@flavorswift.test',
-  bella: 'demo.owner.bella@flavorswift.test',
-  burger: 'demo.owner.burger@flavorswift.test',
-} as const;
-
-const DEMO_OWNER_EMAILS: string[] = [
-  DEMO_EMAILS.owner,
-  DEMO_EMAILS.bella,
-  DEMO_EMAILS.burger,
-];
-
-const DEMO_USER_EMAILS: string[] = [
-  DEMO_EMAILS.customer,
-  DEMO_EMAILS.owner,
-  DEMO_EMAILS.admin,
-  DEMO_EMAILS.bella,
-  DEMO_EMAILS.burger,
-];
 
 const imageUrl = (photoId: number): string =>
   `https://images.pexels.com/photos/${photoId}/pexels-photo-${photoId}.jpeg?auto=compress&cs=tinysrgb&w=800`;

@@ -6,6 +6,8 @@ import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon, ShieldIcon } from "lucide-rea
 import { AuthContext } from "@/context/auth-context"
 import { toast } from "sonner"
 import { getApiErrorMessage } from "@/utils/api-error"
+import { isDemoAccountEmail } from "@/utils/demo-accounts"
+import { DemoAccountNotice } from "@/components/demo-account-notice"
 import { cn } from "@/lib/utils"
 
 const PASSWORD_RULES = [
@@ -17,7 +19,8 @@ const PASSWORD_RULES = [
 ] as const
 
 export function SecurityTab() {
-  const { updatePassword } = useContext(AuthContext)!
+  const { user, updatePassword } = useContext(AuthContext)!
+  const isDemoAccount = isDemoAccountEmail(user?.email)
 
   const [form, setForm] = useState({
     currentPassword: "",
@@ -49,6 +52,10 @@ export function SecurityTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isDemoAccount) {
+      toast.error("Password changes are disabled for demo accounts.")
+      return
+    }
     if (!validate()) return
     try {
       setSaving(true)
@@ -92,6 +99,8 @@ export function SecurityTab() {
           </div>
         </div>
 
+        {isDemoAccount && <DemoAccountNotice />}
+
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="current-password">Current Password</Label>
@@ -102,6 +111,7 @@ export function SecurityTab() {
                 value={form.currentPassword}
                 onChange={(e) => setForm((f) => ({ ...f, currentPassword: e.target.value }))}
                 placeholder="Enter current password"
+                disabled={isDemoAccount}
                 className="h-9 pr-10"
               />
               <button
@@ -124,6 +134,7 @@ export function SecurityTab() {
                 value={form.newPassword}
                 onChange={(e) => setForm((f) => ({ ...f, newPassword: e.target.value }))}
                 placeholder="Enter new password"
+                disabled={isDemoAccount}
                 className="h-9 pr-10"
               />
               <button
@@ -164,6 +175,7 @@ export function SecurityTab() {
                 value={form.confirmPassword}
                 onChange={(e) => setForm((f) => ({ ...f, confirmPassword: e.target.value }))}
                 placeholder="Confirm new password"
+                disabled={isDemoAccount}
                 className={cn(
                   "h-9 pr-10",
                   form.confirmPassword &&
@@ -187,7 +199,7 @@ export function SecurityTab() {
 
           <Button
             type="submit"
-            disabled={saving}
+            disabled={saving || isDemoAccount}
             className="mt-1 h-10 w-full gap-2 rounded-lg font-semibold"
           >
             <LockIcon className="size-4" />

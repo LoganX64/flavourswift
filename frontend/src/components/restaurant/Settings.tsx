@@ -27,6 +27,8 @@ import { authApi } from "@/api/auth.api";
 import { updateMyPassword, updateMyProfile } from "@/api/user.api";
 import { addressApi, type Address } from "@/api/address.api";
 import { getApiErrorMessage } from "@/utils/api-error";
+import { isDemoAccountEmail } from "@/utils/demo-accounts";
+import { DemoAccountNotice } from "@/components/demo-account-notice";
 import { isValidHttpUrl } from "@/utils/url";
 import { toast } from "sonner";
 
@@ -136,6 +138,9 @@ export function Settings() {
   const [passwordForm, setPasswordForm] =
     useState<PasswordFormState>(emptyPasswordForm);
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({});
+
+  // Shared demo accounts cannot rotate their credentials.
+  const isDemoAccount = isDemoAccountEmail(formData.userEmail);
 
   const fetchData = async () => {
     try {
@@ -353,6 +358,11 @@ export function Settings() {
   };
 
   const handleChangePassword = async () => {
+    if (isDemoAccount) {
+      toast.error("Password changes are disabled for demo accounts.");
+      return;
+    }
+
     const errors = validatePassword();
     if (Object.keys(errors).length > 0) {
       setPasswordErrors(errors);
@@ -687,6 +697,8 @@ export function Settings() {
           </div>
         </div>
 
+        {isDemoAccount && <DemoAccountNotice />}
+
         <form
           className="mt-4 flex flex-col gap-3"
           onSubmit={(event) => {
@@ -712,6 +724,7 @@ export function Settings() {
                   }));
                 }}
                 placeholder="Enter current password"
+                disabled={isDemoAccount}
                 className="pr-10"
               />
               <button
@@ -752,6 +765,7 @@ export function Settings() {
                   }));
                 }}
                 placeholder="Enter new password"
+                disabled={isDemoAccount}
                 className="pr-10"
               />
               <button
@@ -811,6 +825,7 @@ export function Settings() {
                   }));
                 }}
                 placeholder="Re-enter new password"
+                disabled={isDemoAccount}
                 className={cn(
                   "pr-10",
                   passwordForm.confirmPassword &&
@@ -847,7 +862,7 @@ export function Settings() {
 
           <Button
             type="submit"
-            disabled={isChangingPassword}
+            disabled={isChangingPassword || isDemoAccount}
             className="mt-1 h-10 w-full gap-2 rounded-lg font-semibold"
           >
             {isChangingPassword ? (
