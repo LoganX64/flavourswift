@@ -180,10 +180,7 @@ export const HeroSection = () => {
               </p>
             </div>
 
-            <form
-              onSubmit={handleSearchSubmit}
-              className="w-full max-w-[560px]"
-            >
+            <form onSubmit={handleSearchSubmit} className="w-full max-w-140">
               <div className="flex flex-col gap-2 rounded-2xl bg-card p-2 shadow-[0_10px_28px_-20px_rgba(120,53,15,0.35)] ring-1 ring-black/5 lg:flex-row lg:items-center lg:gap-1 lg:rounded-full lg:p-1 lg:pl-4">
                 <div className="relative min-w-0 flex-1">
                   <Search
@@ -211,7 +208,7 @@ export const HeroSection = () => {
                     aria-hidden="true"
                     className="size-4 shrink-0 text-primary"
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground lg:max-w-[120px]">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground lg:max-w-30">
                     {location ? location.label : "Delivery location"}
                   </span>
                   <ChevronDown

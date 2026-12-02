@@ -91,10 +91,7 @@ export const WhyChooseUs = () => {
                 We make food ordering simple, convenient and delightful.
               </p>
 
-              <Button
-                asChild
-                className="mt-5 h-10 rounded-full px-5 font-bold"
-              >
+              <Button asChild className="mt-5 h-10 rounded-full px-5 font-bold">
                 <Link to="/menus">
                   Order Now
                   <ArrowRight className="size-4" />
@@ -138,7 +135,7 @@ export const WhyChooseUs = () => {
                       />
                     ) : null}
                   </div>
-                  <span className="max-w-[8.5rem] text-sm font-semibold leading-snug text-foreground">
+                  <span className="max-w-34 text-sm font-semibold leading-snug text-foreground">
                     {title}
                   </span>
                 </li>

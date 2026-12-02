@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ActivityIcon,
   ArrowRightIcon,
@@ -8,7 +8,7 @@ import {
   MinusIcon,
   TrendingDownIcon,
   TrendingUpIcon,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Card,
   CardAction,
@@ -17,9 +17,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -27,10 +27,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { DataTableSurface } from '@/components/ui/data-table';
-import { Skeleton } from '@/components/ui/skeleton';
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { DataTableSurface } from "@/components/ui/data-table";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Bar,
   CartesianGrid,
@@ -41,17 +41,20 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { useAdminStats } from '@/hooks/useAdminStats';
-import { useAdminRestaurants } from '@/hooks/useAdminRestaurants';
-import { useAdminOrders } from '@/hooks/useAdminOrders';
-import { AdminEmptyState, AdminErrorState } from '@/components/admin/AdminFeedback';
-import { AdminOrderStatusBadge } from '@/components/admin/AdminStatusBadge';
+} from "recharts";
+import { useAdminStats } from "@/hooks/useAdminStats";
+import { useAdminRestaurants } from "@/hooks/useAdminRestaurants";
+import { useAdminOrders } from "@/hooks/useAdminOrders";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+} from "@/components/admin/AdminFeedback";
+import { AdminOrderStatusBadge } from "@/components/admin/AdminStatusBadge";
 import {
   formatCurrency,
   formatOrderDate,
   formatOrderId,
-} from '@/utils/order-status';
+} from "@/utils/order-status";
 import {
   TREND_BADGE_STYLES,
   formatTrendPercent,
@@ -59,7 +62,7 @@ import {
   getTrendSummary,
   percentChange,
   type TrendDirection,
-} from '@/utils/trend';
+} from "@/utils/trend";
 
 export function DashboardOverview() {
   const navigate = useNavigate();
@@ -68,14 +71,19 @@ export function DashboardOverview() {
     isLoading: statsLoading,
     error: statsError,
     retry: retryStats,
-  } = useAdminStats('30d');
+  } = useAdminStats("30d");
 
   const {
     data: pendingData,
     isLoading: pendingLoading,
     error: pendingError,
     retry: retryPending,
-  } = useAdminRestaurants({ page: 1, limit: 5, isApproved: false, isActive: true });
+  } = useAdminRestaurants({
+    page: 1,
+    limit: 5,
+    isApproved: false,
+    isActive: true,
+  });
 
   const {
     data: ordersData,
@@ -89,10 +97,10 @@ export function DashboardOverview() {
 
     return stats.series.slice(-7).map((point) => ({
       ...point,
-      label: new Date(`${point.date}T00:00:00Z`).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        timeZone: 'UTC',
+      label: new Date(`${point.date}T00:00:00Z`).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
       }),
     }));
   }, [stats]);
@@ -109,27 +117,25 @@ export function DashboardOverview() {
 
     const last7 = stats.series.slice(-7);
     const previous7 = stats.series.slice(-14, -7);
-    const sum = (
-      points: typeof stats.series,
-      key: 'orders' | 'revenue'
-    ) => points.reduce((total, point) => total + point[key], 0);
+    const sum = (points: typeof stats.series, key: "orders" | "revenue") =>
+      points.reduce((total, point) => total + point[key], 0);
 
     return {
-      orders: sum(last7, 'orders'),
-      revenue: sum(last7, 'revenue'),
+      orders: sum(last7, "orders"),
+      revenue: sum(last7, "revenue"),
       ordersChange: percentChange(
-        sum(last7, 'orders'),
-        sum(previous7, 'orders')
+        sum(last7, "orders"),
+        sum(previous7, "orders"),
       ),
       revenueChange: percentChange(
-        sum(last7, 'revenue'),
-        sum(previous7, 'revenue')
+        sum(last7, "revenue"),
+        sum(previous7, "revenue"),
       ),
     };
   }, [stats]);
 
   const hasChartData = chartData.some(
-    (point) => point.orders > 0 || point.revenue > 0
+    (point) => point.orders > 0 || point.revenue > 0,
   );
 
   if (statsLoading && !stats) {
@@ -144,10 +150,10 @@ export function DashboardOverview() {
             <Skeleton key={index} className="h-32 w-full" />
           ))}
         </div>
-        <Skeleton className="h-[360px] w-full" />
+        <Skeleton className="h-90 w-full" />
         <div className="grid gap-4 lg:grid-cols-2">
-          <Skeleton className="h-[300px] w-full" />
-          <Skeleton className="h-[300px] w-full" />
+          <Skeleton className="h-75 w-full" />
+          <Skeleton className="h-75 w-full" />
         </div>
       </div>
     );
@@ -156,7 +162,7 @@ export function DashboardOverview() {
   const metrics = stats
     ? [
         {
-          title: 'Total Orders',
+          title: "Total Orders",
           value: stats.totals.orders.toLocaleString(),
           trend: rangeSummary.ordersChange,
           live: false,
@@ -164,7 +170,7 @@ export function DashboardOverview() {
           description: `${rangeSummary.orders.toLocaleString()} in the last 7 days`,
         },
         {
-          title: 'Total Revenue',
+          title: "Total Revenue",
           value: formatCurrency(stats.totals.revenue),
           trend: rangeSummary.revenueChange,
           live: false,
@@ -172,20 +178,20 @@ export function DashboardOverview() {
           description: `${formatCurrency(rangeSummary.revenue)} delivered in the last 7 days`,
         },
         {
-          title: 'Total Users',
+          title: "Total Users",
           value: stats.totals.users.toLocaleString(),
           trend: null,
           live: true,
-          summary: `${stats.totals.pendingApprovals} restaurant approval${stats.totals.pendingApprovals === 1 ? '' : 's'} pending`,
-          description: 'Registered accounts',
+          summary: `${stats.totals.pendingApprovals} restaurant approval${stats.totals.pendingApprovals === 1 ? "" : "s"} pending`,
+          description: "Registered accounts",
         },
         {
-          title: 'Active Restaurants',
+          title: "Active Restaurants",
           value: stats.totals.activeRestaurants.toLocaleString(),
           trend: null,
           live: true,
-          summary: 'Approved and currently active',
-          description: 'Serving customers now',
+          summary: "Approved and currently active",
+          description: "Serving customers now",
         },
       ]
     : [];
@@ -193,7 +199,9 @@ export function DashboardOverview() {
   return (
     <div className="flex animate-in flex-col gap-6 fade-in duration-300">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Dashboard</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+          Dashboard
+        </h1>
         <p className="mt-1.5 text-muted-foreground">
           Platform health, approvals and the latest order activity.
         </p>
@@ -206,20 +214,20 @@ export function DashboardOverview() {
       {stats ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map((metric) => {
-            const direction: TrendDirection | 'live' = metric.live
-              ? 'live'
+            const direction: TrendDirection | "live" = metric.live
+              ? "live"
               : getTrendDirection(metric.trend);
             const TrendIcon =
-              direction === 'down'
+              direction === "down"
                 ? TrendingDownIcon
-                : direction === 'live'
+                : direction === "live"
                   ? ActivityIcon
-                  : direction === 'flat'
+                  : direction === "flat"
                     ? MinusIcon
                     : TrendingUpIcon;
             const badgeClass =
-              direction === 'live'
-                ? 'border-border bg-muted/50 text-muted-foreground'
+              direction === "live"
+                ? "border-border bg-muted/50 text-muted-foreground"
                 : TREND_BADGE_STYLES[direction];
 
             return (
@@ -237,24 +245,22 @@ export function DashboardOverview() {
                   <CardAction>
                     <Badge
                       variant="outline"
-                      className={cn('gap-1 font-semibold', badgeClass)}
+                      className={cn("gap-1 font-semibold", badgeClass)}
                     >
                       <TrendIcon />
-                      {metric.live
-                        ? 'Live'
-                        : formatTrendPercent(metric.trend)}
+                      {metric.live ? "Live" : formatTrendPercent(metric.trend)}
                     </Badge>
                   </CardAction>
                 </CardHeader>
                 <CardFooter className="flex-col items-start gap-1.5">
                   <div
                     className={cn(
-                      'flex items-center gap-2 text-sm font-semibold',
-                      direction === 'down'
-                        ? 'text-destructive'
-                        : direction === 'live'
-                          ? 'text-muted-foreground'
-                          : 'text-foreground'
+                      "flex items-center gap-2 text-sm font-semibold",
+                      direction === "down"
+                        ? "text-destructive"
+                        : direction === "live"
+                          ? "text-muted-foreground"
+                          : "text-foreground",
                     )}
                   >
                     {metric.summary}
@@ -290,7 +296,7 @@ export function DashboardOverview() {
           </CardHeader>
           <CardContent className="px-2 pb-4">
             {hasChartData ? (
-              <div className="h-[300px] w-full">
+              <div className="h-75ll">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart
                     data={chartData}
@@ -305,14 +311,14 @@ export function DashboardOverview() {
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                     />
                     <YAxis
                       yAxisId="orders"
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                       width={32}
                     />
                     <YAxis
@@ -320,25 +326,25 @@ export function DashboardOverview() {
                       orientation="right"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                      tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                       width={52}
                       tickFormatter={(value) => formatCurrency(Number(value))}
                     />
                     <Tooltip
                       formatter={(value, name) =>
-                        name === 'Revenue'
+                        name === "Revenue"
                           ? formatCurrency(Number(value))
                           : value
                       }
                       contentStyle={{
-                        backgroundColor: 'var(--popover)',
-                        border: '1px solid var(--border)',
-                        borderRadius: '8px',
-                        fontSize: '12px',
-                        color: 'var(--popover-foreground)',
+                        backgroundColor: "var(--popover)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "8px",
+                        fontSize: "12px",
+                        color: "var(--popover-foreground)",
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Legend wrapperStyle={{ fontSize: "12px" }} />
                     <Bar
                       yAxisId="orders"
                       dataKey="orders"
@@ -379,8 +385,8 @@ export function DashboardOverview() {
               </CardTitle>
               <CardDescription className="text-xs">
                 {pendingData
-                  ? `${pendingData.total} pending request${pendingData.total === 1 ? '' : 's'}`
-                  : 'Pending requests that need attention.'}
+                  ? `${pendingData.total} pending request${pendingData.total === 1 ? "" : "s"}`
+                  : "Pending requests that need attention."}
               </CardDescription>
             </div>
             <Button variant="ghost" size="sm" className="gap-1.5" asChild>
@@ -416,7 +422,9 @@ export function DashboardOverview() {
                     <TableRow>
                       <TableHead className="px-4 py-3">Restaurant</TableHead>
                       <TableHead>Owner</TableHead>
-                      <TableHead className="hidden sm:table-cell">Requested</TableHead>
+                      <TableHead className="hidden sm:table-cell">
+                        Requested
+                      </TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -425,7 +433,9 @@ export function DashboardOverview() {
                       <TableRow key={restaurant._id}>
                         <TableCell className="px-4 py-3">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-sm font-medium">{restaurant.name}</span>
+                            <span className="text-sm font-medium">
+                              {restaurant.name}
+                            </span>
                             <span className="text-xs text-muted-foreground">
                               {restaurant.city}
                             </span>
@@ -434,10 +444,10 @@ export function DashboardOverview() {
                         <TableCell>
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm font-medium">
-                              {restaurant.ownerId?.name ?? 'Unknown owner'}
+                              {restaurant.ownerId?.name ?? "Unknown owner"}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {restaurant.ownerId?.email ?? 'No email'}
+                              {restaurant.ownerId?.email ?? "No email"}
                             </span>
                           </div>
                         </TableCell>
@@ -450,7 +460,7 @@ export function DashboardOverview() {
                             variant="outline"
                             onClick={() =>
                               navigate(
-                                `/admin/dashboard/restaurants?status=pending&search=${encodeURIComponent(restaurant.name)}`
+                                `/admin/dashboard/restaurants?status=pending&search=${encodeURIComponent(restaurant.name)}`,
                               )
                             }
                           >
@@ -469,7 +479,9 @@ export function DashboardOverview() {
         <Card className="rounded-2xl shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-base font-bold">Recent orders</CardTitle>
+              <CardTitle className="text-base font-bold">
+                Recent orders
+              </CardTitle>
               <CardDescription className="text-xs">
                 The newest paid orders across the platform.
               </CardDescription>
@@ -507,7 +519,9 @@ export function DashboardOverview() {
                     <TableRow>
                       <TableHead className="px-4 py-3">Order</TableHead>
                       <TableHead>Customer</TableHead>
-                      <TableHead className="hidden md:table-cell">Total</TableHead>
+                      <TableHead className="hidden md:table-cell">
+                        Total
+                      </TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -517,7 +531,9 @@ export function DashboardOverview() {
                         key={order._id}
                         className="cursor-pointer"
                         onClick={() =>
-                          navigate(`/admin/dashboard/orders?search=${order._id}`)
+                          navigate(
+                            `/admin/dashboard/orders?search=${order._id}`,
+                          )
                         }
                       >
                         <TableCell className="px-4 py-3 font-mono text-sm font-semibold">
@@ -526,10 +542,10 @@ export function DashboardOverview() {
                         <TableCell>
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm font-medium">
-                              {order.userId?.name ?? 'Unknown customer'}
+                              {order.userId?.name ?? "Unknown customer"}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              {order.restaurantId?.name ?? 'Unknown restaurant'}
+                              {order.restaurantId?.name ?? "Unknown restaurant"}
                             </span>
                           </div>
                         </TableCell>

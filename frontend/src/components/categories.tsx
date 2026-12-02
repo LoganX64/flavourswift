@@ -21,7 +21,9 @@ export const Categories = () => {
 
     setHasOverflow(isOverflowing);
     setCanScrollLeft(isOverflowing && container.scrollLeft > 1);
-    setCanScrollRight(isOverflowing && container.scrollLeft < maxScrollLeft - 1);
+    setCanScrollRight(
+      isOverflowing && container.scrollLeft < maxScrollLeft - 1,
+    );
   }, []);
 
   useEffect(() => {
@@ -86,14 +88,14 @@ export const Categories = () => {
           <div className="flex items-center justify-center gap-3 md:gap-5">
             <span
               aria-hidden="true"
-              className="h-0.5 w-12 rounded-full bg-gradient-to-r from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+              className="h-0.5 w-12 rounded-full bg-linear-to-r from-transparent to-primary/70 md:h-0.75 md:w-20 lg:w-24"
             />
             <h2 className="text-2xl font-bold font-heading text-foreground md:text-3xl">
               Explore Popular Cuisines
             </h2>
             <span
               aria-hidden="true"
-              className="h-0.5 w-12 rounded-full bg-gradient-to-l from-transparent to-primary/70 md:h-[3px] md:w-20 lg:w-24"
+              className="h-0.5 w-12 rounded-full bg-linear-to-l from-transparent to-primary/70 md:h-0.75 md:w-20 lg:w-24"
             />
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground md:text-base">
