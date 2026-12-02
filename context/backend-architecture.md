@@ -441,13 +441,27 @@ keep a shared installation from growing without bound:
 | Non-deleted menu items per restaurant | 10 | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
 | Orders per customer (lifetime) | 20 | `DEMO_MAX_ORDERS_PER_CUSTOMER` |
 | Customer accounts | 20 | `DEMO_MAX_CUSTOMERS` |
+| Restaurant owner accounts (self-service) | 20 | `DEMO_MAX_OWNERS` |
+| Active addresses per user | 5 | `DEMO_MAX_ADDRESSES_PER_USER` |
+| Payment methods per user | 5 | `DEMO_MAX_PAYMENT_METHODS_PER_USER` |
+| User-created notifications per account | 50 | `DEMO_MAX_NOTIFICATIONS_PER_USER` |
 
 - Caps are enforced in `restaurant.service.ts`, `category.service.ts`,
-  `menu.service.ts`, `order.service.ts` and `user.service.ts`, never only in
-  the UI. Restaurant onboarding calls the exported
-  `insertRestaurantWithinCap(ownerId, data, session)` helper from
+  `menu.service.ts`, `order.service.ts`, `user.service.ts`,
+  `address.service.ts`, `paymentMethod.service.ts` and
+  `notification.service.ts`, never only in the UI. Restaurant onboarding calls
+  the exported `insertRestaurantWithinCap(ownerId, data, session)` helper from
   `restaurant.service.ts`, so the single onboarding endpoint shares the same
   cap and validation path as the normal create endpoint.
+- Admin accounts are seed-provisioned and bypass the user caps. Customers and
+  self-service `restaurantOwner` accounts registered through `/auth/register`
+  are capped per role (`customers` / `owners` lock scopes).
+- `createAddress` counts only active (`isActive: true`) addresses, so deleting
+  and re-adding stays possible; `addPaymentMethod` counts every stored method.
+- `POST /notifications` uses the capped `createUserNotification`. The internal
+  `createNotification` stays uncapped for system callers (order lifecycle and
+  failed-login lockout), because notifications there are best-effort side
+  effects that must never fail a committed order or login flow.
 - Only creates are capped. Updates, deletes and soft deletes are not.
 - **Concurrency (M-16):** the capped creates call
   `utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a replica set the

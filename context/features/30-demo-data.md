@@ -298,28 +298,51 @@ export const DEMO_LIMITS = {
   restaurants: 10,
   categoriesPerRestaurant: 10,
   menuItemsPerRestaurant: 10,
+  ordersPerCustomer: 20,
+  customers: 20,
+  owners: 20,
+  addressesPerUser: 5,
+  paymentMethodsPerUser: 5,
+  notificationsPerUser: 50,
 };
 ```
 
 - Read each value from an optional env var
   (`DEMO_MAX_RESTAURANTS`, `DEMO_MAX_CATEGORIES_PER_RESTAURANT`,
-  `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`) with the default above; invalid or
-  non-positive values fall back to the default.
+  `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`, `DEMO_MAX_ORDERS_PER_CUSTOMER`,
+  `DEMO_MAX_CUSTOMERS`, `DEMO_MAX_OWNERS`, `DEMO_MAX_ADDRESSES_PER_USER`,
+  `DEMO_MAX_PAYMENT_METHODS_PER_USER`, `DEMO_MAX_NOTIFICATIONS_PER_USER`) with
+  the default above; invalid or non-positive values fall back to the default.
 - Export a small helper that throws `AppError(message, 409)`.
 
 Enforcement points:
 
 | Service | Function | Counted as |
 | :--- | :--- | :--- |
-| `restaurant.service.ts` | `createRestaurant` | `Restaurant.countDocuments({})` |
+| `restaurant.service.ts` | `createRestaurant` / `insertRestaurantWithinCap` | `Restaurant.countDocuments({})` |
 | `category.service.ts` | `createCategory` | `Category.countDocuments({ restaurantId, isActive: true })` |
 | `menu.service.ts` | `createMenuItem` | `MenuItem.countDocuments({ restaurantId, isDeleted: { $ne: true } })` |
+| `order.service.ts` | checkout | `Order.countDocuments({ userId })` (lifetime) |
+| `user.service.ts` | `createUser` (customer) | `User.countDocuments({ role: 'customer' })` |
+| `user.service.ts` | `createUser` (restaurantOwner) | `User.countDocuments({ role: 'restaurantOwner' })` |
+| `address.service.ts` | `createAddress` | `Address.countDocuments({ userId, isActive: true })` |
+| `paymentMethod.service.ts` | `addPaymentMethod` | `PaymentMethod.countDocuments({ userId })` |
+| `notification.service.ts` | `createUserNotification` | `Notification.countDocuments({ userId })` |
 
 Semantics:
 
 - Restaurant cap is global because each owner may own only one restaurant
   (`ownerId` unique).
 - Category and menu-item caps are per restaurant.
+- The address cap counts active addresses only, so soft-deleting and re-adding
+  is allowed; payment methods and notifications count every stored document.
+- The user-facing `POST /notifications` route is capped. System notifications
+  (`createNotification` from order lifecycle and failed-login lockout) are
+  uncapped and best-effort: they must never fail the transaction that produced
+  them.
+- Admin accounts are seed-provisioned and bypass the user caps. Owner accounts
+  created through `/auth/register` share the `owners` cap; the onboarding path
+  is bounded by the restaurant cap instead.
 - Soft-deleted menu items and inactive categories do not count, so deleting and
   re-adding is allowed; the cap limits visible data, not history.
 - The seed bypasses services and stays within the limits.
@@ -734,6 +757,14 @@ Documentation must not lag behind implementation.
   category reactivation) with `409` and the documented messages. Env overrides:
   `DEMO_MAX_RESTAURANTS`, `DEMO_MAX_CATEGORIES_PER_RESTAURANT`,
   `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT`. Updates/deletes are not capped.
+- **Extended caps (2026-12-03):** added per-account limits for owner
+  self-registration (20), active addresses (5), payment methods (5) and
+  user-created notifications (50). Address, payment-method and notification
+  creates run under `withDemoCapLock`; self-service owner registration shares
+  the `owners` lock. System notifications and seed-provisioned admins stay
+  uncapped. New env overrides: `DEMO_MAX_OWNERS`,
+  `DEMO_MAX_ADDRESSES_PER_USER`, `DEMO_MAX_PAYMENT_METHODS_PER_USER`,
+  `DEMO_MAX_NOTIFICATIONS_PER_USER`.
 - **Menu images:** `POST /menus` and `PUT /menus/:id` now accept JSON with an
   optional `image` `http(s)` URL. Non-http(s) URLs return `400`. The file input,
   FormData payloads and menu Cloudinary upload were removed. Profile-image

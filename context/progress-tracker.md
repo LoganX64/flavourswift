@@ -15,6 +15,25 @@ change.
 
 ## Completed
 
+- Demo caps — remaining create endpoints (security hardening):
+  - Added `owners` (20), `addressesPerUser` (5, active only),
+    `paymentMethodsPerUser` (5) and `notificationsPerUser` (50) to
+    `utils/demo-limits.ts`, each with a documented `409` message.
+  - `createAddress`, `addPaymentMethod` and the new
+    `createUserNotification` run under `withDemoCapLock` with per-user scopes
+    (`addresses:<userId>`, `payment-methods:<userId>`,
+    `notifications:<userId>`).
+  - `createUser` now caps self-service `restaurantOwner` registration under the
+    shared `owners` lock; admins remain seed-provisioned and uncapped.
+  - The internal `createNotification` stays uncapped so order lifecycle and
+    failed-login lockout notifications can never be blocked; only
+    `POST /api/notifications` is capped.
+  - Added `backend/tests/regression/demo-caps-user-scope.test.ts` (4
+    concurrency tests) and the new `DEMO_MAX_*` vars to `.env.example` /
+    `tests/setup/env.ts`.
+  - **Verification:** `tsc --noEmit`, `test:typecheck`, the new regression file
+    (4/4) and `pnpm test` (29 files, 200 tests) pass.
+
 - Deployment readiness — proxy hop fix:
   - `render.yaml` now sets `TRUST_PROXY=2`. Browser traffic reaches Express
     through the Vercel `/api` rewrite and Render's proxy, so production's

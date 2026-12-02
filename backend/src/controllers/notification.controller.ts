@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import {
   getUserNotifications,
-  createNotification,
+  createUserNotification as createCappedNotification,
   markNotificationRead,
   markAllNotificationsRead,
   deleteNotification,
@@ -40,7 +40,7 @@ export const createUserNotification = async (
     if (!userId) throw new AppError('Unauthorized', 401);
 
     const { title, message, type } = req.body;
-    const notification = await createNotification(userId, { title, message, type });
+    const notification = await createCappedNotification(userId, { title, message, type });
     res.status(201).json({ success: true, data: notification });
   } catch (error) {
     next(error);

@@ -1,6 +1,13 @@
+import type { ClientSession } from 'mongoose';
 import { Notification, INotification } from '../models/Notification.js';
 import { AppError } from '../utils/AppError.js';
 import { paginationMeta } from '../utils/pagination.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  notificationLimitMessage,
+} from '../utils/demo-limits.js';
 
 /**
  * Fetch a page of notifications for the authenticated user, newest first.
@@ -27,14 +34,46 @@ export const getUserNotifications = async (
 
 /**
  * Create a new notification for a user.
+ *
+ * System callers (order lifecycle, lockout warnings) use this directly:
+ * notifications are a best-effort side effect and must never be blocked. The
+ * exposed `POST /notifications` route uses `createUserNotification` instead,
+ * which enforces the per-account demo cap.
  */
+const insertNotification = async (
+  userId: string,
+  data: Pick<INotification, 'title' | 'message' | 'type'>,
+  session: ClientSession | null
+) => {
+  const notification = new Notification({ ...data, userId });
+  await notification.save({ session });
+  return notification.toObject();
+};
+
 export const createNotification = async (
   userId: string,
   data: Pick<INotification, 'title' | 'message' | 'type'>
 ) => {
-  const notification = new Notification({ ...data, userId });
-  await notification.save();
-  return notification.toObject();
+  return insertNotification(userId, data, null);
+};
+
+/**
+ * User-facing notification create. The cap count and insert share one
+ * per-account lock so concurrent requests cannot both pass the cap (M-16).
+ */
+export const createUserNotification = async (
+  userId: string,
+  data: Pick<INotification, 'title' | 'message' | 'type'>
+) => {
+  return withDemoCapLock(`notifications:${userId}`, async (session) => {
+    const count = await Notification.countDocuments({ userId }).session(session);
+    assertWithinDemoLimit(
+      count,
+      DEMO_LIMITS.notificationsPerUser,
+      notificationLimitMessage()
+    );
+    return insertNotification(userId, data, session);
+  });
 };
 
 /**

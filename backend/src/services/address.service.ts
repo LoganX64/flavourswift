@@ -1,10 +1,19 @@
 import { Address, IAddress } from '../models/Address.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  addressLimitMessage,
+} from '../utils/demo-limits.js';
 
 /**
  * Create a new address for a user.
  * If isDefault is true, unsets default on all other addresses for this user.
+ *
+ * The cap count, default-unset, and insert share one per-user lock so
+ * concurrent creates cannot both pass the cap (M-16).
  */
 export const createAddress = async (userId: string, data: Partial<IAddress>) => {
   // Verify user exists
@@ -13,14 +22,30 @@ export const createAddress = async (userId: string, data: Partial<IAddress>) => 
     throw new AppError('User not found', 404);
   }
 
-  // If setting as default, unset any existing default
-  if (data.isDefault) {
-    await Address.updateMany({ userId, isDefault: true }, { isDefault: false });
-  }
+  return withDemoCapLock(`addresses:${userId}`, async (session) => {
+    const activeCount = await Address.countDocuments({
+      userId,
+      isActive: true,
+    }).session(session);
+    assertWithinDemoLimit(
+      activeCount,
+      DEMO_LIMITS.addressesPerUser,
+      addressLimitMessage()
+    );
 
-  const address = new Address({ ...data, userId });
-  await address.save();
-  return address.toObject();
+    // If setting as default, unset any existing default
+    if (data.isDefault) {
+      await Address.updateMany(
+        { userId, isDefault: true },
+        { isDefault: false },
+        { session: session ?? undefined }
+      );
+    }
+
+    const address = new Address({ ...data, userId });
+    await address.save({ session });
+    return address.toObject();
+  });
 };
 
 /**

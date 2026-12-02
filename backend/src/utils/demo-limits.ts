@@ -26,6 +26,13 @@ export const DEMO_LIMITS = {
   ),
   ordersPerCustomer: readLimit(process.env.DEMO_MAX_ORDERS_PER_CUSTOMER, 20),
   customers: readLimit(process.env.DEMO_MAX_CUSTOMERS, 20),
+  owners: readLimit(process.env.DEMO_MAX_OWNERS, 20),
+  addressesPerUser: readLimit(process.env.DEMO_MAX_ADDRESSES_PER_USER, 5),
+  paymentMethodsPerUser: readLimit(
+    process.env.DEMO_MAX_PAYMENT_METHODS_PER_USER,
+    5
+  ),
+  notificationsPerUser: readLimit(process.env.DEMO_MAX_NOTIFICATIONS_PER_USER, 50),
 };
 
 /**
@@ -62,3 +69,15 @@ export const orderLimitMessage = (): string =>
 
 export const customerLimitMessage = (): string =>
   `Demo limit reached: at most ${DEMO_LIMITS.customers} customer accounts are allowed.`;
+
+export const ownerLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.owners} restaurant owner accounts are allowed.`;
+
+export const addressLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.addressesPerUser} addresses per account are allowed.`;
+
+export const paymentMethodLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.paymentMethodsPerUser} payment methods per account are allowed.`;
+
+export const notificationLimitMessage = (): string =>
+  `Demo limit reached: at most ${DEMO_LIMITS.notificationsPerUser} notifications per account are allowed.`;

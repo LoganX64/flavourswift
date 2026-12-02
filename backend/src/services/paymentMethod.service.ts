@@ -1,5 +1,12 @@
+import type { ClientSession } from 'mongoose';
 import { PaymentMethod, IPaymentMethod } from '../models/PaymentMethod.js';
 import { AppError } from '../utils/AppError.js';
+import { withDemoCapLock } from '../utils/demo-cap-lock.js';
+import {
+  DEMO_LIMITS,
+  assertWithinDemoLimit,
+  paymentMethodLimitMessage,
+} from '../utils/demo-limits.js';
 
 /**
  * Fetch all payment methods for the authenticated user.
@@ -8,21 +15,44 @@ export const getUserPaymentMethods = async (userId: string) => {
   return PaymentMethod.find({ userId }).sort({ isDefault: -1, createdAt: -1 }).lean();
 };
 
+const assertPaymentMethodCapacity = async (
+  userId: string,
+  session: ClientSession | null
+) => {
+  const count = await PaymentMethod.countDocuments({ userId }).session(session);
+  assertWithinDemoLimit(
+    count,
+    DEMO_LIMITS.paymentMethodsPerUser,
+    paymentMethodLimitMessage()
+  );
+};
+
 /**
  * Add a new payment method. If isDefault is true, clears the default
  * flag from all other methods first.
+ *
+ * The cap count, default-unset, and insert share one per-user lock so
+ * concurrent creates cannot both pass the cap (M-16).
  */
 export const addPaymentMethod = async (
   userId: string,
   data: Pick<IPaymentMethod, 'provider' | 'token'> & { last4?: string; isDefault?: boolean }
 ) => {
-  if (data.isDefault) {
-    await PaymentMethod.updateMany({ userId }, { isDefault: false });
-  }
+  return withDemoCapLock(`payment-methods:${userId}`, async (session) => {
+    await assertPaymentMethodCapacity(userId, session);
 
-  const method = new PaymentMethod({ ...data, userId });
-  await method.save();
-  return method.toObject();
+    if (data.isDefault) {
+      await PaymentMethod.updateMany(
+        { userId },
+        { isDefault: false },
+        { session: session ?? undefined }
+      );
+    }
+
+    const method = new PaymentMethod({ ...data, userId });
+    await method.save({ session });
+    return method.toObject();
+  });
 };
 
 /**

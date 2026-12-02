@@ -158,6 +158,9 @@
   pass its session to the count and the write. Never re-introduce a bare
   `countDocuments` followed by `save()` for a capped collection. Checkout must
   reserve a slot per order it inserts. See M-16.
+- Cap user-initiated creates. Trusted system side effects (for example
+  order-lifecycle notifications) stay uncapped and best-effort so a full demo
+  collection can never fail a committed business transaction.
 
 ---
 

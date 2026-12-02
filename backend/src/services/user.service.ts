@@ -12,6 +12,7 @@ import {
   DEMO_LIMITS,
   assertWithinDemoLimit,
   customerLimitMessage,
+  ownerLimitMessage,
 } from '../utils/demo-limits.js';
 import { recordAuditLog } from './audit.service.js';
 
@@ -51,16 +52,14 @@ export const createUser = async (userData: Partial<IUser>) => {
   const hashedPassword = await bcrypt.hash(userData.password as string, salt);
 
   const insert = async (session: ClientSession | null) => {
-    if (role === 'customer') {
+    if (role === 'customer' || role === 'restaurantOwner') {
       // Re-count inside the lock so concurrent registrations cannot both pass
-      // the customer cap (M-16).
-      const customerCount = await User.countDocuments({
-        role: 'customer',
-      }).session(session);
+      // the cap (M-16).
+      const roleCount = await User.countDocuments({ role }).session(session);
       assertWithinDemoLimit(
-        customerCount,
-        DEMO_LIMITS.customers,
-        customerLimitMessage()
+        roleCount,
+        role === 'customer' ? DEMO_LIMITS.customers : DEMO_LIMITS.owners,
+        role === 'customer' ? customerLimitMessage() : ownerLimitMessage()
       );
     }
 
@@ -72,12 +71,14 @@ export const createUser = async (userData: Partial<IUser>) => {
     return userObject;
   };
 
-  // Only customer accounts are capped; owners and admins bypass the lock.
-  if (role !== 'customer') {
+  // Admins are seed-provisioned and bypass the lock. Owners self-registering
+  // through /auth/register share the owner cap; the onboarding path is capped
+  // by the restaurant cap instead.
+  if (role !== 'customer' && role !== 'restaurantOwner') {
     return insert(null);
   }
 
-  return withDemoCapLock('customers', insert);
+  return withDemoCapLock(role === 'customer' ? 'customers' : 'owners', insert);
 };
 
 export interface AdminUserFilters {

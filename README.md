@@ -141,10 +141,20 @@ cart mutations return `409 Complete or cancel the pending payment before changin
 | Restaurants (total)                   | 10  | `DEMO_MAX_RESTAURANTS`               |
 | Active categories per restaurant      | 10  | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
 | Non-deleted menu items per restaurant | 10  | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
+| Customer accounts                     | 20  | `DEMO_MAX_CUSTOMERS`                 |
+| Restaurant owner accounts             | 20  | `DEMO_MAX_OWNERS`                    |
+| Orders per customer (lifetime)        | 20  | `DEMO_MAX_ORDERS_PER_CUSTOMER`       |
+| Active addresses per account          | 5   | `DEMO_MAX_ADDRESSES_PER_USER`        |
+| Payment methods per account           | 5   | `DEMO_MAX_PAYMENT_METHODS_PER_USER`  |
+| User-created notifications per account | 50  | `DEMO_MAX_NOTIFICATIONS_PER_USER`    |
 
 Caps are enforced by the backend on create (and category reactivation) and
 return `409` with a `Demo limit reached:...` message. Update and delete
 operations are not capped. The menu editor shows `n/10` counters.
+
+System-generated notifications (order lifecycle, lockout warnings) bypass the
+notification cap: they are best-effort side effects and must never be blocked.
+Only the exposed `POST /api/notifications` endpoint is capped.
 
 ### Images
 
