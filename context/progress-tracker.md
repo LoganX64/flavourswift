@@ -15,6 +15,15 @@ change.
 
 ## Completed
 
+- Deployment readiness — proxy hop fix:
+  - `render.yaml` now sets `TRUST_PROXY=2`. Browser traffic reaches Express
+    through the Vercel `/api` rewrite and Render's proxy, so production's
+    single-hop default would make rate limiting key on the Vercel edge IP.
+  - Documented the two-hop rationale in `README.md` under the Render deploy
+    steps.
+  - **Verification:** `render.yaml` parses as valid YAML; no application code
+    changed.
+
 - Demo-account password lock-down — security change:
   - Added `backend/src/utils/demo-accounts.ts` as the shared list of seeded
     demo emails (`DEMO_EMAILS`, `DEMO_OWNER_EMAILS`, `DEMO_USER_EMAILS`,

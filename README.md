@@ -283,6 +283,9 @@ environment values in Render. `MongoDB_URL` must point to a replica-set
 deployment (for example, a dedicated MongoDB Atlas database), and Cloudinary
 credentials are required by backend startup validation. Render supplies `PORT`
 automatically; the container serves on it and listens on all interfaces.
+The Blueprint sets `TRUST_PROXY=2` because each request passes through both the
+Vercel rewrite and Render's proxy before reaching Express; without it, rate
+limiting would key on the proxy IP instead of the real client.
 
 ### Deploy the frontend to Vercel
 

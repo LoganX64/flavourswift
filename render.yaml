@@ -14,6 +14,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Browser -> Vercel rewrite -> Render proxy -> Express. Trust both proxy
+      # hops so rate limiting keys on the real client IP, not the Vercel edge.
+      - key: TRUST_PROXY
+        value: "2"
       - key: FRONTEND_URL
         sync: false
       - key: MongoDB_URL
