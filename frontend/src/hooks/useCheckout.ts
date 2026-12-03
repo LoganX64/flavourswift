@@ -11,6 +11,7 @@ import { getMyProfile } from '../api/user.api';
 import { useAuth } from './useAuth';
 import { useCart } from './useCart';
 import { getApiErrorMessage } from '../utils/api-error';
+import { ANALYTICS_EVENTS, trackEvent } from '../utils/analytics';
 import { toast } from 'sonner';
 
 export interface PaymentSession {
@@ -158,6 +159,10 @@ export function useCheckout() {
       const paymentId = encodeURIComponent(details.payment._id);
 
       if (details.payment.status === 'SUCCESS') {
+        trackEvent(ANALYTICS_EVENTS.purchase, {
+          amount: details.payment.amount,
+          order_count: details.orders.length,
+        });
         clearLocalState();
         void refreshCart();
         navigate(`/orders?payment=${paymentId}&status=success`, {
@@ -167,6 +172,10 @@ export function useCheckout() {
       }
 
       if (details.payment.status === 'FAILED') {
+        trackEvent(ANALYTICS_EVENTS.paymentFailed, {
+          amount: details.payment.amount,
+          order_count: details.orders.length,
+        });
         void refreshCart();
         navigate(`/orders?payment=${paymentId}&status=failed`, {
           replace: true,
@@ -295,6 +304,11 @@ export function useCheckout() {
       const result = await checkoutApi.checkout({
         addressId: activeAddressId,
         deliveryInstructions: instructions.trim() || undefined,
+      });
+
+      trackEvent(ANALYTICS_EVENTS.checkoutStarted, {
+        amount: result.payment.amount,
+        order_count: result.orders.length,
       });
 
       setPaymentSession({

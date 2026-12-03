@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
@@ -6,6 +7,17 @@ import { RestaurantCard } from "./catalog/restaurant-card";
 import { CatalogEmptyState, CatalogErrorState } from "./catalog/catalog-states";
 import { usePublicRestaurants } from "@/hooks/usePublicRestaurants";
 import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import {
+  createFadeUpVariants,
+  createStaggerVariants,
+  HOME_VIEWPORT,
+  STATIC_REVEAL_VARIANTS,
+} from "@/utils/home-motion";
+
+const HEADER_VARIANTS = createFadeUpVariants(18, 0.45);
+const LIST_STAGGER = createStaggerVariants(0.07, 0.04);
+const CARD_VARIANTS = createFadeUpVariants(20, 0.42);
+const LIST_VIEWPORT = { once: true, amount: 0.08 } as const;
 
 function RestaurantCardSkeleton() {
   return (
@@ -46,7 +58,15 @@ function RestaurantStripSkeleton() {
 
 export const Restaurants = () => {
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const { location, clearLocation } = useDeliveryLocation();
+
+  const headerVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : HEADER_VARIANTS;
+  const cardVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : CARD_VARIANTS;
 
   const { restaurants, isLoading, error, retry } = usePublicRestaurants({
     sort: "rating",
@@ -69,7 +89,13 @@ export const Restaurants = () => {
       id="restaurants"
       className="container mx-auto px-4 pt-2 pb-8 md:pt-2 md:pb-12 relative"
     >
-      <div className="mb-5 md:mb-6">
+      <motion.div
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        variants={headerVariants}
+        className="mb-5 md:mb-6"
+      >
         <div className="relative flex flex-col items-center text-center">
           <div className="flex items-center justify-center gap-3 md:gap-5">
             <span
@@ -95,7 +121,7 @@ export const Restaurants = () => {
             {seeAllButton}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {isLoading ? (
         <RestaurantStripSkeleton />
@@ -120,32 +146,53 @@ export const Restaurants = () => {
         <>
           {/* Desktop: horizontal scroller */}
           <div className="hidden md:block">
-            <div
+            <motion.div
+              initial={shouldReduceMotion ? false : "hidden"}
+              whileInView="show"
+              viewport={LIST_VIEWPORT}
+              variants={LIST_STAGGER}
               className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-4"
               style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
               {restaurants.map((restaurant) => (
-                <div
+                <motion.div
                   key={restaurant._id}
+                  variants={cardVariants}
                   className="flex-none w-[320px] snap-start"
                 >
                   <RestaurantCard restaurant={restaurant} />
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </div>
 
           {/* Mobile: vertical list */}
-          <div className="flex flex-col gap-5 md:hidden">
+          <motion.div
+            initial={shouldReduceMotion ? false : "hidden"}
+            whileInView="show"
+            viewport={LIST_VIEWPORT}
+            variants={LIST_STAGGER}
+            className="flex flex-col gap-5 md:hidden"
+          >
             {restaurants.map((restaurant) => (
-              <RestaurantCard key={restaurant._id} restaurant={restaurant} />
+              <motion.div key={restaurant._id} variants={cardVariants}>
+                <RestaurantCard restaurant={restaurant} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </>
       )}
 
       {/* Mobile: end-of-section "See All" link */}
-      <div className="mt-6 flex justify-center md:hidden">{seeAllButton}</div>
+      <motion.div
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        variants={headerVariants}
+        className="mt-6 flex justify-center md:hidden"
+      >
+        {seeAllButton}
+      </motion.div>
     </section>
   );
 };

@@ -72,6 +72,12 @@
   paths still need their own error handling.
 - Business logic must NOT exist inside UI components.
 - API calls must always go through the `/api` layer.
+- Analytics has one seam: mount `VercelAnalytics` once in the router root and
+  call `trackEvent` from `utils/analytics.ts`; never import `track` from
+  `@vercel/analytics` in a component. Pageviews must use route templates, and
+  `beforeSend` must strip query strings, hashes, ids, and tokens and honour the
+  `va-disable` opt-out. Never send emails, names, phone numbers, addresses, or
+  raw search text.
 - State should be managed using:
   - local state for UI-only logic
   - context for global auth/cart state

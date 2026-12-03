@@ -11,9 +11,64 @@ change.
 
 - CI is in place as a validation-only pipeline . Next: the remaining
   backend order-ownership/frontend/e2e tests and the live Render + Vercel
-  deployment check (including the `TRUST_PROXY` hop count).
+  deployment check (including the `TRUST_PROXY` hop count and activating
+  Analytics/Speed Insights in the Vercel dashboard).
 
 ## Completed
+
+- **Vercel Web Analytics + Speed Insights — observability feature:**
+  - Added `@vercel/analytics@2.0.1` and `@vercel/speed-insights@2.1.1` to
+    `frontend/package.json`.
+  - Added `frontend/src/components/VercelAnalytics.tsx`, mounted once in the
+    data-router root (`routes/index.tsx`). It renders `<Analytics>` and
+    `<SpeedInsights>`, sends pageviews on client-side navigation with
+    `useLocation`/`useMatches`, and uses route templates so raw ids never reach
+    Vercel. Dynamic routes (`restaurant/:id`, `reset-password/:token`,
+    `restaurant/reset-password/:token`) now declare an explicit `id` equal to
+    their template.
+  - Added `frontend/src/utils/analytics.ts` as the single analytics seam:
+    `toRouteTemplate`, URL redaction, the `va-disable` opt-out, shared
+    `beforeSend` handlers for both scripts, and a typed `trackEvent` wrapper
+    that drops sensitive keys, nested values, and strings over 255 characters.
+  - Funnel events: `add_to_cart` in `CartContext` (quantity, guest flag) and
+    `checkout_started`, `purchase`, `payment_failed` in `useCheckout` (amount,
+    order count). Each event stays within Pro's two-property limit. Custom
+    events require Pro/Enterprise and fail silently otherwise.
+  - `frontend/vercel.mjs` SPA fallback now uses `^/(?!_vercel/).*$`, so Vercel's
+    `/_vercel/insights/*` and `/_vercel/speed-insights/*` routes are never
+    rewritten to `index.html`.
+  - Docs: README deployment steps, `context/frontend-architecture.md`, and
+    `context/code-standards.md` describe activation, the single seam, PII
+    redaction, and the opt-out.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    the analytics files, and `pnpm run build` pass. A Node smoke check against
+    `utils/analytics.ts` covered static/dynamic route templates (restaurant ids,
+    both reset-token paths, trailing slashes), query/hash stripping, and the
+    browser-less `trackEvent` no-op. Full-repo lint is currently blocked by
+    unrelated in-progress homepage motion edits.
+
+- **Homepage viewport motion animations — UI update:**
+  - Removed the splash overlay (`home-loader.tsx`) so the homepage loads
+    immediately with no blocking screen, and added `whileInView`
+    (`once: true`) motion-on-view animations across every homepage section
+    using shared helpers in `frontend/src/utils/home-motion.ts` (`HOME_EASE`,
+    `HOME_VIEWPORT`, `STATIC_REVEAL_VARIANTS`, `createStaggerVariants`,
+    `createFadeUpVariants`):
+    - `frontend/src/components/hero-section.tsx`: staggered headline,
+      hand-drawn SVG swoosh path reveal, search bar, trust items, and subtle
+      hero image zoom-fade (plus mobile location/search entrance).
+    - `frontend/src/components/categories.tsx`: header fade-up, staggered
+      cuisine tile reveals, and subtle hover lift on tiles.
+    - `frontend/src/components/restaurants.tsx`: header fade-up and staggered
+      restaurant card reveals for both desktop scroller and mobile list.
+    - `frontend/src/components/why-choose-us.tsx`: panel fade-up, hand-drawn
+      underline draw, and staggered feature items.
+    - `frontend/src/components/app-promo.tsx`: tilted phone mockup slide-up,
+      spark burst pop-in, dashed delivery route + pin reveal, and staggered
+      copy/store badges.
+  - All animations honor `useReducedMotion()` via `STATIC_REVEAL_VARIANTS`.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`,
+    and `pnpm run build` pass.
 
 - **Custom FlavorSwift app icon rollout — UI & asset update:**
   - Trimmed transparent margins from

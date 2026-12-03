@@ -33,9 +33,11 @@ export const config = {
     },
     // Serve real files before falling back to the SPA shell.
     { handle: 'filesystem' },
-    // Client-side routes fall back to the app shell.
+    // Client-side routes fall back to the app shell. Vercel owns /_vercel/*
+    // for Web Analytics and Speed Insights; those requests must keep routing
+    // instead of being rewritten to index.html.
     {
-      src: '^/(.*)$',
+      src: '^/(?!_vercel/).*$',
       dest: '/index.html',
     },
   ],

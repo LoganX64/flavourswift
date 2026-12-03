@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ChevronDown,
   MapPin,
@@ -22,6 +23,18 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { useDeliveryLocation } from "@/hooks/useDeliveryLocation";
+import {
+  createFadeUpVariants,
+  createStaggerVariants,
+  HOME_EASE,
+  HOME_VIEWPORT,
+  STATIC_REVEAL_VARIANTS,
+} from "@/utils/home-motion";
+
+const HERO_STAGGER = createStaggerVariants(0.08, 0.04);
+const HERO_ITEM = createFadeUpVariants(18, 0.48);
+const TRUST_LIST = createStaggerVariants(0.07, 0.06);
+const TRUST_ITEM = createFadeUpVariants(10, 0.35);
 
 const PINCODE_PATTERN = /^[A-Za-z0-9 -]{3,10}$/;
 
@@ -51,7 +64,13 @@ const TRUST_ITEMS: Array<{
 
 export const HeroSection = () => {
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const { location, setLocation, clearLocation } = useDeliveryLocation();
+
+  const itemVariants = shouldReduceMotion ? STATIC_REVEAL_VARIANTS : HERO_ITEM;
+  const trustItemVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : TRUST_ITEM;
 
   const [search, setSearch] = useState("");
   const [locationOpen, setLocationOpen] = useState(false);
@@ -99,8 +118,15 @@ export const HeroSection = () => {
   return (
     <section className="relative">
       {/* Mobile Version - Hidden on Desktop */}
-      <div className="container mx-auto mt-4 flex flex-col gap-4 px-4 pt-2 pb-2 md:hidden">
-        <button
+      <motion.div
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        variants={HERO_STAGGER}
+        className="container mx-auto mt-4 flex flex-col gap-4 px-4 pt-2 pb-2 md:hidden"
+      >
+        <motion.button
+          variants={itemVariants}
           type="button"
           onClick={openLocationDialog}
           className="flex items-center gap-3 px-1 text-left"
@@ -117,9 +143,13 @@ export const HeroSection = () => {
               <ChevronDown className="size-4 text-muted-foreground" />
             </div>
           </div>
-        </button>
+        </motion.button>
 
-        <form onSubmit={handleSearchSubmit} className="relative">
+        <motion.form
+          variants={itemVariants}
+          onSubmit={handleSearchSubmit}
+          className="relative"
+        >
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             value={search}
@@ -135,14 +165,20 @@ export const HeroSection = () => {
           >
             Find Food
           </Button>
-        </form>
-      </div>
+        </motion.form>
+      </motion.div>
 
       {/* Desktop Version - Hidden on Mobile */}
       <div className="relative hidden overflow-hidden bg-[#FFF6EC] md:-mt-16 md:block md:pt-16">
         <div className="relative z-10 container mx-auto px-4 pt-8 pb-20 md:px-8 lg:pt-10 lg:pb-24">
-          <div className="flex max-w-[58%] flex-col gap-4 lg:max-w-[52%] lg:gap-5 xl:max-w-[50%]">
-            <div className="flex flex-col gap-3">
+          <motion.div
+            initial={shouldReduceMotion ? false : "hidden"}
+            whileInView="show"
+            viewport={HOME_VIEWPORT}
+            variants={HERO_STAGGER}
+            className="flex max-w-[58%] flex-col gap-4 lg:max-w-[52%] lg:gap-5 xl:max-w-[50%]"
+          >
+            <motion.div variants={itemVariants} className="flex flex-col gap-3">
               <h1 className="text-[2.75rem] font-bold leading-[1.02] tracking-[-0.035em] text-foreground lg:text-[3rem] xl:text-[3.25rem]">
                 Delicious Food,
                 <br />
@@ -156,15 +192,27 @@ export const HeroSection = () => {
                         preserveAspectRatio="none"
                         className="absolute -bottom-3 left-0 h-4.5 w-full text-[#F97316]"
                       >
-                        <path
+                        <motion.path
                           d="M 2 18 C 35 7, 75 5, 110 15"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth="4.5"
                           strokeLinecap="round"
-                          pathLength="100"
-                          strokeDasharray="100"
-                          strokeDashoffset="0"
+                          initial={
+                            shouldReduceMotion
+                              ? false
+                              : { pathLength: 0, opacity: 0 }
+                          }
+                          whileInView={{ pathLength: 1, opacity: 1 }}
+                          viewport={HOME_VIEWPORT}
+                          transition={{
+                            pathLength: {
+                              duration: 0.6,
+                              delay: 0.28,
+                              ease: HOME_EASE,
+                            },
+                            opacity: { duration: 0.15, delay: 0.28 },
+                          }}
                         />
                       </svg>
                     </span>
@@ -178,9 +226,13 @@ export const HeroSection = () => {
                 Order from your favorite restaurants and get it delivered to
                 your doorstep in no time.
               </p>
-            </div>
+            </motion.div>
 
-            <form onSubmit={handleSearchSubmit} className="w-full max-w-140">
+            <motion.form
+              variants={itemVariants}
+              onSubmit={handleSearchSubmit}
+              className="w-full max-w-140"
+            >
               <div className="flex flex-col gap-2 rounded-2xl bg-card p-2 shadow-[0_10px_28px_-20px_rgba(120,53,15,0.35)] ring-1 ring-black/5 lg:flex-row lg:items-center lg:gap-1 lg:rounded-full lg:p-1 lg:pl-4">
                 <div className="relative min-w-0 flex-1">
                   <Search
@@ -224,12 +276,16 @@ export const HeroSection = () => {
                   Find Food
                 </Button>
               </div>
-            </form>
+            </motion.form>
 
-            <ul className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:gap-x-6">
+            <motion.ul
+              variants={TRUST_LIST}
+              className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:gap-x-6"
+            >
               {TRUST_ITEMS.map(({ icon: Icon, label, iconClassName }) => (
-                <li
+                <motion.li
                   key={label}
+                  variants={trustItemVariants}
                   className="inline-flex items-center gap-2 text-xs font-medium text-foreground/80"
                 >
                   <Icon
@@ -237,14 +293,20 @@ export const HeroSection = () => {
                     className={`size-4.5 ${iconClassName}`}
                   />
                   {label}
-                </li>
+                </motion.li>
               ))}
-            </ul>
-          </div>
+            </motion.ul>
+          </motion.div>
         </div>
 
         {/* Food image bleeding into the cream background */}
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[58%] lg:w-[54%]">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.04 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={HOME_VIEWPORT}
+          transition={{ duration: 0.65, ease: HOME_EASE }}
+          className="pointer-events-none absolute inset-y-0 right-0 w-[58%] lg:w-[54%]"
+        >
           <img
             src={HERO_IMAGE}
             alt="Steaming biryani feast on a rustic table"
@@ -254,7 +316,7 @@ export const HeroSection = () => {
             className="size-full object-cover object-[70%_center] mix-blend-multiply"
           />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,#FFF6EC_0%,rgba(255,246,236,0.5)_28%,rgba(255,246,236,0)_62%)]" />
-        </div>
+        </motion.div>
 
         {/* White wave transitioning into the next section */}
         <svg

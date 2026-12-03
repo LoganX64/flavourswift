@@ -28,6 +28,7 @@ import {
   updateGuestCartLine,
 } from '../utils/guest-cart';
 import { toast } from 'sonner';
+import { ANALYTICS_EVENTS, trackEvent } from '../utils/analytics';
 
 const EMPTY_SUMMARY: CartSummary = {
   itemCount: 0,
@@ -267,13 +268,19 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         );
       }
 
-      if (isCustomer) {
-        return runMutation(() => cartApi.addItem(menuItemId, quantity));
-      }
+      const mutation = isCustomer
+        ? runMutation(() => cartApi.addItem(menuItemId, quantity))
+        : runGuestMutation((lines) =>
+            addGuestCartLine(lines, menuItemId, quantity)
+          );
 
-      return runGuestMutation((lines) =>
-        addGuestCartLine(lines, menuItemId, quantity)
-      );
+      return mutation.then((cart) => {
+        trackEvent(ANALYTICS_EVENTS.addToCart, {
+          quantity,
+          guest: !isCustomer,
+        });
+        return cart;
+      });
     },
     [isBlockedRole, isCustomer, runGuestMutation, runMutation]
   );

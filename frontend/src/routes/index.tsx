@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute"
 import { SiteLayout } from "@/components/site-layout"
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary"
 import { RouteFallback } from "@/components/RouteFallback"
+import { VercelAnalytics } from "@/components/VercelAnalytics"
 import {
   AboutUs,
   Accessibility,
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
   {
     element: (
       <RouteErrorBoundary>
+        <VercelAnalytics />
         <Suspense fallback={<RouteFallback />}>
           <ScrollRestoration />
           <Outlet />
@@ -82,6 +84,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "reset-password/:token",
+            id: "/reset-password/:token",
             element: <ResetPassword />,
           },
           {
@@ -98,6 +101,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "restaurant/reset-password/:token",
+            id: "/restaurant/reset-password/:token",
             element: <RestaurantResetPassword />,
           },
           {
@@ -106,6 +110,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "restaurant/:id",
+            id: "/restaurant/:id",
             element: <RestaurantPublic />,
           },
           {
@@ -186,6 +191,7 @@ export const router = createBrowserRouter([
           },
           {
             path: "*",
+            id: "/*",
             element: <NotFound />,
           },
         ],
@@ -221,7 +227,11 @@ export const router = createBrowserRouter([
           { path: "users", element: <UserManagement /> },
           { path: "analytics", element: <AnalyticsView /> },
           { path: "settings", element: <SettingsView /> },
-          { path: "*", element: <Navigate to="/admin/dashboard" replace /> },
+          {
+            path: "*",
+            id: "/admin/dashboard/*",
+            element: <Navigate to="/admin/dashboard" replace />,
+          },
         ],
       },
       {
@@ -241,7 +251,11 @@ export const router = createBrowserRouter([
           { path: "menu", element: <MenuEditor /> },
           { path: "history", element: <OrderHistory /> },
           { path: "settings", element: <Settings /> },
-          { path: "*", element: <Navigate to="/restaurant/dashboard" replace /> },
+          {
+            path: "*",
+            id: "/restaurant/dashboard/*",
+            element: <Navigate to="/restaurant/dashboard" replace />,
+          },
         ],
       },
       {

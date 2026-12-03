@@ -333,6 +333,39 @@ dashboard rules exist, delete them and publish.
 > `CORS_ORIGIN_PATTERNS` value) and redeploy; do not use a wildcard with
 > credentials.
 
+### Enable Vercel Web Analytics and Speed Insights
+
+The frontend already mounts `@vercel/analytics` and `@vercel/speed-insights`
+through `frontend/src/components/VercelAnalytics.tsx`. After the first deploy:
+
+1. Open the Vercel project → **Analytics** → **Enable** (Web Analytics).
+2. Open **Speed Insights** → **Enable**.
+3. Redeploy (or promote the latest deployment) so Vercel adds the
+   `/_vercel/insights/*` and `/_vercel/speed-insights/*` routes. Data only
+   appears after that deployment.
+4. Visit a few pages and confirm a request to `/_vercel/insights/view` in the
+   browser Network tab.
+
+Web Analytics and Speed Insights are available on the Hobby plan within their
+included limits (50,000 Web Analytics events per month and 10,000 Speed Insights
+events over a rolling 30-day window). **Custom events require Pro or
+Enterprise**; the app sends `add_to_cart`, `checkout_started`, `purchase`, and
+`payment_failed` and keeps working when the plan does not support them. Each
+event uses at most two properties, which fits the Pro limit (eight with Web
+Analytics Plus or Enterprise).
+
+Analytics is anonymous and PII-free: pageviews use route templates
+(`/restaurant/:id`, `/reset-password/:token`), and the shared `beforeSend`
+handlers strip query strings, hashes, ids, and tokens before sending. To add an
+event, call `trackEvent` from `frontend/src/utils/analytics.ts`; never import
+`track` directly in a component. Set
+`localStorage.setItem('va-disable', '1')` in the browser console to opt that
+browser out of both scripts.
+
+Do not add `/_vercel/*` routing rules in the dashboard. `frontend/vercel.mjs`
+excludes that prefix from the SPA fallback so Vercel can serve the analytics
+scripts and collect events.
+
 After the first Vercel deploy, confirm its canonical origin matches Render's
 `FRONTEND_URL`; if it differs, update Render and redeploy. Use the origin only,
 with no trailing slash. Local `.env` files are git-ignored; values needed by

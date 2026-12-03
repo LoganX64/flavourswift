@@ -1,11 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { animate } from "framer-motion";
+import { animate, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CATEGORIES } from "@/utils/categories";
 import { Button } from "./ui/button";
+import {
+  createFadeUpVariants,
+  createStaggerVariants,
+  HOME_EASE,
+  HOME_VIEWPORT,
+  STATIC_REVEAL_VARIANTS,
+} from "@/utils/home-motion";
+
+const HEADER_VARIANTS = createFadeUpVariants(18, 0.45);
+const GRID_STAGGER = createStaggerVariants(0.03, 0.05);
+const TILE_VARIANTS = {
+  hidden: { opacity: 0, y: 14, scale: 0.96 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.35, ease: HOME_EASE },
+  },
+};
 
 export const Categories = () => {
+  const shouldReduceMotion = useReducedMotion();
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnimationRef = useRef<{ stop: () => void } | null>(null);
   const [hasOverflow, setHasOverflow] = useState(false);
@@ -78,12 +98,25 @@ export const Categories = () => {
     });
   };
 
+  const headerVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : HEADER_VARIANTS;
+  const tileVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : TILE_VARIANTS;
+
   return (
     <section
       id="categories"
       className="container mx-auto px-4 pt-6 pb-0 md:pt-6 md:pb-0"
     >
-      <div className="mb-5 md:mb-6">
+      <motion.div
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        variants={headerVariants}
+        className="mb-5 md:mb-6"
+      >
         <div className="relative flex flex-col items-center text-center">
           <div className="flex items-center justify-center gap-3 md:gap-5">
             <span
@@ -127,55 +160,66 @@ export const Categories = () => {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      <div
+      <motion.div
         ref={scrollRef}
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        variants={GRID_STAGGER}
         className="grid grid-flow-col grid-rows-2 auto-cols-[80px] md:auto-cols-[160px] gap-4 md:gap-6 overflow-x-auto no-scrollbar pb-4"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {CATEGORIES.map((category) => (
-          <Link
+          <motion.div
             key={category.id}
-            to={`/menus?category=${encodeURIComponent(category.name)}`}
+            variants={tileVariants}
+            whileHover={shouldReduceMotion ? undefined : { y: -3 }}
+            transition={{ duration: 0.2 }}
             className="rounded-xl"
           >
-            {/* Desktop View */}
-            <div className="hidden md:flex w-40 h-40 rounded-xl overflow-hidden bg-muted-soft items-center justify-center p-3">
-              {category.image ? (
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <span className="text-center text-sm font-semibold text-foreground">
-                  {category.name}
-                </span>
-              )}
-            </div>
+            <Link
+              to={`/menus?category=${encodeURIComponent(category.name)}`}
+              className="block rounded-xl"
+            >
+              {/* Desktop View */}
+              <div className="hidden md:flex w-40 h-40 rounded-xl overflow-hidden bg-muted-soft items-center justify-center p-3">
+                {category.image ? (
+                  <img
+                    src={category.image}
+                    alt={category.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <span className="text-center text-sm font-semibold text-foreground">
+                    {category.name}
+                  </span>
+                )}
+              </div>
 
-            {/* Mobile View */}
-            <div className="md:hidden flex size-20 rounded-full overflow-hidden bg-muted-soft items-center justify-center p-2">
-              {category.image ? (
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <span className="text-center text-[10px] font-semibold leading-tight text-foreground">
-                  {category.name}
-                </span>
-              )}
-            </div>
-          </Link>
+              {/* Mobile View */}
+              <div className="md:hidden flex size-20 rounded-full overflow-hidden bg-muted-soft items-center justify-center p-2">
+                {category.image ? (
+                  <img
+                    src={category.image}
+                    alt={category.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <span className="text-center text-[10px] font-semibold leading-tight text-foreground">
+                    {category.name}
+                  </span>
+                )}
+              </div>
+            </Link>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </section>
   );
 };

@@ -237,6 +237,33 @@ mobile bottom nav mirrors the primary sections.
 
 ---
 
+# 📈 Analytics
+
+- `components/VercelAnalytics.tsx` is the only place that mounts
+  `@vercel/analytics` and `@vercel/speed-insights`. It renders inside the data
+  router root in `routes/index.tsx`, so `useLocation`/`useMatches` emit a
+  pageview on every client-side navigation.
+- Pageviews use route templates, never raw ids or tokens. Dynamic routes declare
+  an explicit `id` equal to their template (`/restaurant/:id`,
+  `/reset-password/:token`, `/restaurant/reset-password/:token`); static routes
+  fall back to `toRouteTemplate` in `utils/analytics.ts`.
+- `beforeSend` handles both scripts: it strips the query string and hash,
+  collapses dynamic segments, and returns `null` when the visitor has set any
+  `va-disable` value in `localStorage`. Search text, pincodes, payment ids and
+  reset tokens therefore never leave the browser.
+- Custom events go through `utils/analytics.ts#trackEvent` only. It drops
+  sensitive keys (email, phone, name, address, token, password, secret,
+  search/query), ignores nested values, and truncates strings to 255 characters.
+  The funnel emits `add_to_cart` (`CartContext`), `checkout_started`,
+  `purchase`, and `payment_failed` (`useCheckout`).
+- Web Analytics and Speed Insights must be enabled in the Vercel dashboard and
+  the project redeployed. Custom events require Pro/Enterprise; pageviews and
+  Speed Insights work on all plans. `frontend/vercel.mjs` keeps `/_vercel/*` out
+  of the SPA fallback so the scripts and event endpoints are never rewritten to
+  `index.html`.
+
+---
+
 # 🌐 API Layer
 
 - All API calls go through `/api`

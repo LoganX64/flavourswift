@@ -1,5 +1,32 @@
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Search } from "lucide-react";
+import {
+  createFadeUpVariants,
+  createStaggerVariants,
+  HOME_EASE,
+  HOME_VIEWPORT,
+  STATIC_REVEAL_VARIANTS,
+} from "@/utils/home-motion";
+
+const PROMO_STAGGER = createStaggerVariants(0.08, 0.08);
+const PROMO_ITEM = createFadeUpVariants(18, 0.45);
+const PHONE_VARIANTS = {
+  hidden: { opacity: 0, y: 32 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: HOME_EASE },
+  },
+};
+const BURST_VARIANTS = {
+  hidden: { opacity: 0, scale: 0.72 },
+  show: {
+    opacity: 1,
+    scale: 1,
+    transition: { duration: 0.42, delay: 0.24, ease: HOME_EASE },
+  },
+};
 
 const PHONE_CATEGORIES = [
   {
@@ -241,7 +268,11 @@ function SparkBursts() {
  * Soft peach city skyline with a curved dashed delivery route leading up to an
  * orange location pin on the right edge.
  */
-function DeliveryRouteArt() {
+function DeliveryRouteArt({
+  shouldReduceMotion,
+}: {
+  shouldReduceMotion: boolean;
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -253,25 +284,51 @@ function DeliveryRouteArt() {
         <path d="M35 280v-28h18v28Zm24 0v-44h22v-12h12v12h6v44Zm48 0v-68h26v68Zm32 0v-50h20v-18h8v-14h4v14h8v18h14v50Zm58 0v-86h16v-18h14v18h12v86Zm46 0v-62h24v62Zm30 0v-125h12v-22h8v-28h4v28h8v22h12v125Zm48 0v-74h26v74Zm32 0v-108h14v-16h12v16h12v108Zm42 0v-82h20v82Z" />
       </g>
 
-      <path
+      <motion.path
         d="M52 276c14-36 32-58 64-56 30 2 48 16 74 4 24-11 22-48 48-60 28-13 54 6 82-8 25-13 24-44 48-56"
         fill="none"
         stroke="#E9AE80"
         strokeWidth="2"
         strokeDasharray="5 5"
         strokeLinecap="round"
+        initial={shouldReduceMotion ? false : { pathLength: 0, opacity: 0 }}
+        whileInView={{ pathLength: 1, opacity: 1 }}
+        viewport={HOME_VIEWPORT}
+        transition={{
+          pathLength: { duration: 0.85, delay: 0.2, ease: HOME_EASE },
+          opacity: { duration: 0.2, delay: 0.2 },
+        }}
       />
 
-      <path
-        d="M376 58c-7.5 0-13.5 6-13.5 13.5 0 10.5 13.5 23.5 13.5 23.5s13.5-13 13.5-23.5C389.5 64 383.5 58 376 58Z"
-        fill="#F97316"
-      />
-      <circle cx="376" cy="71.5" r="4.5" fill="#FFF4E8" />
+      <motion.g
+        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.6 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={HOME_VIEWPORT}
+        transition={{ duration: 0.35, delay: 0.72, ease: HOME_EASE }}
+        style={{ transformOrigin: "376px 76px" }}
+      >
+        <path
+          d="M376 58c-7.5 0-13.5 6-13.5 13.5 0 10.5 13.5 23.5 13.5 23.5s13.5-13 13.5-23.5C389.5 64 383.5 58 376 58Z"
+          fill="#F97316"
+        />
+        <circle cx="376" cy="71.5" r="4.5" fill="#FFF4E8" />
+      </motion.g>
     </svg>
   );
 }
 
 export const AppPromo = () => {
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const phoneVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : PHONE_VARIANTS;
+  const burstVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : BURST_VARIANTS;
+  const itemVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : PROMO_ITEM;
+
   return (
     <section
       id="app-download"
@@ -291,30 +348,49 @@ export const AppPromo = () => {
         />
       </svg>
 
-      <DeliveryRouteArt />
+      <DeliveryRouteArt shouldReduceMotion={shouldReduceMotion} />
 
-      <div className="container relative z-10 mx-auto grid min-h-[340px] items-center gap-6 px-4 pt-8 sm:px-6 lg:min-h-[360px] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-4 lg:px-8 lg:pt-6">
+      <motion.div
+        initial={shouldReduceMotion ? false : "hidden"}
+        whileInView="show"
+        viewport={HOME_VIEWPORT}
+        className="container relative z-10 mx-auto grid min-h-[340px] items-center gap-6 px-4 pt-8 sm:px-6 lg:min-h-[360px] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-4 lg:px-8 lg:pt-6"
+      >
         <div className="relative order-2 h-[265px] sm:h-[310px] lg:order-1 lg:h-[360px]">
           <div className="absolute left-1/2 top-2 -translate-x-1/2 lg:left-[47%] lg:top-4">
-            <SparkBursts />
-            <PhoneMockup />
+            <motion.div variants={burstVariants}>
+              <SparkBursts />
+            </motion.div>
+            <motion.div variants={phoneVariants}>
+              <PhoneMockup />
+            </motion.div>
           </div>
         </div>
 
-        <div className="order-1 pt-4 text-center lg:order-2 lg:pb-4 lg:pl-2 lg:pr-16 lg:pt-8 lg:text-left xl:pr-24">
-          <h2
+        <motion.div
+          variants={PROMO_STAGGER}
+          className="order-1 pt-4 text-center lg:order-2 lg:pb-4 lg:pl-2 lg:pr-16 lg:pt-8 lg:text-left xl:pr-24"
+        >
+          <motion.h2
             id="app-promo-heading"
+            variants={itemVariants}
             className="text-[1.75rem] font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem]"
           >
             Get the <span className="text-primary">FlavorSwift</span> App
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base lg:mx-0">
+          </motion.h2>
+          <motion.p
+            variants={itemVariants}
+            className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base lg:mx-0"
+          >
             Order on the go, track your order in real-time
             <br className="hidden sm:inline" /> and enjoy exclusive app-only
             offers!
-          </p>
+          </motion.p>
 
-          <div className="mt-6 flex flex-wrap justify-center gap-3.5 lg:justify-start">
+          <motion.div
+            variants={itemVariants}
+            className="mt-6 flex flex-wrap justify-center gap-3.5 lg:justify-start"
+          >
             <StoreBadge
               href="#app-download"
               label="FlavorSwift app on the App Store (coming soon)"
@@ -329,9 +405,9 @@ export const AppPromo = () => {
               name="Google Play"
               icon={<GooglePlayLogo className="size-7" />}
             />
-          </div>
-        </div>
-      </div>
+          </motion.div>
+        </motion.div>
+      </motion.div>
     </section>
   );
 };
