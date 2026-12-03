@@ -139,7 +139,10 @@ function PhoneHomePreview() {
 
       <div className="mt-5 grid grid-cols-4 items-end gap-2 text-center">
         {PHONE_CATEGORIES.map((category) => (
-          <div key={category.name} className="flex h-16 items-end justify-center">
+          <div
+            key={category.name}
+            className="flex h-16 items-end justify-center"
+          >
             <img
               src={category.image}
               alt=""
@@ -162,7 +165,7 @@ function PhoneHomePreview() {
         </div>
       </div>
 
-      <div className="relative mt-5 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFE8A6] via-[#FFD878] to-[#FFC34D] p-3.5 shadow-sm">
+      <div className="relative mt-5 overflow-hidden rounded-2xl bg-linear-to-br from-[#FFE8A6] via-[#FFD878] to-[#FFC34D] p-3.5 shadow-sm">
         <div className="relative z-10 max-w-[58%]">
           <p className="text-[16px] font-extrabold leading-tight tracking-tight text-neutral-900">
             Flat 50% OFF
@@ -175,7 +178,7 @@ function PhoneHomePreview() {
           </span>
         </div>
 
-        <div className="absolute -bottom-4 -right-4 size-[114px] overflow-hidden rounded-full shadow-md ring-2 ring-white/40">
+        <div className="absolute -bottom-4 -right-4 size-28.5 overflow-hidden rounded-full shadow-md ring-2 ring-white/40">
           <img
             src="/categories/Stretchy Pepperoni Pizza on Wooden Board.webp"
             alt=""
@@ -193,16 +196,16 @@ function PhoneMockup() {
   return (
     <div
       aria-hidden="true"
-      className="relative w-[240px] -rotate-[8deg] sm:w-[272px] lg:w-[298px]"
+      className="relative w-60 rotate-[-8deg] sm:w-68 lg:w-74.5"
     >
       <div className="absolute inset-x-8 -bottom-4 h-8 rounded-full bg-[#7C3A0F]/20 blur-2xl" />
 
       {/* Outer phone chassis */}
-      <div className="relative rounded-[2.2rem] bg-[#1E1E1E] p-[8px] shadow-[0_28px_55px_-20px_rgba(40,20,5,0.45)] ring-1 ring-white/25 sm:rounded-[2.5rem] sm:p-[9px]">
+      <div className="relative rounded-[2.2rem] bg-[#1E1E1E] p-2 shadow-[0_28px_55px_-20px_rgba(40,20,5,0.45)] ring-1 ring-white/25 sm:rounded-[2.5rem] sm:p-2.25">
         {/* Screen */}
-        <div className="relative h-[430px] overflow-hidden rounded-[1.75rem] bg-white sm:h-[480px] sm:rounded-[2rem] lg:h-[520px]">
+        <div className="relative h-107.5 overflow-hidden rounded-[1.75rem] bg-white sm:h-120 sm:rounded-[2rem] lg:h-130">
           {/* Classic centered top notch */}
-          <div className="absolute left-1/2 top-0 z-20 flex h-5 w-24 -translate-x-1/2 items-center justify-center gap-2 rounded-b-xl bg-[#1E1E1E] sm:h-[22px] sm:w-28">
+          <div className="absolute left-1/2 top-0 z-20 flex h-5 w-24 -translate-x-1/2 items-center justify-center gap-2 rounded-b-xl bg-[#1E1E1E] sm:h-5.5 sm:w-28">
             <span className="h-1 w-8 rounded-full bg-neutral-700" />
             <span className="size-1.5 rounded-full bg-neutral-700" />
           </div>
@@ -214,15 +217,15 @@ function PhoneMockup() {
       {/* Side hardware buttons */}
       <span
         aria-hidden="true"
-        className="absolute -right-[2px] top-[24%] h-12 w-[3px] rounded-r-full bg-[#2B2B2B]"
+        className="absolute -right-0.5 top-[24%] h-12 w-0.75 rounded-r-full bg-[#2B2B2B]"
       />
       <span
         aria-hidden="true"
-        className="absolute -left-[2px] top-[19%] h-7 w-[3px] rounded-l-full bg-[#2B2B2B]"
+        className="absolute -left-0.5 top-[19%] h-7 w-0.75 rounded-l-full bg-[#2B2B2B]"
       />
       <span
         aria-hidden="true"
-        className="absolute -left-[2px] top-[28%] h-10 w-[3px] rounded-l-full bg-[#2B2B2B]"
+        className="absolute -left-0.5 top-[28%] h-10 w-0.75 rounded-l-full bg-[#2B2B2B]"
       />
     </div>
   );
@@ -325,9 +328,7 @@ export const AppPromo = () => {
   const burstVariants = shouldReduceMotion
     ? STATIC_REVEAL_VARIANTS
     : BURST_VARIANTS;
-  const itemVariants = shouldReduceMotion
-    ? STATIC_REVEAL_VARIANTS
-    : PROMO_ITEM;
+  const itemVariants = shouldReduceMotion ? STATIC_REVEAL_VARIANTS : PROMO_ITEM;
 
   return (
     <section
@@ -354,9 +355,9 @@ export const AppPromo = () => {
         initial={shouldReduceMotion ? false : "hidden"}
         whileInView="show"
         viewport={HOME_VIEWPORT}
-        className="container relative z-10 mx-auto grid min-h-[340px] items-center gap-6 px-4 pt-8 sm:px-6 lg:min-h-[360px] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-4 lg:px-8 lg:pt-6"
+        className="container relative z-10 mx-auto grid min-h-85 items-center gap-6 px-4 pt-8 sm:px-6 lg:min-h-90 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-4 lg:px-8 lg:pt-6"
       >
-        <div className="relative order-2 h-[265px] sm:h-[310px] lg:order-1 lg:h-[360px]">
+        <div className="relative order-2 h-66.25 sm:h-77.5 lg:order-1 lg:h-90">
           <div className="absolute left-1/2 top-2 -translate-x-1/2 lg:left-[47%] lg:top-4">
             <motion.div variants={burstVariants}>
               <SparkBursts />
