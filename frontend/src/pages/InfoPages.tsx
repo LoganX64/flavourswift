@@ -1,6 +1,19 @@
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  MotionItem,
+  MotionReveal,
+  MotionStagger,
+} from "@/components/MotionReveal";
+import {
+  createFadeUpVariants,
+  createStaggerVariants,
+  HOME_EASE,
+  HOME_VIEWPORT,
+  STATIC_REVEAL_VARIANTS,
+} from "@/utils/home-motion";
 import {
   ArrowRight,
   Check,
@@ -13,6 +26,10 @@ import {
   Zap,
 } from "lucide-react";
 
+const ABOUT_HERO_STAGGER = createStaggerVariants(0.09, 0.04);
+const ABOUT_HERO_ITEM = createFadeUpVariants(18, 0.48);
+const ABOUT_PILLARS_STAGGER = createStaggerVariants(0.09, 0.06);
+
 function PageLayout({
   title,
   children,
@@ -22,14 +39,18 @@ function PageLayout({
 }) {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
-      <h1 className="text-4xl font-extrabold tracking-tight mb-8 text-center">
-        {title}
-      </h1>
-      <Card>
-        <CardContent className="p-6 md:p-10 flex flex-col gap-6 text-muted-foreground leading-relaxed">
-          {children}
-        </CardContent>
-      </Card>
+      <MotionReveal y={14}>
+        <h1 className="text-4xl font-extrabold tracking-tight mb-8 text-center">
+          {title}
+        </h1>
+      </MotionReveal>
+      <MotionReveal y={18} delay={0.08} amount={0.06}>
+        <Card>
+          <CardContent className="p-6 md:p-10 flex flex-col gap-6 text-muted-foreground leading-relaxed">
+            {children}
+          </CardContent>
+        </Card>
+      </MotionReveal>
     </div>
   );
 }
@@ -75,19 +96,42 @@ function SectionHeadingWithRules({ title }: { title: string }) {
 }
 
 export function AboutUs() {
+  const shouldReduceMotion = useReducedMotion();
+  const heroItemVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : ABOUT_HERO_ITEM;
+  const pillarVariants = shouldReduceMotion
+    ? STATIC_REVEAL_VARIANTS
+    : ABOUT_HERO_ITEM;
+
   return (
     <div className="flex min-h-full flex-1 flex-col bg-background">
       {/* Top Hero */}
       <section className="relative -mt-16 overflow-hidden bg-[#FFF6EC] pt-16">
         <div className="relative z-10 container mx-auto max-w-5xl px-4 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-14">
-          <div className="max-w-md md:max-w-[48%]">
-            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem]">
+          <motion.div
+            initial={shouldReduceMotion ? false : "hidden"}
+            whileInView="show"
+            viewport={HOME_VIEWPORT}
+            variants={ABOUT_HERO_STAGGER}
+            className="max-w-md md:max-w-[48%]"
+          >
+            <motion.h1
+              variants={heroItemVariants}
+              className="text-4xl font-extrabold leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem]"
+            >
               <span className="relative inline-block">
                 About
-                <svg
+                <motion.svg
                   aria-hidden="true"
                   viewBox="0 0 44 44"
                   fill="none"
+                  initial={
+                    shouldReduceMotion ? false : { opacity: 0, scale: 0.7 }
+                  }
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={HOME_VIEWPORT}
+                  transition={{ duration: 0.42, delay: 0.25, ease: HOME_EASE }}
                   className="pointer-events-none absolute -right-11 -top-2 size-9 text-[#F97316]"
                 >
                   <path
@@ -96,7 +140,7 @@ export function AboutUs() {
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
-                </svg>
+                </motion.svg>
               </span>
               <br />
               <span className="relative inline-block text-primary">
@@ -108,29 +152,51 @@ export function AboutUs() {
                     preserveAspectRatio="none"
                     className="absolute -bottom-2 left-0 h-3 w-full text-[#F97316]"
                   >
-                    <path
+                    <motion.path
                       d="M 2 11 C 36 4, 82 3, 118 9"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="3.5"
                       strokeLinecap="round"
+                      initial={
+                        shouldReduceMotion
+                          ? false
+                          : { pathLength: 0, opacity: 0 }
+                      }
+                      whileInView={{ pathLength: 1, opacity: 1 }}
+                      viewport={HOME_VIEWPORT}
+                      transition={{
+                        pathLength: {
+                          duration: 0.55,
+                          delay: 0.28,
+                          ease: HOME_EASE,
+                        },
+                        opacity: { duration: 0.15, delay: 0.28 },
+                      }}
                     />
                   </svg>
                 </span>
                 Swift
               </span>
-            </h1>
+            </motion.h1>
 
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <motion.p
+              variants={heroItemVariants}
+              className="mt-5 max-w-sm text-base leading-relaxed text-muted-foreground sm:text-lg"
+            >
               Bringing delicious food closer to you,
               <br className="hidden sm:inline" /> one order at a time.
-            </p>
-          </div>
+            </motion.p>
+          </motion.div>
         </div>
 
         {/* Right hero biryani image */}
-        <div
+        <motion.div
           aria-hidden="true"
+          initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.04 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={HOME_VIEWPORT}
+          transition={{ duration: 0.65, ease: HOME_EASE }}
           className="pointer-events-none relative mx-auto -mt-4 flex h-56 max-w-lg items-center justify-center px-4 md:absolute md:inset-y-0 md:right-0 md:mt-0 md:h-full md:w-[56%] md:max-w-none md:justify-end md:px-0"
         >
           <img
@@ -154,7 +220,7 @@ export function AboutUs() {
               strokeLinejoin="round"
             />
           </svg>
-        </div>
+        </motion.div>
 
         {/* Bottom wave into white */}
         <svg
@@ -173,7 +239,7 @@ export function AboutUs() {
       {/* Our Story */}
       <section className="container mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16">
         <div className="grid items-center gap-10 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] md:gap-12">
-          <div className="relative mx-auto w-full max-w-md">
+          <MotionReveal y={22} className="relative mx-auto w-full max-w-md">
             {/* Offset orange accent card behind the photo */}
             <div
               aria-hidden="true"
@@ -186,9 +252,9 @@ export function AboutUs() {
                 className="h-64 w-auto object-contain mix-blend-multiply sm:h-80"
               />
             </div>
-          </div>
+          </MotionReveal>
 
-          <div>
+          <MotionReveal y={20} delay={0.08}>
             <div className="flex justify-center">
               <SectionHeadingWithRules title="Our Story" />
             </div>
@@ -211,7 +277,7 @@ export function AboutUs() {
                 Great food. Greater convenience.
               </span>
             </div>
-          </div>
+          </MotionReveal>
         </div>
       </section>
 
@@ -231,17 +297,26 @@ export function AboutUs() {
           />
         </svg>
         <div className="container relative z-10 mx-auto max-w-5xl px-4 text-center sm:px-6">
-          <SectionHeadingWithRules title="Our Mission" />
-          <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
-            To bring joy through food, by making ordering simple, delivery fast,
-            and dining delightful.
-          </p>
+          <MotionReveal y={18}>
+            <SectionHeadingWithRules title="Our Mission" />
+            <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
+              To bring joy through food, by making ordering simple, delivery fast,
+              and dining delightful.
+            </p>
+          </MotionReveal>
 
-          <ul className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-0">
+          <motion.ul
+            initial={shouldReduceMotion ? false : "hidden"}
+            whileInView="show"
+            viewport={HOME_VIEWPORT}
+            variants={ABOUT_PILLARS_STAGGER}
+            className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-0"
+          >
             {MISSION_PILLARS.map(
               ({ icon: Icon, title, description, iconClassName }, index) => (
-                <li
+                <motion.li
                   key={title}
+                  variants={pillarVariants}
                   className="relative flex flex-col items-center px-6 text-center"
                 >
                   {index > 0 && (
@@ -262,10 +337,10 @@ export function AboutUs() {
                   <p className="mt-1 max-w-48 text-sm leading-relaxed text-muted-foreground">
                     {description}
                   </p>
-                </li>
+                </motion.li>
               ),
             )}
-          </ul>
+          </motion.ul>
         </div>
       </section>
 
@@ -285,7 +360,7 @@ export function AboutUs() {
         </svg>
 
         <div className="container mx-auto grid max-w-5xl items-center gap-8 px-4 pb-8 pt-2 sm:px-6 md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] md:gap-4 md:pb-10">
-          <div>
+          <MotionReveal y={20}>
             <h2 className="text-3xl font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-4xl">
               Why Choose
               <br />
@@ -297,12 +372,27 @@ export function AboutUs() {
                   preserveAspectRatio="none"
                   className="absolute -bottom-1.5 left-0 h-3 w-full text-[#F97316]"
                 >
-                  <path
+                  <motion.path
                     d="M 2 11 C 54 3, 134 2, 208 8"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="3.5"
                     strokeLinecap="round"
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : { pathLength: 0, opacity: 0 }
+                    }
+                    whileInView={{ pathLength: 1, opacity: 1 }}
+                    viewport={HOME_VIEWPORT}
+                    transition={{
+                      pathLength: {
+                        duration: 0.55,
+                        delay: 0.25,
+                        ease: HOME_EASE,
+                      },
+                      opacity: { duration: 0.15, delay: 0.25 },
+                    }}
                   />
                 </svg>
               </span>
@@ -313,19 +403,22 @@ export function AboutUs() {
               everyone.
             </p>
 
-            <ul className="mt-5 flex flex-col gap-2.5">
+            <MotionStagger
+              staggerChildren={0.06}
+              delayChildren={0.12}
+              className="mt-5 flex flex-col gap-2.5"
+            >
               {WHY_CHOOSE_POINTS.map((point) => (
-                <li
-                  key={point}
-                  className="flex items-center gap-2.5 text-sm font-medium text-foreground sm:text-base"
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-white">
-                    <Check className="size-3.5 stroke-3" />
-                  </span>
-                  <span>{point}</span>
-                </li>
+                <MotionItem key={point} y={10} duration={0.35}>
+                  <div className="flex items-center gap-2.5 text-sm font-medium text-foreground sm:text-base">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#F97316] text-white">
+                      <Check className="size-3.5 stroke-3" />
+                    </span>
+                    <span>{point}</span>
+                  </div>
+                </MotionItem>
               ))}
-            </ul>
+            </MotionStagger>
 
             <Button asChild className="mt-6 h-10 rounded-full px-6 font-bold">
               <Link to="/menus">
@@ -333,10 +426,14 @@ export function AboutUs() {
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-          </div>
+          </MotionReveal>
 
           {/* Ultimate Fast-Casual Feast Image */}
-          <div className="relative mx-auto flex w-full items-center justify-center md:justify-end">
+          <MotionReveal
+            y={26}
+            delay={0.08}
+            className="relative mx-auto flex w-full items-center justify-center md:justify-end"
+          >
             {/* Top-left & top-right spark bursts */}
             <svg
               aria-hidden="true"
@@ -370,7 +467,7 @@ export function AboutUs() {
               alt="Pizza, noodles, cheeseburger, and iced drink spread"
               className="w-full max-w-170 object-contain mix-blend-multiply md:scale-[1.06] md:origin-right"
             />
-          </div>
+          </MotionReveal>
         </div>
       </section>
     </div>

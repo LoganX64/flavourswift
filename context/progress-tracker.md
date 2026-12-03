@@ -16,6 +16,32 @@ change.
 
 ## Completed
 
+- **Site-wide viewport motion animations — UI update:**
+  - Added shared `MotionReveal`, `MotionStagger`, and `MotionItem` components
+    in `frontend/src/components/MotionReveal.tsx` backed by
+    `frontend/src/utils/home-motion.ts` (`whileInView`, `once: true`, and
+    `useReducedMotion()` support).
+  - Extended motion-on-view animations beyond the homepage across all
+    remaining pages:
+    - Public & info pages: `frontend/src/pages/InfoPages.tsx` (`AboutUs` hero,
+      SVG spark bursts & swoosh, Our Story, staggered Our Mission pillars, Why
+      Choose FlavorSwift checklist/feast, plus `PageLayout` across Careers,
+      Contact, Blog, Support, Safety, FAQs, Privacy, Terms, Cookies, and
+      Accessibility), `frontend/src/pages/RestaurantPublic.tsx` (cover image,
+      profile header, staggered menu dish cards, delivery sidebar cards), and
+      `frontend/src/pages/NotFound.tsx`.
+    - Customer flow & auth pages: `frontend/src/components/checkout-page.tsx`,
+      `frontend/src/components/order-page.tsx`, and all 9 auth pages
+      (`Login.tsx`, `Register.tsx`, `ForgotPassword.tsx`, `ResetPassword.tsx`,
+      `RestaurantLogin.tsx`, `RestaurantRegister.tsx`,
+      `RestaurantForgotPassword.tsx`, `RestaurantResetPassword.tsx`,
+      `AdminLogin.tsx`).
+    - Dashboards: `frontend/src/pages/UserDashboard.tsx` (keyed tab reveal),
+      `frontend/src/pages/AdminDashboard.tsx`, and
+      `frontend/src/pages/RestaurantDashboard.tsx` (keyed route outlet reveal).
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`,
+    and `pnpm run build` pass.
+
 - **SEO, Open Graph image, and bot crawlability — frontend & build update:**
   - Generated branded `1200×630` PNG Open Graph share image at
     `frontend/public/og-image.png` matching FlavorSwift's warm cream

@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/sidebar";
 import { RestaurantSidebar } from "../components/restaurant/RestaurantSidebar";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
+import { MotionReveal } from "@/components/MotionReveal";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
@@ -115,9 +116,16 @@ export default function RestaurantDashboard() {
           {/* ── Main Content ───────────────────────────────────── */}
           <main className="flex-1 p-4 lg:p-6">
             <div className="max-w-350 mx-auto w-full">
-              <RouteErrorBoundary>
-                <Outlet />
-              </RouteErrorBoundary>
+              <MotionReveal
+                key={location.pathname}
+                y={14}
+                duration={0.34}
+                amount={0.02}
+              >
+                <RouteErrorBoundary>
+                  <Outlet />
+                </RouteErrorBoundary>
+              </MotionReveal>
             </div>
           </main>
         </SidebarInset>

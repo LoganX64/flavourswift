@@ -16,6 +16,7 @@ import { DashboardOverview } from "@/components/user/DashboardOverview";
 import { AuthContext } from "@/context/auth-context";
 import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
 import { Toaster } from "@/components/ui/sonner";
+import { MotionReveal } from "@/components/MotionReveal";
 import {
   UserIcon,
   ShoppingBagIcon,
@@ -99,17 +100,17 @@ export function UserDashboard() {
           {/* ── Main Content ── */}
           <main className="flex-1 p-4 lg:p-6">
             <div className="max-w-350 mx-auto w-full">
-              <div className="hidden md:block mb-6">
+              <MotionReveal y={12} className="hidden md:block mb-6">
                 <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
                   User Dashboard
                 </h1>
                 <p className="mt-1.5 text-muted-foreground">
                   Manage your account, orders, and preferences.
                 </p>
-              </div>
-              <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+              </MotionReveal>
+              <MotionReveal key={activeTab} y={14} duration={0.34} amount={0.02}>
                 {renderContent()}
-              </div>
+              </MotionReveal>
             </div>
           </main>
         </SidebarInset>

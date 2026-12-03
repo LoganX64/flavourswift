@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
+import { MotionReveal } from "@/components/MotionReveal";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { getSidebarDefaultOpen } from "@/utils/sidebar-state";
@@ -90,9 +91,16 @@ export default function AdminDashboard() {
 
           <main className="flex-1 p-4 lg:p-6">
             <div className="mx-auto w-full max-w-350">
-              <RouteErrorBoundary>
-                <Outlet />
-              </RouteErrorBoundary>
+              <MotionReveal
+                key={location.pathname}
+                y={14}
+                duration={0.34}
+                amount={0.02}
+              >
+                <RouteErrorBoundary>
+                  <Outlet />
+                </RouteErrorBoundary>
+              </MotionReveal>
             </div>
           </main>
         </SidebarInset>

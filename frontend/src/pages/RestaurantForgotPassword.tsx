@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { MailIcon, ArrowLeftIcon, CheckCircle2Icon } from "lucide-react"
+import { MotionReveal } from "@/components/MotionReveal"
 import { forgotPassword } from "@/api/user.api"
 import { toast } from "sonner"
 
@@ -33,7 +34,8 @@ export default function RestaurantForgotPassword() {
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md">
+      <MotionReveal y={16} className="w-full max-w-md">
+        <Card className="w-full">
         <CardHeader className="text-center flex flex-col gap-2">
           <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit">
             {sent ? (
@@ -99,7 +101,8 @@ export default function RestaurantForgotPassword() {
             </form>
           )}
         </CardContent>
-      </Card>
+        </Card>
+      </MotionReveal>
     </div>
   )
 }

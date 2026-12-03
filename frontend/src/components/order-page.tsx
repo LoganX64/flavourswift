@@ -19,6 +19,11 @@ import {
 import { OrderPagination } from '@/components/user/orders/OrderPagination';
 import { useCustomerOrders } from '@/hooks/useCustomerOrders';
 import { cn } from '@/lib/utils';
+import {
+  MotionItem,
+  MotionReveal,
+  MotionStagger,
+} from '@/components/MotionReveal';
 
 type DesktopFilter = 'all' | 'active' | 'delivered' | 'closed';
 type MobileTab = 'active' | 'past';
@@ -167,7 +172,10 @@ export function OrderPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto max-w-7xl px-4 py-8 md:px-8">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <MotionReveal
+          y={16}
+          className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        >
           <div>
             <h1 className="mb-2 text-3xl font-black text-foreground md:text-4xl">
               My Orders
@@ -187,7 +195,7 @@ export function OrderPage() {
             />
             {isRefreshing ? 'Refreshing…' : 'Refresh'}
           </Button>
-        </div>
+        </MotionReveal>
 
         {paymentBanner ? (
           <OrderPaymentBanner
@@ -310,26 +318,29 @@ export function OrderPage() {
                 )}
               </div>
             ) : (
-              <div
-                key={currentPage}
+              <MotionStagger
+                key={`${currentPage}:${group}`}
+                staggerChildren={0.06}
+                amount={0.05}
                 className={cn(
-                  'flex animate-in flex-col gap-4 fade-in duration-200 transition-opacity sm:gap-6',
+                  'flex flex-col gap-4 transition-opacity sm:gap-6',
                   isPaging && 'pointer-events-none opacity-60'
                 )}
               >
                 {orders.map((order) => (
-                  <CustomerOrderCard
-                    key={order._id}
-                    order={order}
-                    onViewDetails={(selected) => setDetailsOrderId(selected._id)}
-                    onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
-                    onCancel={setCancelTarget}
-                    onReorder={(selected) => void handleReorder(selected)}
-                    isCancelling={cancellingId === order._id}
-                    isReordering={reorderingId === order._id}
-                  />
+                  <MotionItem key={order._id} y={16} duration={0.36}>
+                    <CustomerOrderCard
+                      order={order}
+                      onViewDetails={(selected) => setDetailsOrderId(selected._id)}
+                      onTrackOrder={(selected) => setDetailsOrderId(selected._id)}
+                      onCancel={setCancelTarget}
+                      onReorder={(selected) => void handleReorder(selected)}
+                      isCancelling={cancellingId === order._id}
+                      isReordering={reorderingId === order._id}
+                    />
+                  </MotionItem>
                 ))}
-              </div>
+              </MotionStagger>
             )}
 
             {orders.length > 0 ? (

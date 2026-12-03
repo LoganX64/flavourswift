@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  MotionItem,
+  MotionReveal,
+  MotionStagger,
+} from "@/components/MotionReveal";
+import { HOME_EASE, HOME_VIEWPORT } from "@/utils/home-motion";
 import {
   AlertCircle,
   ChevronLeft,
@@ -112,6 +119,7 @@ function RestaurantPageSkeleton() {
 export default function RestaurantPublic() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const { restaurant, menu, isLoading, error, notFound, retry } =
     usePublicRestaurant(id);
 
@@ -270,7 +278,13 @@ export default function RestaurantPublic() {
     <div className="min-h-screen bg-muted/10 pb-10">
       {/* Cover */}
       <div className="container mx-auto px-4 md:px-8">
-        <div className="relative h-60 w-full overflow-hidden rounded-2xl bg-muted md:h-80 md:rounded-3xl">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.02 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={HOME_VIEWPORT}
+          transition={{ duration: 0.55, ease: HOME_EASE }}
+          className="relative h-60 w-full overflow-hidden rounded-2xl bg-muted md:h-80 md:rounded-3xl"
+        >
           <img
             src={restaurant.imageUrl || restaurantPlaceholder}
             alt={restaurant.name}
@@ -289,11 +303,11 @@ export default function RestaurantPublic() {
               <ChevronLeft className="size-4.5" />
             </Button>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Profile header */}
-      <div className="container mx-auto px-4 pt-5 md:px-8 md:pt-6">
+      <MotionReveal y={16} className="container mx-auto px-4 pt-5 md:px-8 md:pt-6">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-start">
           <div className="flex w-full flex-col items-center gap-4 text-center md:w-auto md:flex-row md:items-start md:text-left">
             <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-dashed border-primary/20 bg-primary/10 shadow-inner md:size-16">
@@ -379,7 +393,7 @@ export default function RestaurantPublic() {
         <p className="mt-4 max-w-4xl text-center text-[11px] leading-relaxed text-muted-foreground/90 md:text-left md:text-xs">
           {restaurant.description || "No description provided yet."}
         </p>
-      </div>
+      </MotionReveal>
 
       {/* Menu workspace */}
       <div className="container mx-auto mt-5 px-4">
@@ -424,15 +438,18 @@ export default function RestaurantPublic() {
                   description="This restaurant has not published any available dishes yet."
                 />
               ) : filteredMenu.length > 0 ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <MotionStagger
+                  key={`${activeCategory}:${searchQuery.trim()}`}
+                  staggerChildren={0.05}
+                  amount={0.06}
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                >
                   {filteredMenu.map((item) => (
-                    <DishCard
-                      key={item._id}
-                      item={item}
-                      showRestaurant={false}
-                    />
+                    <MotionItem key={item._id} y={16} duration={0.34}>
+                      <DishCard item={item} showRestaurant={false} />
+                    </MotionItem>
                   ))}
-                </div>
+                </MotionStagger>
               ) : (
                 <CatalogEmptyState
                   title="No dishes match"
@@ -447,8 +464,9 @@ export default function RestaurantPublic() {
           </div>
 
           {/* Right column: real delivery information only */}
-          <div className="flex flex-col gap-6">
-            <Card className="rounded-2xl bg-card py-0">
+          <MotionStagger staggerChildren={0.08} className="flex flex-col gap-6">
+            <MotionItem y={16}>
+              <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-4 p-5">
                 <h3 className="flex items-center gap-2 border-b pb-3 text-base font-extrabold text-foreground">
                   <MapPin className="size-5 text-primary" />
@@ -509,7 +527,9 @@ export default function RestaurantPublic() {
                 ) : null}
               </CardContent>
             </Card>
+            </MotionItem>
 
+            <MotionItem y={16}>
             <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-3 p-5">
                 <h3 className="text-base font-extrabold text-foreground">
@@ -524,7 +544,9 @@ export default function RestaurantPublic() {
                 </Button>
               </CardContent>
             </Card>
+            </MotionItem>
 
+            <MotionItem y={16}>
             <Card className="rounded-2xl bg-card py-0">
               <CardContent className="flex flex-col gap-3 p-5">
                 <h3 className="flex items-center gap-2 border-b pb-3 text-base font-extrabold text-foreground">
@@ -610,7 +632,9 @@ export default function RestaurantPublic() {
                 )}
               </CardContent>
             </Card>
+            </MotionItem>
 
+            <MotionItem y={16}>
             <Card className="rounded-2xl bg-card py-0">
               <CardContent className="p-5">
                 <h3 className="text-sm font-extrabold text-foreground">
@@ -634,7 +658,8 @@ export default function RestaurantPublic() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+            </MotionItem>
+          </MotionStagger>
         </div>
       </div>
     </div>

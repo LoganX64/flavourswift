@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCheckout } from "@/hooks/useCheckout";
 import { dishPlaceholder, formatCurrency } from "@/utils/catalog";
+import { MotionReveal } from "@/components/MotionReveal";
 
 function CheckoutSkeleton() {
   return (
@@ -210,7 +211,10 @@ export function CheckoutPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto max-w-6xl px-4 py-8 pb-32 md:px-8 md:py-12 lg:pb-12">
-        <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <MotionReveal
+          y={16}
+          className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+        >
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -231,7 +235,7 @@ export function CheckoutPage() {
               </p>
             </div>
           </div>
-        </div>
+        </MotionReveal>
 
         {pendingPayment && !paymentSession ? (
           <Card className="mb-8 bg-primary/5">
@@ -254,7 +258,11 @@ export function CheckoutPage() {
         ) : null}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8">
+          <MotionReveal
+            y={20}
+            delay={0.05}
+            className="flex flex-col gap-6 lg:col-span-7 xl:col-span-8"
+          >
             {!profileComplete ? (
               <Card className="rounded-3xl bg-destructive/5">
                 <CardHeader className="pb-3">
@@ -471,9 +479,13 @@ export function CheckoutPage() {
                 />
               </CardContent>
             </Card>
-          </div>
+          </MotionReveal>
 
-          <div className="lg:col-span-5 xl:col-span-4">
+          <MotionReveal
+            y={20}
+            delay={0.1}
+            className="lg:col-span-5 xl:col-span-4"
+          >
             <Card className="sticky top-28 overflow-hidden rounded-3xl">
               <CardHeader className="border-b bg-muted/30 pb-5">
                 <CardTitle className="text-xl font-bold">
@@ -597,7 +609,7 @@ export function CheckoutPage() {
                 </p>
               </CardFooter>
             </Card>
-          </div>
+          </MotionReveal>
         </div>
       </div>
 
