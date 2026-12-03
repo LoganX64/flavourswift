@@ -1,19 +1,28 @@
 # FlavorSwift — Online Food Delivery Platform 🍔
 
-![Development Status](https://img.shields.io/badge/Status-In%20Development-yellow)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-flavourswift.vercel.app-brightgreen)](https://flavourswift.vercel.app/)
+![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
 
 A comprehensive, multi-restaurant food ordering system where users can browse restaurants based on location, add items from multiple restaurants to a single cart, and execute a unified checkout that splits into restaurant-specific orders.
 
-> **Note:** This project is in active development and is deployed as a demo via Render (backend Docker image) and Vercel (frontend). The philosophy is _"First make it work, then make it beautiful."_ The frontend calls the API through a same-origin `/api` proxy so HTTP-only session cookies stay first-party; see [Free demo deployment](#free-demo-deployment-render--vercel) for the live topology and local Docker commands.
+> **Live demo:** **https://flavourswift.vercel.app/**
+>
+> The project is feature-complete and deployed via Render (backend Docker image) and Vercel (frontend). The frontend calls the API through a same-origin `/api` proxy so HTTP-only session cookies stay first-party; see [Free demo deployment](#free-demo-deployment-render--vercel) for the topology and local Docker commands.
+
+## 🌐 Live Demo
+
+**https://flavourswift.vercel.app/**
+
+The live demo runs the React SPA on Vercel and the Express API on Render, with the browser calling the API through the same-origin `/api` proxy. Render Free may sleep after 15 minutes of inactivity, so the first request can take about a minute to wake.
 
 ## 🏗 Architecture & Features
 
 This platform supports three primary roles—**Customer**, **Restaurant Owner**, and **Admin**—enforced by strict Role-Based Access Control (RBAC).
 
-### Key Features (Completed & In-Progress)
+### Key Features
 
 - **Multi-Restaurant Cart & Checkout:** Users can mix items from different restaurants in one cart. The backend intelligently splits a single checkout transaction into separate orders per restaurant.
 - **Robust Authentication:** JWT-based authentication stored securely in **HTTP-only cookies** to prevent XSS attacks.
@@ -54,7 +63,7 @@ This approach demonstrates how to effectively manage, govern, and scale AI-gener
 - Tailwind CSS & Shadcn/ui (UI Components)
 - React Router
 
-## Demo
+## 🎬 Demo Video
 
 https://github.com/user-attachments/assets/39952738-2a34-4988-b916-9fc1b4c6cbbc
 

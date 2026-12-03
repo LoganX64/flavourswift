@@ -5,16 +5,22 @@ change.
 
 ## Current Phase
 
-- Full Stack Implementation Phase
+- Live Demo — Feature Complete
 
 ## Current Goal
 
-- CI is in place as a validation-only pipeline . Next: the remaining
-  backend order-ownership/frontend/e2e tests and the live Render + Vercel
-  deployment check (including the `TRUST_PROXY` hop count and activating
-  Analytics/Speed Insights in the Vercel dashboard).
+- Maintain the live demo at https://flavourswift.vercel.app/ and iterate on
+  optional post-MVP hardening (frontend/e2e tests, observability, real payment
+  integration).
 
 ## Completed
+
+- **Project completed and deployed live — release update:**
+  - Live frontend: https://flavourswift.vercel.app/
+  - Backend: Render Docker service (`flavorswift-api`) with `/api/health/ready`.
+  - The React SPA calls the API through the same-origin `/api` proxy so the
+    HTTP-only `SameSite=Strict` session cookie stays first-party.
+  - README updated with the live link and completed status.
 
 - **Site-wide viewport motion animations — UI update:**
   - Added shared `MotionReveal`, `MotionStagger`, and `MotionItem` components
