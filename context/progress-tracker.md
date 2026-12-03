@@ -16,6 +16,37 @@ change.
 
 ## Completed
 
+- **SEO, Open Graph image, and bot crawlability — frontend & build update:**
+  - Generated branded `1200×630` PNG Open Graph share image at
+    `frontend/public/og-image.png` matching FlavorSwift's warm cream
+    (`#FFF6EC`), brand orange (`#F97316`), cloche badge, and biryani/pizza
+    visual identity.
+  - Added `frontend/public/robots.txt` allowing public discovery (`/`,
+    `/restaurants`, `/menus`, `/restaurant/*`, info pages) while disallowing
+    `/api/`, dashboards, auth token resets, cart, checkout, and orders, plus
+    `frontend/public/site.webmanifest`.
+  - Updated `frontend/vite.config.ts` with `seoAssetsPlugin` to resolve
+    `VITE_SITE_URL` or Vercel's `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`
+    at build time, injecting `og:image`, `twitter:image`, `og:url`,
+    `rel="canonical"`, and `Organization` + `WebSite` (`SearchAction`) JSON-LD
+    into `index.html`, emitting `dist/sitemap.xml` for all 14 public static
+    routes, and appending `Sitemap:` to `dist/robots.txt`.
+  - Updated `frontend/index.html` with full metadata, Open Graph (`1200×630`),
+    Twitter `summary_large_image` tags, manifest link, and structured data
+    placeholders; documented optional `VITE_SITE_URL` in
+    `frontend/.env.example`.
+  - Added `frontend/src/utils/seo.ts` and `frontend/src/components/RouteSeo.tsx`
+    (mounted in `frontend/src/routes/index.tsx`) to sync `document.title`,
+    `meta[name="description"]`, `meta[name="robots"]` (`noindex, nofollow` on
+    private/auth/404 routes), canonical URLs, and Open Graph/Twitter tags on
+    client-side navigation.
+  - Updated `frontend/src/pages/RestaurantPublic.tsx` to set restaurant-specific
+    titles, descriptions, OG images, and `Restaurant` JSON-LD structured data
+    (with `noindex, nofollow` when not found).
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, `pnpm run lint`,
+    and `pnpm run build` pass (plus verified `dist/sitemap.xml`,
+    `dist/robots.txt`, and `dist/index.html` output with `VITE_SITE_URL`).
+
 - **Vercel Web Analytics + Speed Insights — observability feature:**
   - Added `@vercel/analytics@2.0.1` and `@vercel/speed-insights@2.1.1` to
     `frontend/package.json`.

@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute"
 import { SiteLayout } from "@/components/site-layout"
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary"
 import { RouteFallback } from "@/components/RouteFallback"
+import { RouteSeo } from "@/components/RouteSeo"
 import { VercelAnalytics } from "@/components/VercelAnalytics"
 import {
   AboutUs,
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
   {
     element: (
       <RouteErrorBoundary>
+        <RouteSeo />
         <VercelAnalytics />
         <Suspense fallback={<RouteFallback />}>
           <ScrollRestoration />

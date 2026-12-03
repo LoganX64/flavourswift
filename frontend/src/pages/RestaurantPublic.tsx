@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -47,6 +47,13 @@ import {
   formatOrderDate,
   formatOrderId,
 } from "@/utils/order-status";
+import {
+  applyDocumentSeo,
+  DEFAULT_OG_IMAGE_PATH,
+  getSiteOrigin,
+  setJsonLd,
+  SITE_NAME,
+} from "@/utils/seo";
 
 function RestaurantNotFound() {
   return (
@@ -124,6 +131,77 @@ export default function RestaurantPublic() {
 
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    const schemaId = "flavorswift-restaurant-schema";
+    const origin = getSiteOrigin();
+    const pageUrl =
+      origin && id ? `${origin}/restaurant/${encodeURIComponent(id)}` : null;
+    const defaultOgImage = origin
+      ? `${origin}${DEFAULT_OG_IMAGE_PATH}`
+      : DEFAULT_OG_IMAGE_PATH;
+
+    if (notFound) {
+      applyDocumentSeo({
+        title: `Restaurant Not Found | ${SITE_NAME}`,
+        description: "This restaurant could not be found on FlavorSwift.",
+        robots: "noindex, nofollow",
+        canonicalUrl: null,
+        ogUrl: pageUrl,
+        ogImage: defaultOgImage,
+      });
+      setJsonLd(schemaId, null);
+      return;
+    }
+
+    if (!restaurant) return;
+
+    const cuisineSummary = restaurant.cuisines.slice(0, 3).join(", ");
+    const description =
+      restaurant.description?.trim() ||
+      `Order ${cuisineSummary || "fresh dishes"} from ${restaurant.name} in ${restaurant.city} on ${SITE_NAME}.`;
+
+    applyDocumentSeo({
+      title: `${restaurant.name} Menu | ${SITE_NAME}`,
+      description,
+      robots: "index, follow",
+      canonicalUrl: pageUrl,
+      ogUrl: pageUrl,
+      ogImage: restaurant.imageUrl || defaultOgImage,
+    });
+
+    setJsonLd(schemaId, {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      name: restaurant.name,
+      description,
+      ...(pageUrl ? { url: pageUrl } : {}),
+      ...(restaurant.imageUrl ? { image: restaurant.imageUrl } : {}),
+      ...(restaurant.cuisines.length > 0
+        ? { servesCuisine: restaurant.cuisines }
+        : {}),
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: restaurant.addressLine,
+        addressLocality: restaurant.city,
+        addressRegion: restaurant.state,
+        postalCode: restaurant.pincode,
+      },
+      ...(restaurant.rating > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: Number(restaurant.rating.toFixed(1)),
+              bestRating: 5,
+            },
+          }
+        : {}),
+    });
+
+    return () => {
+      setJsonLd(schemaId, null);
+    };
+  }, [id, notFound, restaurant]);
 
   const previousOrders = customerOrders;
 

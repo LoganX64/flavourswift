@@ -1,0 +1,21 @@
+{
+  "name": "FlavorSwift",
+  "short_name": "FlavorSwift",
+  "description": "Browse local restaurants, explore menus, and order fresh food delivered fast.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF6EC",
+  "theme_color": "#F97316",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/flavorswift-icon.webp",
+      "sizes": "256x256",
+      "type": "image/webp"
+    }
+  ]
+}

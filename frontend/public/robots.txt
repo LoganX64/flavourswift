@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# Exclude API proxy, authentication tokens, and private account/dashboard routes
+Disallow: /api/
+Disallow: /admin/
+Disallow: /admin-dashboard
+Disallow: /restaurant/dashboard
+Disallow: /restaurant-dashboard
+Disallow: /profile
+Disallow: /user-dashboard
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /reset-password/
+Disallow: /restaurant/reset-password/
