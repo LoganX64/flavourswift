@@ -3,12 +3,16 @@
 This document defines the frontend structure, routing system, and UI architecture.
 
 Production builds require `VITE_API_URL` to be configured. On Vercel, this is
-the HTTPS Render API origin ending in `/api`; `vercel.mjs` proxies `/api/*`
-through the frontend origin and rewrites client-side routes to `index.html`. It
-also pins the Vercel build (`framework: 'vite'`, `buildCommand: 'pnpm build'`,
-`outputDirectory: 'dist'`) so the dashboard does not need to override them.
+the HTTPS Render API origin ending in `/api`; `vercel.mjs` reads
+`VITE_API_URL` to proxy `/api/*` through the frontend origin and rewrites
+client-side routes to `index.html`. It also pins the Vercel build
+(`framework: 'vite'`, `buildCommand: 'pnpm build'`, `outputDirectory: 'dist'`).
+The config has the current Render URL as a bootstrap fallback for project import;
+the Vercel environment variable overrides it for deployment builds.
 Production browser code calls same-origin `/api`, keeping auth cookies
-first-party. Development falls back to `http://localhost:3000/api`, matching the
+first-party. `VITE_API_URL` is only used for the development API base and to
+require a production build setting. Development falls back to
+`http://localhost:3000/api`, matching the
 backend default `PORT`; the Vite dev server runs on `http://localhost:5173`.
 
 ---

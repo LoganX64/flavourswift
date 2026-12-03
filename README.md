@@ -308,7 +308,7 @@ for the API proxy; the frontend itself calls `/api` on its own origin. Set the
 same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
 
 > **`VITE_API_URL` is a build-time proxy target, not the browser API base.**
-> `frontend/vercel.mjs` reads it to rewrite `/api/*` to Render, so the browser
+> `frontend/vercel.mjs` reads it to route `/api/*` to Render, so the browser
 > stays on the Vercel origin and the `SameSite=Strict` session cookie remains
 > first-party. Do not point the browser directly at Render or at a different
 > preview origin: login would appear to succeed and every later request would be

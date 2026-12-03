@@ -15,6 +15,13 @@ change.
 
 ## Completed
 
+- **Vercel project import and environment-based API target:** Replaced the
+  static `vercel.json` rewrite with `vercel.mjs`, which uses
+  `VITE_API_URL` for the Render upstream. Added the known Render service URL as
+  a bootstrap fallback because Vercel's New Project flow can validate routing
+  before project environment variables are available. Updated README and
+  architecture notes accordingly.
+
 - **Render Free Blueprint compatibility:** Removed `maxShutdownDelaySeconds`
   from `render.yaml` because Render rejects that property for Free services.
   The container still handles `SIGTERM` gracefully through Tini; Render Free

@@ -1,12 +1,9 @@
 const configuredApiUrl = process.env.VITE_API_URL;
-
-if (!configuredApiUrl) {
-  throw new Error(
-    'Set VITE_API_URL in Vercel to the Render API URL ending in /api.'
-  );
-}
-
-const apiUrl = new URL(configuredApiUrl);
+// Vercel may inspect config before the New Project form's environment values
+// are available. This is the current Render service URL for that initial pass;
+// VITE_API_URL overrides it for builds and deployments.
+const apiUrlValue = configuredApiUrl || 'https://flavorswift-api.onrender.com/api';
+const apiUrl = new URL(apiUrlValue);
 const apiPath = apiUrl.pathname.replace(/\/$/, '');
 
 if (apiUrl.protocol !== 'https:' || !apiPath.endsWith('/api')) {
