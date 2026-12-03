@@ -218,7 +218,11 @@ export function Navbar() {
         {/* Logo - Left */}
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
-            <UtensilsCrossed className="size-6 text-primary" />
+            <img
+              src="/assets/flavorswift-icon.webp"
+              alt=""
+              className="h-7 w-auto shrink-0 object-contain"
+            />
             <span className="text-2xl font-bold font-heading tracking-tight text-[#F97316]">
               FlavorSwift
             </span>
@@ -441,9 +445,11 @@ export function Navbar() {
                   {/* Brand */}
                   <div className="border-b border-border/60 bg-linear-to-br from-primary/10 via-primary/5 to-background px-5 py-4">
                     <div className="flex items-center gap-2.5 pr-12">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
-                        <UtensilsCrossed className="size-5" />
-                      </span>
+                      <img
+                        src="/assets/flavorswift-icon.webp"
+                        alt=""
+                        className="h-7 w-auto shrink-0 object-contain"
+                      />
                       <div className="min-w-0">
                         <p className="font-heading text-lg font-extrabold leading-none tracking-tight text-[#F97316]">
                           FlavorSwift

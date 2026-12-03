@@ -1,4 +1,3 @@
-import { UtensilsCrossed } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 // Custom SVG Icons for Brands (since lucide-react removed brand icons)
@@ -95,9 +94,13 @@ export const Footer = () => {
             {/* Column 1: Brand & Social */}
             <div className="flex flex-col gap-5">
               <Link to="/" className="flex w-fit items-center gap-2">
-                <div className="rounded-md bg-primary p-1.5">
-                  <UtensilsCrossed className="size-6 text-primary-foreground" />
-                </div>
+                <img
+                  src="/assets/flavorswift-icon.webp"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-7 w-auto shrink-0 object-contain"
+                />
                 <span className="font-heading text-xl font-bold text-[#F97316]">
                   FlavorSwift
                 </span>

@@ -3,44 +3,18 @@ import { Search } from "lucide-react";
 
 const PHONE_CATEGORIES = [
   {
-    name: "Indian",
-    image: "/categories/Copper Bowl Chicken Biryani.webp",
+    name: "Pastry",
+    image: "/categories/Strawberry Kiwi Cream Pastry.webp",
   },
   {
     name: "Chinese",
     image: "/categories/Chinese Takeout Feast.webp",
   },
   {
-    name: "Italian",
+    name: "Pasta",
     image: "/categories/Classic Tomato Basil Pasta.webp",
   },
 ] as const;
-
-const ClocheLogo = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 36 26"
-    fill="none"
-    focusable="false"
-    className={className}
-  >
-    <path
-      d="M2 10h7M0 14h8M3 18h6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <path
-      d="M21 5a2 2 0 1 1 4 0v1h-4V5Z"
-      fill="currentColor"
-    />
-    <path
-      d="M12 18a11 11 0 0 1 22 0H12Z"
-      fill="currentColor"
-    />
-    <rect x="10" y="19.5" width="26" height="2.5" rx="1.25" fill="currentColor" />
-  </svg>
-);
 
 const AppleLogo = ({ className }: { className?: string }) => (
   <svg
@@ -111,13 +85,19 @@ function StoreBadge({ href, label, eyebrow, name, icon }: StoreBadgeProps) {
 
 /**
  * Clean mobile app promo screen matching the reference phone showcase:
- * branded header, search bar, 4 category circles, and first-order pizza banner.
+ * branded header, search bar, 4 category items, and first-order pizza banner.
  */
 function PhoneHomePreview() {
   return (
     <div className="relative flex h-full w-full flex-col bg-white px-4 pt-9 font-sans">
       <div className="flex items-center justify-center gap-1.5">
-        <ClocheLogo className="h-5 w-7 text-[#F97316]" />
+        <img
+          src="/assets/flavorswift-icon.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-5 w-auto shrink-0 object-contain"
+        />
         <span className="text-[19px] font-extrabold tracking-tight text-neutral-900">
           Flavor<span className="text-[#F97316]">Swift</span>
         </span>
@@ -130,26 +110,21 @@ function PhoneHomePreview() {
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+      <div className="mt-5 grid grid-cols-4 items-end gap-2 text-center">
         {PHONE_CATEGORIES.map((category) => (
-          <div key={category.name} className="flex flex-col items-center gap-1.5">
-            <div className="size-12 overflow-hidden rounded-full bg-[#FAF6F0] shadow-[0_2px_8px_rgba(0,0,0,0.06)] ring-1 ring-black/5">
-              <img
-                src={category.image}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full scale-[1.35] object-cover"
-              />
-            </div>
-            <span className="text-[10.5px] font-medium leading-none text-neutral-800">
-              {category.name}
-            </span>
+          <div key={category.name} className="flex h-16 items-end justify-center">
+            <img
+              src={category.image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="max-h-full w-full object-contain object-bottom"
+            />
           </div>
         ))}
 
-        <div className="flex flex-col items-center gap-1.5">
-          <div className="flex size-12 items-center justify-center gap-1 rounded-full bg-[#FFEFE2] shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+        <div className="flex h-16 flex-col items-center justify-end gap-1.5">
+          <div className="flex size-11 items-center justify-center gap-1 rounded-full bg-[#FFEFE2]">
             <span className="size-1.5 rounded-full bg-[#F97316]" />
             <span className="size-2 rounded-full bg-[#F97316]" />
             <span className="size-1.5 rounded-full bg-[#F97316]" />

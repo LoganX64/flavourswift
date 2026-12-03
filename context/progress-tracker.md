@@ -15,6 +15,36 @@ change.
 
 ## Completed
 
+- **Custom FlavorSwift app icon rollout — UI & asset update:**
+  - Trimmed transparent margins from
+    `frontend/public/assets/Dynamic Orange Cloche Delivery Icon.png` (keeping
+    the original PNG untouched) and generated
+    `frontend/public/assets/flavorswift-icon.webp` (256px wide, ~11.8 KB) and
+    `frontend/public/favicon.png` (128×128, ~10.5 KB).
+  - Replaced `UtensilsCrossed` / `ClocheLogo` brand icons with
+    `/assets/flavorswift-icon.webp` across:
+    - `frontend/src/components/navbar.tsx` (desktop/mobile header logo and
+      mobile drawer brand header)
+    - `frontend/src/components/footer.tsx` (footer brand lockup)
+    - `frontend/src/components/app-promo.tsx` (`PhoneHomePreview` header;
+      removed inline `ClocheLogo` SVG)
+  - Updated `frontend/index.html` favicon to `/favicon.png`.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `src/components/navbar.tsx`, `src/components/footer.tsx`, and
+    `src/components/app-promo.tsx`, and `pnpm run build` pass.
+
+- **AppPromo phone mockup category tiles — UI change:**
+  - `frontend/src/components/app-promo.tsx` (`PhoneHomePreview`): replaced the
+    circular bordered/cropped category thumbnails and separate text labels with
+    borderless `object-contain object-bottom` category images so each tile
+    renders its full uncropped image and baked-in food name directly on the
+    white phone canvas (`Pastry`, `Chinese`, `Pasta`), followed by the `More`
+    dot-badge column.
+  - Replaced `Copper Bowl Chicken Biryani.webp` with
+    `Strawberry Kiwi Cream Pastry.webp` in `PHONE_CATEGORIES`.
+  - **Verification:** frontend `pnpm exec tsc -b --noEmit`, targeted ESLint on
+    `src/components/app-promo.tsx`, and `pnpm run build` pass.
+
 - **Console/log noise cleanup — stale favicon and hero preloads:**
   - `frontend/index.html` no longer preloads
     `/assets/indian-food-thali-on-transparent-background.webp`. The image was
