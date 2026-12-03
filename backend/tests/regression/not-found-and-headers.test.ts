@@ -20,6 +20,16 @@ describe('API contract and security headers', () => {
     expect(response.headers['x-request-id']).toBeDefined();
   });
 
+  it('answers the root favicon probe with an empty 204', async () => {
+    const response = await request(app)
+      .get('/favicon.ico')
+      .set('X-Forwarded-For', ip);
+
+    expect(response.status).toBe(204);
+    expect(response.text).toBe('');
+    expect(response.headers['x-request-id']).toBeDefined();
+  });
+
   it('sets baseline security headers and hides X-Powered-By', async () => {
     const response = await request(app)
       .get('/api/health')

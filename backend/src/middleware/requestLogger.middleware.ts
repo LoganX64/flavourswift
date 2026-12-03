@@ -1,7 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 import { logger } from '../utils/logger.js';
 
-const HEALTH_PATHS = new Set(['/', '/api/health', '/api/health/ready']);
+const QUIET_PATHS = new Set([
+  '/',
+  '/favicon.ico',
+  '/api/health',
+  '/api/health/ready',
+]);
 
 const requestPath = (req: Request): string =>
   (req.originalUrl || req.url).split('?')[0];
@@ -16,8 +21,9 @@ const requestUserId = (req: Request): string | undefined => {
  * correlation id, method, path (query strings are deliberately omitted),
  * status, duration, client IP, and authenticated user id when available.
  *
- * Health probes are logged at `debug` so they do not flood an `info` log
- * drain, and browser preflights are still recorded because they are cheap.
+ * Health probes and the root favicon probe are logged at `debug` so they do not
+ * flood an `info` log drain, and browser preflights are still recorded because
+ * they are cheap.
  */
 export const requestLogger = (
   req: Request,
@@ -45,7 +51,7 @@ export const requestLogger = (
       logger.error('request.completed', context);
     } else if (res.statusCode >= 400) {
       logger.warn('request.completed', context);
-    } else if (HEALTH_PATHS.has(path)) {
+    } else if (QUIET_PATHS.has(path)) {
       logger.debug('request.completed', context);
     } else {
       logger.info('request.completed', context);

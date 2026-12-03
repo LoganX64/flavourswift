@@ -315,6 +315,9 @@ by model transforms.
 - GET `/health/ready` — readiness probe; `200 READY` only when MongoDB is connected
   and shutdown has not started, otherwise `503 NOT_READY` with `database` and
   `shuttingDown` fields. Platform probes skip the global rate limiter.
+- GET `/favicon.ico` — returns `204 No Content`. The React app on Vercel owns
+  the real icon (`/favicon.svg`); this only stops browser/crawler probes of the
+  API origin from logging a noisy `404`.
 - Unknown `/api/*` routes return `404 { success: false, message: 'Not found' }`
   as JSON from a catch-all handler placed after all API routes and before the
   error handler. Non-API paths are left to the Vercel SPA rewrite.
@@ -918,8 +921,8 @@ notifications are best-effort and idempotent repeats never duplicate them.
   cycles, and over-deep contexts are coerced or truncated instead of throwing.
 - `middleware/requestLogger.middleware.ts` emits `request.completed` with the
   `requestId` (from `middleware/requestId.middleware.ts`), method, query-free
-  path, status, duration, client IP, and authenticated `userId`. Health probes
-  log at `debug`, 4xx at `warn`, and 5xx at `error`.
+  path, status, duration, client IP, and authenticated `userId`. Health and
+  `/favicon.ico` probes log at `debug`, 4xx at `warn`, and 5xx at `error`.
 - The API route table is developer output: `logRoutes(app)` runs only when
   `DEBUG_ROUTES=true`. Do not log request bodies, query strings, cookies, or
   auth headers.

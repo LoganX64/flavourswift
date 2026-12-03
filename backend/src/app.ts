@@ -80,6 +80,13 @@ export const createApp = () => {
     });
   });
 
+  // Browsers and crawlers probe the origin root for a favicon. This JSON API
+  // does not serve one (the React app on Vercel owns `/favicon.svg`), so answer
+  // with an empty 204 instead of a noisy 404.
+  app.get('/favicon.ico', (_req: Request, res: Response) => {
+    res.status(204).end();
+  });
+
   // API Routes
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);

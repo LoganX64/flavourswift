@@ -15,6 +15,22 @@ change.
 
 ## Completed
 
+- **Console/log noise cleanup — stale favicon and hero preloads:**
+  - `frontend/index.html` no longer preloads
+    `/assets/indian-food-thali-on-transparent-background.webp`. The image was
+    left over from the old hero, is referenced nowhere in `src/`, and caused
+    Chrome's "preloaded but not used" warning; the current hero renders
+    `/assets/steaming-biryani-feast.webp` with `loading="eager"`.
+  - `backend/src/app.ts` answers `GET /favicon.ico` with `204 No Content`
+    instead of falling through to Express's HTML 404, so crawler/browser probes
+    of the Render origin no longer log a `warn` `request.completed`.
+  - `requestLogger.middleware.ts` treats `/favicon.ico` like the health probes
+    (`debug` instead of `info`), keeping the root probe out of the normal log
+    stream. Renamed `HEALTH_PATHS` to `QUIET_PATHS` to reflect the broader set.
+  - **Verification:** backend `pnpm exec tsc --noEmit` and
+    `pnpm exec vitest run tests/regression/not-found-and-headers.test.ts`
+    (3 tests) pass; the regression file now asserts the `204` favicon response.
+
 - **Vercel routing moved back to `frontend/vercel.mjs`:** Dashboard project
   routing rules shadow the deployment filesystem, so a `/(.*)` fallback served
   `index.html` for `/assets/*.js` and broke module loading. Restored
