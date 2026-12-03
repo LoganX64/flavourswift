@@ -10,7 +10,6 @@ services:
     dockerfilePath: ./Dockerfile
     # Readiness probe: fails while MongoDB is unavailable or during shutdown.
     healthCheckPath: /api/health/ready
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: NODE_ENV
         value: production

@@ -15,6 +15,11 @@ change.
 
 ## Completed
 
+- **Render Free Blueprint compatibility:** Removed `maxShutdownDelaySeconds`
+  from `render.yaml` because Render rejects that property for Free services.
+  The container still handles `SIGTERM` gracefully through Tini; Render Free
+  uses its platform shutdown behavior without a configured extended delay.
+
 - Demo caps — remaining create endpoints (security hardening):
   - Added `owners` (20), `addressesPerUser` (5, active only),
     `paymentMethodsPerUser` (5) and `notificationsPerUser` (50) to
