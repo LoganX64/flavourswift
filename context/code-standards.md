@@ -240,8 +240,10 @@
 - Do not hardcode ports or hostnames. Render injects `PORT`; Vercel reads
   `VITE_API_URL` only as the `/api/*` proxy target in `frontend/vercel.mjs`.
 - The Vercel config stays in `frontend/vercel.mjs` (framework, build command,
-  output directory, `/api/*` rewrite, SPA fallback). Do not add a second
-  `vercel.json`/`vercel.ts`; only one config file is allowed per project.
+  output directory, `/api/*` rewrite, SPA fallback). Do not also configure
+  dashboard routing rules: they run before the filesystem and would rewrite
+  `/assets/*` to `index.html`. Do not add a second `vercel.json`/`vercel.ts`;
+  only one config file is allowed per project.
 
 ## Testing
 

@@ -303,9 +303,15 @@ Create a Vercel project with root directory `frontend`, framework preset Vite,
 build command `pnpm build` and output directory `dist`. (These are also pinned
 in `frontend/vercel.mjs`.) Set `VITE_API_URL` in Vercel's Production environment
 to the Render API URL, including `/api`, for example
-`https://your-service.onrender.com/api`. The Vercel config reads it at build time
-for the API proxy; the frontend itself calls `/api` on its own origin. Set the
-same `VITE_API_URL` in `frontend/.env` for local builds only when needed.
+`https://your-service.onrender.com/api`. The config reads it at build time for
+the API proxy; the frontend itself calls `/api` on its own origin. Set the same
+`VITE_API_URL` in `frontend/.env` for local builds only when needed.
+
+Do **not** add routing rules under **CDN → Routing Rules**. Dashboard rules run
+before the deployment filesystem and a catch-all there rewrites `/assets/*.js`
+to `index.html`, breaking module loading. The rewrites in `frontend/vercel.mjs`
+already provide both the API proxy and the SPA fallback. If any dashboard rules
+exist, delete them and publish.
 
 > **`VITE_API_URL` is a build-time proxy target, not the browser API base.**
 > `frontend/vercel.mjs` reads it to route `/api/*` to Render, so the browser

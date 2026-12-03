@@ -15,12 +15,13 @@ change.
 
 ## Completed
 
-- **Vercel project import and environment-based API target:** Replaced the
-  static `vercel.json` rewrite with `vercel.mjs`, which uses
-  `VITE_API_URL` for the Render upstream. Added the known Render service URL as
-  a bootstrap fallback because Vercel's New Project flow can validate routing
-  before project environment variables are available. Updated README and
-  architecture notes accordingly.
+- **Vercel routing moved back to `frontend/vercel.mjs`:** Dashboard project
+  routing rules shadow the deployment filesystem, so a `/(.*)` fallback served
+  `index.html` for `/assets/*.js` and broke module loading. Restored
+  `frontend/vercel.mjs` with deployment-level rewrites: `/api/:path*` → Render
+  `/api/:path*`, then `/(.*)` → `/index.html`. It reads `VITE_API_URL` at build
+  time, fails clearly when unset, and commits no Render host. Remove any
+  dashboard routing rules so they cannot override it.
 
 - **Render Free Blueprint compatibility:** Removed `maxShutdownDelaySeconds`
   from `render.yaml` because Render rejects that property for Free services.

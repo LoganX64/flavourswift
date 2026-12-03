@@ -341,9 +341,11 @@ Once an order is created:
   injects `PORT`, probes `/api/health/ready`, and relies on MongoDB/Cloudinary
   for all persistence.
 - Vercel serves the frontend and proxies `/api/*` to the Render backend using
-  `VITE_API_URL` from its project environment; browser requests remain
-  same-origin for cookie sessions. `frontend/vercel.mjs` uses the current
-  Render URL only as a bootstrap fallback while Vercel creates the project.
+  the deployment-level rewrites in `frontend/vercel.mjs`; browser requests
+  remain same-origin for cookie sessions. `vercel.mjs` reads `VITE_API_URL`
+  from the Vercel project environment at build time and never hardcodes the
+  Render host. Dashboard routing rules are not used because they run before the
+  filesystem and would shadow `/assets/*`.
 - Render production startup requires the exact Vercel origin in `FRONTEND_URL`.
 - User data must live in MongoDB replica-set storage and profile images in
   Cloudinary; Render Free local files are ephemeral.

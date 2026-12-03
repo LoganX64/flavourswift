@@ -7,8 +7,12 @@ the HTTPS Render API origin ending in `/api`; `vercel.mjs` reads
 `VITE_API_URL` to proxy `/api/*` through the frontend origin and rewrites
 client-side routes to `index.html`. It also pins the Vercel build
 (`framework: 'vite'`, `buildCommand: 'pnpm build'`, `outputDirectory: 'dist'`).
-The config has the current Render URL as a bootstrap fallback for project import;
-the Vercel environment variable overrides it for deployment builds.
+The Render host is not committed; the config reads it from the Vercel project
+environment at build time and fails clearly when it is missing.
+Rewrites stay in `vercel.mjs` rather than dashboard routing rules because
+project-level rules run before the deployment filesystem and would rewrite
+`/assets/*.js` to `index.html`; deployment-level rewrites preserve the
+filesystem check.
 Production browser code calls same-origin `/api`, keeping auth cookies
 first-party. `VITE_API_URL` is only used for the development API base and to
 require a production build setting. Development falls back to
