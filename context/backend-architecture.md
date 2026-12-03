@@ -6,27 +6,27 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 # 🧱 Stack Overview
 
-| Layer      | Technology        | Role                                  |
-| ---------- | ----------------- | ------------------------------------- |
-| Backend    | Node.js + Express | REST API server, business logic       |
-| Database   | MongoDB           | Primary data store                    |
-| Validation | Zod               | Request validation                    |
-| Auth       | JWT (cookies)     | Authentication & authorization        |
-| Linting    | ESLint            | Code quality enforcement              |
+| Layer      | Technology        | Role                            |
+| ---------- | ----------------- | ------------------------------- |
+| Backend    | Node.js + Express | REST API server, business logic |
+| Database   | MongoDB           | Primary data store              |
+| Validation | Zod               | Request validation              |
+| Auth       | JWT (cookies)     | Authentication & authorization  |
+| Linting    | ESLint            | Code quality enforcement        |
 
 ---
 
 # 📦 System Boundaries
 
-| Folder         | Responsibility                                                    |
-| -------------- | ----------------------------------------------------------------- |
-| `routes/`      | Defines API endpoints and maps them to controllers                |
-| `controllers/` | Handles HTTP requests/responses only                              |
-| `services/`    | Core business logic                                               |
-| `models/`      | MongoDB schemas                                                   |
-| `middleware/`  | Auth, authorization, error handling                               |
-| `utils/`       | Helpers (JWT, response formatting)                                |
-| `config/`      | DB connection, env config                                         |
+| Folder         | Responsibility                                     |
+| -------------- | -------------------------------------------------- |
+| `routes/`      | Defines API endpoints and maps them to controllers |
+| `controllers/` | Handles HTTP requests/responses only               |
+| `services/`    | Core business logic                                |
+| `models/`      | MongoDB schemas                                    |
+| `middleware/`  | Auth, authorization, error handling                |
+| `utils/`       | Helpers (JWT, response formatting)                 |
+| `config/`      | DB connection, env config                          |
 
 ### Rule
 
@@ -38,7 +38,7 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 ## users
 
-- _id
+- \_id
 - name
 - email
 - password (bcrypt hash, `select: false`)
@@ -55,10 +55,10 @@ This document defines the backend architecture of the multi-restaurant food orde
 
 ## login_attempts
 
-Per-account failed-login counter (M-7). Keyed by normalised email so unknown
+Per-account failed-login counter . Keyed by normalised email so unknown
 addresses are tracked identically to real ones.
 
-- _id
+- \_id
 - email (unique, lowercased)
 - failedAttempts
 - firstFailedAt
@@ -70,7 +70,7 @@ addresses are tracked identically to real ones.
 
 ## addresses
 
-- _id
+- \_id
 - userId
 - label
 - addressLine
@@ -84,7 +84,7 @@ addresses are tracked identically to real ones.
 
 ## restaurants
 
-- _id
+- \_id
 - ownerId (User)
 - name
 - description
@@ -105,7 +105,7 @@ addresses are tracked identically to real ones.
 
 ## categories
 
-- _id
+- \_id
 - restaurantId
 - name
 - description
@@ -117,7 +117,7 @@ addresses are tracked identically to real ones.
 
 ## menu_items
 
-- _id
+- \_id
 - restaurantId
 - name
 - description
@@ -157,7 +157,7 @@ Cloudinary is also restricted to `resource_type: 'image'` with the same
 
 ## carts
 
-- _id
+- \_id
 - userId
 - items: [
   - menuItemId
@@ -165,7 +165,7 @@ Cloudinary is also restricted to `resource_type: 'image'` with the same
   - name
   - price
   - quantity
-]
+    ]
 - updatedAt
 
 Names and prices are display caches only: `GET /cart` rehydrates them from the
@@ -178,7 +178,7 @@ the server prices it on demand through `POST /cart/quote`.
 
 ## orders
 
-- _id
+- \_id
 - userId
 - restaurantId
 - paymentId
@@ -187,7 +187,7 @@ the server prices it on demand through `POST /cart/quote`.
   - name
   - priceAtOrder
   - quantity
-]
+    ]
 - subtotal
 - deliveryFee
 - taxAmount
@@ -201,7 +201,7 @@ the server prices it on demand through `POST /cart/quote`.
   addressLine
   city
   pincode
-}
+  }
 - createdAt
 - updatedAt
 
@@ -209,7 +209,7 @@ the server prices it on demand through `POST /cart/quote`.
 
 ## payments
 
-- _id
+- \_id
 - userId
 - orderIds[]
 - amount
@@ -248,10 +248,10 @@ the server prices it on demand through `POST /cart/quote`.
 - POST `/auth/register-restaurant` (atomic owner + restaurant onboarding; public, IP-rate-limited)
 - POST `/auth/login`
 - POST `/auth/logout`
-- GET  `/auth/me` (session probe: returns `200` with `data: null` when signed out)
+- GET `/auth/me` (session probe: returns `200` with `data: null` when signed out)
 - POST `/auth/forgot-password`
 - POST `/auth/reset-password/:token`
-- PUT  `/auth/update-password`
+- PUT `/auth/update-password`
 
 ### Restaurant onboarding
 
@@ -286,13 +286,13 @@ Failed logins are counted per normalised email in `login_attempts` (model
 are tracked identically, so the generic `429` cannot enumerate accounts. A
 successful login deletes the counter, failures older than 15 minutes are
 forgotten, and the account owner receives one in-app `warning` notification when
-the lock first engages (M-7).
+the lock first engages .
 Password reset is a development-only capability until email delivery exists.
 Both endpoints return `503` unless `ENABLE_DEV_PASSWORD_RESET=true` **and**
 `NODE_ENV` is not `production`; the service layer enforces the gate, so a
 disabled capability cannot generate, log, or consume a token even through an
 internal caller. When enabled, `POST /auth/forgot-password` always answers `200`
-with the same generic message whether or not the email is registered (M-8); it
+with the same generic message whether or not the email is registered; it
 stores a one-hour token only for existing accounts and never returns the token
 over HTTP. Outside tests the token is written to the server log so the developer
 flow works without email delivery. Requests are limited per IP and per
@@ -323,18 +323,18 @@ by model transforms.
 
 ## User Profile
 
-- GET  `/users/me`
-- PUT  `/users/me`
+- GET `/users/me`
+- PUT `/users/me`
 - POST `/users/profile-image`
 
 ---
 
 ## Address
 
-- GET    `/addresses`
-- POST   `/addresses`
-- GET    `/addresses/:id`
-- PUT    `/addresses/:id`
+- GET `/addresses`
+- POST `/addresses`
+- GET `/addresses/:id`
+- PUT `/addresses/:id`
 - DELETE `/addresses/:id`
 
 ---
@@ -390,19 +390,19 @@ The public catalog never includes items from non-public restaurants.
 ## Restaurant (Owner)
 
 - POST `/restaurant`
-- GET  `/restaurant/me`
-- PUT  `/restaurant/me`
-- GET  `/restaurant/earnings`
+- GET `/restaurant/me`
+- PUT `/restaurant/me`
+- GET `/restaurant/earnings`
 
 ---
 
 ## Menus
 
-- GET    `/menus`
-- GET    `/menus/me` (owner-scoped, includes sold-out items)
-- GET    `/menus/:id`
-- POST   `/menus`
-- PUT    `/menus/:id`
+- GET `/menus`
+- GET `/menus/me` (owner-scoped, includes sold-out items)
+- GET `/menus/:id`
+- POST `/menus`
+- PUT `/menus/:id`
 - DELETE `/menus/:id`
 
 `POST /menus` and `PUT /menus/:id` accept JSON bodies. `image` is optional and
@@ -414,11 +414,11 @@ never capped.
 
 ## Categories
 
-- POST   `/categories`
-- GET    `/categories`
-- GET    `/categories/me` (owner-scoped)
-- GET    `/categories/restaurant/:restaurantId`
-- PUT    `/categories/:id`
+- POST `/categories`
+- GET `/categories`
+- GET `/categories/me` (owner-scoped)
+- GET `/categories/restaurant/:restaurantId`
+- PUT `/categories/:id`
 - DELETE `/categories/:id`
 
 `GET /categories/restaurant/:restaurantId` is public but only returns categories
@@ -434,17 +434,17 @@ still works for non-public restaurants.
 `backend/src/utils/demo-limits.ts` is the single source of truth. The demo caps
 keep a shared installation from growing without bound:
 
-| Scope | Cap | Environment override |
-| :--- | :--- | :--- |
-| Restaurants (all documents) | 10 | `DEMO_MAX_RESTAURANTS` |
-| Active categories per restaurant | 10 | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
-| Non-deleted menu items per restaurant | 10 | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
-| Orders per customer (lifetime) | 20 | `DEMO_MAX_ORDERS_PER_CUSTOMER` |
-| Customer accounts | 20 | `DEMO_MAX_CUSTOMERS` |
-| Restaurant owner accounts (self-service) | 20 | `DEMO_MAX_OWNERS` |
-| Active addresses per user | 5 | `DEMO_MAX_ADDRESSES_PER_USER` |
-| Payment methods per user | 5 | `DEMO_MAX_PAYMENT_METHODS_PER_USER` |
-| User-created notifications per account | 50 | `DEMO_MAX_NOTIFICATIONS_PER_USER` |
+| Scope                                    | Cap | Environment override                 |
+| :--------------------------------------- | :-- | :----------------------------------- |
+| Restaurants (all documents)              | 10  | `DEMO_MAX_RESTAURANTS`               |
+| Active categories per restaurant         | 10  | `DEMO_MAX_CATEGORIES_PER_RESTAURANT` |
+| Non-deleted menu items per restaurant    | 10  | `DEMO_MAX_MENU_ITEMS_PER_RESTAURANT` |
+| Orders per customer (lifetime)           | 20  | `DEMO_MAX_ORDERS_PER_CUSTOMER`       |
+| Customer accounts                        | 20  | `DEMO_MAX_CUSTOMERS`                 |
+| Restaurant owner accounts (self-service) | 20  | `DEMO_MAX_OWNERS`                    |
+| Active addresses per user                | 5   | `DEMO_MAX_ADDRESSES_PER_USER`        |
+| Payment methods per user                 | 5   | `DEMO_MAX_PAYMENT_METHODS_PER_USER`  |
+| User-created notifications per account   | 50  | `DEMO_MAX_NOTIFICATIONS_PER_USER`    |
 
 - Caps are enforced in `restaurant.service.ts`, `category.service.ts`,
   `menu.service.ts`, `order.service.ts`, `user.service.ts`,
@@ -463,7 +463,7 @@ keep a shared installation from growing without bound:
   failed-login lockout), because notifications there are best-effort side
   effects that must never fail a committed order or login flow.
 - Only creates are capped. Updates, deletes and soft deletes are not.
-- **Concurrency (M-16):** the capped creates call
+- **Concurrency:** the capped creates call
   `utils/demo-cap-lock.ts#withDemoCapLock(key, work)`. On a replica set the
   callback runs inside a transaction that increments a per-scope `DemoLock`
   document first, so a concurrent cap operation on the same scope hits a write
@@ -481,7 +481,7 @@ keep a shared installation from growing without bound:
 - Menu items count when `isDeleted !== true`.
 - The order cap is a **lifetime** cap: every order the customer has placed
   counts, including `cancelled` and `rejected` orders, so cancelling does not
-  free a slot (M-15). The `409` message states this explicitly.
+  free a slot . The `409` message states this explicitly.
 - Cap failures return `409` with the documented message, e.g.
   `Demo limit reached: at most 10 menu items per restaurant.`
 - Invalid or non-positive environment values fall back to the documented
@@ -531,23 +531,23 @@ Guests keep a browser-only cart of `{ menuItemId, quantity }` pairs in
 `localStorage`; the server prices it without an account. All other cart routes
 are customer-only (`authenticate` + `authorize('customer')`).
 
-- POST   `/cart/quote` — public; `{ items }` (max 100 lines, quantities
+- POST `/cart/quote` — public; `{ items }` (max 100 lines, quantities
   `1–99`, duplicates summed). Rehydrates names/images/prices/availability from
   the database and returns the same `{ groups, summary, pendingPayment: null }`
   envelope plus `removedItemIds` for menu items that no longer exist.
-- GET    `/cart` — returns `{ groups, summary, pendingPayment }`
+- GET `/cart` — returns `{ groups, summary, pendingPayment }`
   - Groups are split by restaurant and include current item name/image/price,
     line totals, per-group subtotal/delivery fee/tax/total.
   - Unavailable/deleted items and inactive restaurants stay visible with
     `isAvailable: false` and are excluded from group and summary totals.
   - `pendingPayment` is the customer's latest `PENDING` payment or `null`.
-- POST   `/cart/merge` — customer-only; `{ items }` merges a guest cart into
+- POST `/cart/merge` — customer-only; `{ items }` merges a guest cart into
   the MongoDB cart after login. Existing quantities are added and capped at
   `99`; unavailable/deleted items and items from non-public restaurants are
   skipped and returned as `skippedItemIds` instead of failing the merge.
-- POST   `/cart/add` — `{ menuItemId, quantity }`; item must be available, not
+- POST `/cart/add` — `{ menuItemId, quantity }`; item must be available, not
   deleted and belong to an approved + active restaurant; quantity `1–99`.
-- PUT    `/cart/update` — `{ menuItemId, quantity }`; quantity `0` removes the
+- PUT `/cart/update` — `{ menuItemId, quantity }`; quantity `0` removes the
   line, above `99` is rejected.
 - DELETE `/cart/remove` — `{ menuItemId }`
 - DELETE `/cart/clear`
@@ -582,7 +582,7 @@ All mutations return the updated `GET /cart` envelope. While a payment is
   - Re-reads the referenced menu items and restaurants **inside the checkout
     transaction** immediately before the inserts and revalidates
     `isApproved`/`isActive`/`isAvailable`/`isDeleted`, item price and delivery
-    fee (M-17). Any drift aborts with `409` before an order is written, so an
+    fee . Any drift aborts with `409` before an order is written, so an
     immutable order snapshot can never reference a now-private restaurant or a
     stale price. The two transaction reads are sequential because concurrent
     first operations on one session would both try to start the transaction.
@@ -661,22 +661,22 @@ notification is sent.
 
 ## Admin (Restaurants & Approvals)
 
-- GET  `/admin/restaurants?page=&limit=&isApproved=&isActive=&search=`
+- GET `/admin/restaurants?page=&limit=&isApproved=&isActive=&search=`
   - `ownerId` populated with `name email phone`.
   - `search` matches restaurant name or owner name/email; regex input is escaped.
   - `isApproved` / `isActive` are optional booleans.
   - Defaults: `page=1`, `limit=10`, max `100`; newest first.
 - POST `/admin/restaurants/:id/approve` (sets `isApproved: true`, `isActive: true`)
 - POST `/admin/restaurants/:id/reject` (sets `isApproved: false`, `isActive: false`)
-- PUT  `/admin/restaurants/:id/deactivate` (sets `isActive: false`)
+- PUT `/admin/restaurants/:id/deactivate` (sets `isActive: false`)
 - Each action writes an `AuditLog` entry (`restaurant.approve` / `.reject` /
   `.deactivate`) with actor, before/after snapshots, changed fields, IP,
   user agent, and request id. A missing restaurant is audited as a failure and
   returns `404`. Audit write failures are logged but do not roll back the
   already-committed action.
-- GET  `/restaurant` (Admin view all)
-- GET  `/restaurant/:id` (Admin view one)
-- PUT  `/restaurant/:id` (Admin update)
+- GET `/restaurant` (Admin view all)
+- GET `/restaurant/:id` (Admin view one)
+- PUT `/restaurant/:id` (Admin update)
 - DELETE `/restaurant/:id` (Admin delete)
 
 `POST /admin/restaurants` is intentionally not implemented. The admin UI does
@@ -707,13 +707,13 @@ not expose an Add Restaurant action.
 ## Admin (Users)
 
 - POST `/users`
-- GET  `/users?page=&limit=&search=&role=&isActive=`
+- GET `/users?page=&limit=&search=&role=&isActive=`
   - Admin-only, paginated newest first (`createdAt`, then `_id`).
   - `search` matches name or email (escaped); `role` and `isActive` are optional.
   - Returns `{ users, total, page, limit, totalPages }`; defaults `page=1`,
     `limit=10`, max `100`. Only public user fields are returned.
-- GET  `/users/:id`
-- PUT  `/users/:id`
+- GET `/users/:id`
+- PUT `/users/:id`
   - Accepts `name`, `phone`, `isActive`, and `currentPassword`.
   - `role` is rejected by strict validation (`400`); privilege changes go through
     the dedicated endpoint below.
@@ -766,22 +766,22 @@ not expose an Add Restaurant action.
 
 ## Payment Methods
 
-- GET    `/payment-methods`
-- POST   `/payment-methods`
-- PUT    `/payment-methods/:id`
+- GET `/payment-methods`
+- POST `/payment-methods`
+- PUT `/payment-methods/:id`
 - DELETE `/payment-methods/:id`
 
 ---
 
 ## Notifications
 
-- GET    `/notifications?page=&limit=`
+- GET `/notifications?page=&limit=`
   - Paginated newest first (`createdAt`, then `_id`).
   - Returns `{ notifications, total, page, limit, totalPages }`; defaults
     `page=1`, `limit=20`, max `50`.
-- POST   `/notifications`
-- PUT    `/notifications/read-all`
-- PUT    `/notifications/:id/read`
+- POST `/notifications`
+- PUT `/notifications/read-all`
+- PUT `/notifications/:id/read`
 - DELETE `/notifications/:id`
 
 Order lifecycle services create customer notifications automatically through
@@ -801,7 +801,7 @@ notifications are best-effort and idempotent repeats never duplicate them.
 
 ## Payment
 
-- GET  `/payments/:id` — customer-owned payment status (`orders` populated).
+- GET `/payments/:id` — customer-owned payment status (`orders` populated).
   A terminal payment left in `finalizationState: 'APPLYING'` by the
   standalone fallback is reconciled before it is returned.
 - POST `/payments/:id/demo-confirm` — customer-owned demo payment; body
@@ -879,7 +879,7 @@ notifications are best-effort and idempotent repeats never duplicate them.
 - Validate profile (name + phone), address ownership and cart contents
 - Revalidate restaurant approval/activity and item availability/deletion
 - Re-read the catalog inside the checkout transaction and abort with `409` if
-  visibility, availability, item price or delivery fee changed (M-17)
+  visibility, availability, item price or delivery fee changed
 - Calculate totals with `utils/pricing.ts` and split by restaurant
 - Create one immutable order per restaurant with price/address snapshots
 - Create/link the `PENDING` payment (transactional where supported)
@@ -934,10 +934,10 @@ notifications are best-effort and idempotent repeats never duplicate them.
   - 300 requests / 15 min on `/api/*` (health probes and CORS preflights are skipped)
   - 10 failed login attempts / 15 min per IP **and** per normalised email
   - 10 register / forgot-password / reset-password attempts / 15 min per IP
-  - 10 forgot-password attempts / 15 min per normalised email (M-8)
+  - 10 forgot-password attempts / 15 min per normalised email
   - 30 webhook requests / min per IP
   - 60 public catalog/search requests / min per IP
-- Per-account lockout (M-7) complements the IP/email limiters: after 5
+- Per-account lockout complements the IP/email limiters: after 5
   consecutive failures the email is locked (15 min, doubling to a 24 h cap) and
   returns `429 { success: false, message: 'Too many failed login attempts. Please try again later.' }`.
 - Rejections return `429 { success: false, message }` with standard
@@ -987,6 +987,6 @@ notifications are best-effort and idempotent repeats never duplicate them.
 - Ownership must always be enforced
 - Role checks enforced in middleware
 - Price frozen at order creation; checkout revalidates the catalog inside the
-  transaction and aborts with `409` on any drift before writing (M-17)
+  transaction and aborts with `409` on any drift before writing
 - Orders must link to payment
 - Invalid state transitions are forbidden

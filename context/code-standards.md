@@ -103,7 +103,7 @@
   responses, set `ApiError.kind` to `http`/`network`/`timeout`/`parse`, and keep
   network/timeout status at `0` so `401`/`403`/`404`/`409` checks stay
   unambiguous. Send `X-Request-Id`, apply the default abort timeout, and still
-  honour a caller-supplied `signal`. See M-19.
+  honour a caller-supplied `signal`.
 - The auth session probe must not equate transport failure with sign-out. Only a
   `401` (or a successful `null`) clears the user; network/timeout/`5xx` failures
   keep the last known user, retry once with backoff, and surface `sessionError`
@@ -143,11 +143,11 @@
   not per user id: unknown addresses must lock identically so the response cannot
   enumerate accounts. Lock after 5 consecutive failures with exponential backoff,
   clear on success, keep the `429` message generic, and notify the real owner
-  only when the lock first engages. See `auth.service.ts` (M-7).
+  only when the lock first engages.
 - Password reset is a capability, not an environment guess: require
   `ENABLE_DEV_PASSWORD_RESET=true`, keep it off in production until email
   delivery exists, never return the token over HTTP, and enforce the gate in the
-  service layer. See `auth.service.ts` (M-3).
+  service layer.
 - Demo accounts are shared and read-only for credentials. Every password-update
   path must reject them: change-password returns `403`, forgot-password issues no
   token, and the reset-token atomic filter excludes `DEMO_USER_EMAILS`. Use
@@ -157,7 +157,7 @@
   that enforces one must go through `utils/demo-cap-lock.ts#withDemoCapLock` and
   pass its session to the count and the write. Never re-introduce a bare
   `countDocuments` followed by `save()` for a capped collection. Checkout must
-  reserve a slot per order it inserts. See M-16.
+  reserve a slot per order it inserts.
 - Cap user-initiated creates. Trusted system side effects (for example
   order-lifecycle notifications) stay uncapped and best-effort so a full demo
   collection can never fail a committed business transaction.
@@ -189,7 +189,7 @@
   checkout transaction and revalidate public visibility, availability/deletion,
   item price and delivery fee before any insert. Drift aborts with `409` so an
   immutable order snapshot never carries a stale price or a now-private
-  restaurant (M-17). Do not rely on the pre-transaction check alone.
+  restaurant . Do not rely on the pre-transaction check alone.
 - Payment finalisation must be resumable. The transaction path commits the
   terminal status with `finalizationState: 'COMPLETE'`; the development-only
   standalone fallback claims `APPLYING`, applies idempotent order/cart writes,
@@ -258,7 +258,7 @@
   tests. Use the factories in `tests/helpers/factories.ts` instead of hand-built
   documents.
 - Every fixed bug gets a regression test in `tests/regression/` named after the
-  finding (for example `M-9` → `reset-token.test.ts`). Assert behaviour through
+  finding . Assert behaviour through
   the public API or service boundary, not private internals.
 - Each test must be independent: give every request a distinct
   `X-Forwarded-For` when rate limits are involved, and never rely on execution
@@ -268,7 +268,6 @@
   network call.
 - Do not encode an unfixed vulnerability as a passing assertion. Leave a comment
   explaining why the case is absent until the finding is fixed; once a finding is
-  fixed (for example M-5 magic-byte validation or M-8 non-enumerating reset),
+  fixed,
   assert the secure behaviour.
-- Run `pnpm test` and `pnpm run test:typecheck` before committing. Frontend and
-  end-to-end coverage is still pending (H-4/H-5).
+- Run `pnpm test` and `pnpm run test:typecheck` before committing.
