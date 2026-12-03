@@ -827,9 +827,10 @@ notifications are best-effort and idempotent repeats never duplicate them.
   future native/mobile client would need a separate, versioned token flow rather
   than reusing the cookie session.
 - In the Render/Vercel deployment, Vercel proxies `/api/*` to Render through the
-  deployment-level rewrites in `frontend/vercel.mjs` so browser requests remain
-  same-origin and the strict HTTP-only cookie works on the free platform
-  domains. `VITE_API_URL` is a build-time proxy target, not a browser API base. `utils/cors.ts` builds the allowlist from comma-separated
+  literal `routes` in `frontend/vercel.mjs` (with `${VITE_API_URL}` expanded
+  from the project environment) so browser requests remain same-origin and the
+  strict HTTP-only cookie works on the free platform domains. `VITE_API_URL` is
+  a request-time proxy target, not a browser API base. `utils/cors.ts` builds the allowlist from comma-separated
   `FRONTEND_URL` origins (normalised to `scheme://host[:port]`); production has
   no localhost fallback, fails closed, and refuses to start unless every entry is
   a bare HTTPS origin. Anchored `CORS_ORIGIN_PATTERNS` are the only way to allow

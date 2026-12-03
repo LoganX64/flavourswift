@@ -3,16 +3,19 @@
 This document defines the frontend structure, routing system, and UI architecture.
 
 Production builds require `VITE_API_URL` to be configured. On Vercel, this is
-the HTTPS Render API origin ending in `/api`; `vercel.mjs` reads
-`VITE_API_URL` to proxy `/api/*` through the frontend origin and rewrites
-client-side routes to `index.html`. It also pins the Vercel build
-(`framework: 'vite'`, `buildCommand: 'pnpm build'`, `outputDirectory: 'dist'`).
-The Render host is not committed; the config reads it from the Vercel project
-environment at build time and fails clearly when it is missing.
-Rewrites stay in `vercel.mjs` rather than dashboard routing rules because
+the HTTPS Render API origin ending in `/api`; `frontend/vercel.mjs` routes
+`/api/*` through the frontend origin and falls back to `index.html` for
+client-side routes. It also pins the Vercel build (`framework: 'vite'`,
+`buildCommand: 'pnpm build'`, `outputDirectory: 'dist'`).
+Vercel reads `vercel.mjs` statically, so the `config` object must contain only
+literal values. The Render host is kept out of the repository by writing
+`${VITE_API_URL}` in the `routes` destination and whitelisting it with
+`env: ['VITE_API_URL']`; Vercel expands it at request time. Template literals,
+variables, and `process.env` are dropped by the static extractor.
+Routing stays in `vercel.mjs` rather than dashboard routing rules because
 project-level rules run before the deployment filesystem and would rewrite
-`/assets/*.js` to `index.html`; deployment-level rewrites preserve the
-filesystem check.
+`/assets/*.js` to `index.html`; the config's `handle: 'filesystem'` route
+preserves the filesystem check.
 Production browser code calls same-origin `/api`, keeping auth cookies
 first-party. `VITE_API_URL` is only used for the development API base and to
 require a production build setting. Development falls back to

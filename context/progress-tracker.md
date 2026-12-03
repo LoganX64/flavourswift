@@ -18,10 +18,13 @@ change.
 - **Vercel routing moved back to `frontend/vercel.mjs`:** Dashboard project
   routing rules shadow the deployment filesystem, so a `/(.*)` fallback served
   `index.html` for `/assets/*.js` and broke module loading. Restored
-  `frontend/vercel.mjs` with deployment-level rewrites: `/api/:path*` → Render
-  `/api/:path*`, then `/(.*)` → `/index.html`. It reads `VITE_API_URL` at build
-  time, fails clearly when unset, and commits no Render host. Remove any
-  dashboard routing rules so they cannot override it.
+  `frontend/vercel.mjs`, but Vercel reads the config statically: a template
+  literal destination was dropped and produced
+  `rewrites[0] missing required property destination`. The config now uses
+  literal `routes`: `/api/(.*)` → `${VITE_API_URL}/$1` with
+  `env: ['VITE_API_URL']`, a `filesystem` handle, then `/(.*)` → `/index.html`.
+  This keeps the Render host out of the repository. Remove any dashboard
+  routing rules so they cannot override it.
 
 - **Render Free Blueprint compatibility:** Removed `maxShutdownDelaySeconds`
   from `render.yaml` because Render rejects that property for Free services.
@@ -338,7 +341,7 @@ change.
     shutdown window.
   - `frontend/vercel.mjs` now pins `framework: 'vite'`,
     `buildCommand: 'pnpm build'`, and `outputDirectory: 'dist'` alongside the
-    existing `/api/*` proxy and SPA rewrite.
+    existing `/api/*` proxy and SPA route.
   - Added the `seed:demo:prod` script (`node dist/scripts/seed-demo.js`) so the
     compiled seed can run without dev dependencies; `seed:demo` (tsx) remains
     dev-only.
@@ -408,8 +411,8 @@ change.
     `useCheckout` with a per-payment controller/promise map, response-state
     dedupe, and abort-on-unmount, adding an optional `AbortSignal` to
     `paymentApi.getPayment`; deleted unused `frontend/src/App.css`.
-  - Documented in `README.md` that `VITE_API_URL` is a build-time proxy target,
-    that the browser always calls `/api` same-origin (keeping the
+  - Documented in `README.md` that `VITE_API_URL` is a request-time proxy
+    target, that the browser always calls `/api` same-origin (keeping the
     `SameSite=Strict` cookie first-party), and that local ports are backend
     `3000` / Vite `5173`.
   - Added `tests/regression/cors-policy.test.ts` (5 tests) and

@@ -303,18 +303,27 @@ Create a Vercel project with root directory `frontend`, framework preset Vite,
 build command `pnpm build` and output directory `dist`. (These are also pinned
 in `frontend/vercel.mjs`.) Set `VITE_API_URL` in Vercel's Production environment
 to the Render API URL, including `/api`, for example
-`https://your-service.onrender.com/api`. The config reads it at build time for
-the API proxy; the frontend itself calls `/api` on its own origin. Set the same
-`VITE_API_URL` in `frontend/.env` for local builds only when needed.
+`https://your-service.onrender.com/api`. The config references it as
+`${VITE_API_URL}`, and Vercel expands it at request time for the API proxy; the
+frontend itself calls `/api` on its own origin. Set the same `VITE_API_URL` in
+`frontend/.env` for local builds only when needed.
+
+`frontend/vercel.mjs` is read statically by Vercel, so its `config` object must
+contain only literal values. Do not compute routes with template literals,
+variables, function calls, or `process.env`: those properties are dropped
+during extraction. Keep the Render host out of the repository by using
+`${VITE_API_URL}` in a `routes` destination with an
+`env: ['VITE_API_URL']` allowlist. The `rewrites` form URL-encodes the braces
+and will not expand correctly.
 
 Do **not** add routing rules under **CDN → Routing Rules**. Dashboard rules run
 before the deployment filesystem and a catch-all there rewrites `/assets/*.js`
-to `index.html`, breaking module loading. The rewrites in `frontend/vercel.mjs`
-already provide both the API proxy and the SPA fallback. If any dashboard rules
-exist, delete them and publish.
+to `index.html`, breaking module loading. The `routes` in `frontend/vercel.mjs`
+already provide the API proxy, filesystem check, and SPA fallback. If any
+dashboard rules exist, delete them and publish.
 
-> **`VITE_API_URL` is a build-time proxy target, not the browser API base.**
-> `frontend/vercel.mjs` reads it to route `/api/*` to Render, so the browser
+> **`VITE_API_URL` is a request-time proxy target, not the browser API base.**
+> `frontend/vercel.mjs` expands it to route `/api/*` to Render, so the browser
 > stays on the Vercel origin and the `SameSite=Strict` session cookie remains
 > first-party. Do not point the browser directly at Render or at a different
 > preview origin: login would appear to succeed and every later request would be

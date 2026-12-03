@@ -237,13 +237,17 @@
 - Bind the HTTP server explicitly to `0.0.0.0` and read `PORT`: Render does not
   support IPv6. Keep Tini as PID 1 so `SIGTERM` reaches the graceful-shutdown
   handler, and pin the Node base image to a specific patch (bump deliberately).
-- Do not hardcode ports or hostnames. Render injects `PORT`; Vercel reads
-  `VITE_API_URL` only as the `/api/*` proxy target in `frontend/vercel.mjs`.
+- Do not hardcode ports or hostnames. Render injects `PORT`; Vercel expands
+  `${VITE_API_URL}` at request time as the `/api/*` proxy target in
+  `frontend/vercel.mjs`, so the Render host stays out of the repository.
 - The Vercel config stays in `frontend/vercel.mjs` (framework, build command,
-  output directory, `/api/*` rewrite, SPA fallback). Do not also configure
-  dashboard routing rules: they run before the filesystem and would rewrite
-  `/assets/*` to `index.html`. Do not add a second `vercel.json`/`vercel.ts`;
-  only one config file is allowed per project.
+  output directory, `/api/*` route, filesystem check, SPA fallback). Vercel
+  extracts it statically, so only literal values are allowed: no template
+  literals, variables, function calls, or `process.env` in the `config` object.
+  Use `${ENV_VAR}` plus an `env` allowlist for runtime expansion. Do not also
+  configure dashboard routing rules: they run before the filesystem and would
+  rewrite `/assets/*` to `index.html`. Do not add a second
+  `vercel.json`/`vercel.ts`; only one config file is allowed per project.
 
 ## Testing
 

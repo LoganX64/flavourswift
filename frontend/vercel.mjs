@@ -1,57 +1,40 @@
 // Vercel project configuration.
 //
-// Rewrites live here instead of the dashboard because project-level routing
-// rules run before the deployment's filesystem and will shadow static assets
-// (a catch-all there serves index.html for /assets/*.js). Deployment-level
-// rewrites below keep the filesystem check, so real files win.
+// Vercel reads this file statically (AST), not by executing it. Only literal
+// values survive extraction: strings, numbers, booleans, arrays, and objects.
+// Template literals, variables, function calls, and `process.env` are dropped,
+// so every value below must be a literal.
 //
-// The Render upstream comes from the Vercel project environment so the host is
-// never committed to the repository.
-const configuredApiUrl = process.env.VITE_API_URL;
-
-if (!configuredApiUrl) {
-  throw new Error(
-    'VITE_API_URL must be set in the Vercel project environment to the Render API URL ending in /api.'
-  );
-}
-
-const apiUrl = new URL(configuredApiUrl);
-
-if (apiUrl.protocol !== 'https:') {
-  throw new Error('VITE_API_URL must be an HTTPS URL.');
-}
-
-let apiPath = apiUrl.pathname.replace(/\/+$/, '');
-
-if (!apiPath.endsWith('/api')) {
-  apiPath = `${apiPath}/api`;
-}
-
-const apiBase = `${apiUrl.origin}${apiPath}`;
-
+// The Render upstream stays out of the repository through Vercel's runtime
+// environment expansion: `${VITE_API_URL}` is replaced from the project
+// environment, and `env` whitelists the variable. This works in the `routes`
+// form; in `rewrites`, Vercel URL-encodes the braces before expansion.
 export const config = {
   framework: 'vite',
   buildCommand: 'pnpm build',
   outputDirectory: 'dist',
-  rewrites: [
+  routes: [
+    // Vite emits content-hashed files under /assets, so they can be cached
+    // forever. `continue` lets the request fall through to the filesystem.
+    {
+      src: '^/assets/(.*)$',
+      headers: {
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      },
+      continue: true,
+    },
     // /api/health/ready -> https://<render>/api/health/ready
     {
-      source: '/api/:path*',
-      destination: `${apiBase}/:path*`,
+      src: '^/api/(.*)$',
+      dest: '${VITE_API_URL}/$1',
+      env: ['VITE_API_URL'],
     },
-    // SPA fallback for client-side routes. Deployment-level rewrites run after
-    // the filesystem check, so /assets/* and other real files are untouched.
+    // Serve real files before falling back to the SPA shell.
+    { handle: 'filesystem' },
+    // Client-side routes fall back to the app shell.
     {
-      source: '/(.*)',
-      destination: '/index.html',
-    },
-  ],
-  headers: [
-    {
-      source: '/assets/(.*)',
-      headers: [
-        { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-      ],
+      src: '^/(.*)$',
+      dest: '/index.html',
     },
   ],
 };
