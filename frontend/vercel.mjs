@@ -7,8 +7,10 @@
 //
 // The Render upstream stays out of the repository through Vercel's runtime
 // environment expansion: `${VITE_API_URL}` is replaced from the project
-// environment, and `env` whitelists the variable. This works in the `routes`
-// form; in `rewrites`, Vercel URL-encodes the braces before expansion.
+// environment, and `env` whitelists the variable. `VITE_API_URL` is the Render
+// origin (no `/api`); the route appends `/api` before forwarding. This works in
+// the `routes` form; in `rewrites`, Vercel URL-encodes the braces before
+// expansion.
 export const config = {
   framework: 'vite',
   buildCommand: 'pnpm build',
@@ -26,7 +28,7 @@ export const config = {
     // /api/health/ready -> https://<render>/api/health/ready
     {
       src: '^/api/(.*)$',
-      dest: '${VITE_API_URL}/$1',
+      dest: '${VITE_API_URL}/api/$1',
       env: ['VITE_API_URL'],
     },
     // Serve real files before falling back to the SPA shell.

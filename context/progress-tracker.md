@@ -21,10 +21,11 @@ change.
   `frontend/vercel.mjs`, but Vercel reads the config statically: a template
   literal destination was dropped and produced
   `rewrites[0] missing required property destination`. The config now uses
-  literal `routes`: `/api/(.*)` → `${VITE_API_URL}/$1` with
+  literal `routes`: `/api/(.*)` → `${VITE_API_URL}/api/$1` with
   `env: ['VITE_API_URL']`, a `filesystem` handle, then `/(.*)` → `/index.html`.
-  This keeps the Render host out of the repository. Remove any dashboard
-  routing rules so they cannot override it.
+  `VITE_API_URL` is the Render origin in Vercel (no `/api`), so the route
+  appends the API prefix. This keeps the Render host out of the repository.
+  Remove any dashboard routing rules so they cannot override it.
 
 - **Render Free Blueprint compatibility:** Removed `maxShutdownDelaySeconds`
   from `render.yaml` because Render rejects that property for Free services.

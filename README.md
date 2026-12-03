@@ -302,11 +302,12 @@ limiting would key on the proxy IP instead of the real client.
 Create a Vercel project with root directory `frontend`, framework preset Vite,
 build command `pnpm build` and output directory `dist`. (These are also pinned
 in `frontend/vercel.mjs`.) Set `VITE_API_URL` in Vercel's Production environment
-to the Render API URL, including `/api`, for example
-`https://your-service.onrender.com/api`. The config references it as
-`${VITE_API_URL}`, and Vercel expands it at request time for the API proxy; the
-frontend itself calls `/api` on its own origin. Set the same `VITE_API_URL` in
-`frontend/.env` for local builds only when needed.
+to the Render **origin** (no `/api`), for example
+`https://your-service.onrender.com`. The config references it as
+`${VITE_API_URL}`, and Vercel expands it at request time; the `/api/(.*)` route
+forwards to `${VITE_API_URL}/api/$1`. The frontend itself calls `/api` on its
+own origin. For local development, `VITE_API_URL` is the full API base
+including `/api` (see `frontend/.env.example`).
 
 `frontend/vercel.mjs` is read statically by Vercel, so its `config` object must
 contain only literal values. Do not compute routes with template literals,
@@ -323,9 +324,9 @@ already provide the API proxy, filesystem check, and SPA fallback. If any
 dashboard rules exist, delete them and publish.
 
 > **`VITE_API_URL` is a request-time proxy target, not the browser API base.**
-> `frontend/vercel.mjs` expands it to route `/api/*` to Render, so the browser
-> stays on the Vercel origin and the `SameSite=Strict` session cookie remains
-> first-party. Do not point the browser directly at Render or at a different
+> In Vercel it is the Render origin; `frontend/vercel.mjs` appends `/api` and
+> forwards `/api/*` to Render, so the browser stays on the Vercel origin and the
+> `SameSite=Strict` session cookie remains first-party. Do not point the browser directly at Render or at a different
 > preview origin: login would appear to succeed and every later request would be
 > unauthenticated. If a preview deployment must call the API, add its origin to
 > Render's `FRONTEND_URL` allowlist (or a tightly scoped

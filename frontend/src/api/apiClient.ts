@@ -5,8 +5,8 @@ if (import.meta.env.PROD && !configuredApiUrl) {
 }
 
 // Production traffic is routed through the /api/* route in vercel.mjs so
-// HTTP-only cookies remain first-party. VITE_API_URL is expanded by Vercel as
-// the upstream Render API URL and sets the local development base.
+// HTTP-only cookies remain first-party. In Vercel, VITE_API_URL is the Render
+// origin and the route appends /api; locally it is the full development base.
 export const API_BASE_URL = import.meta.env.PROD
   ? '/api'
   : configuredApiUrl || 'http://localhost:3000/api';

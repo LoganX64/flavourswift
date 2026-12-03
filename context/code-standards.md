@@ -238,8 +238,8 @@
   support IPv6. Keep Tini as PID 1 so `SIGTERM` reaches the graceful-shutdown
   handler, and pin the Node base image to a specific patch (bump deliberately).
 - Do not hardcode ports or hostnames. Render injects `PORT`; Vercel expands
-  `${VITE_API_URL}` at request time as the `/api/*` proxy target in
-  `frontend/vercel.mjs`, so the Render host stays out of the repository.
+  `${VITE_API_URL}` (the Render origin) at request time and `frontend/vercel.mjs`
+  appends `/api`, so the Render host stays out of the repository.
 - The Vercel config stays in `frontend/vercel.mjs` (framework, build command,
   output directory, `/api/*` route, filesystem check, SPA fallback). Vercel
   extracts it statically, so only literal values are allowed: no template
